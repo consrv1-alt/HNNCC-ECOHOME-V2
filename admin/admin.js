@@ -8,17 +8,17 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const idNew=prefix=>prefix+'_'+crypto.randomUUID().replaceAll('-','');
 const localDate=x=>{if(!x)return '';const d=new Date(x);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const gateOpen=c=>c.votingOpen&&(!c.endsAt||new Date(c.endsAt)>new Date());
-let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,statusTimer;
+let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,statusTimer,bulkCloseGuard=null;
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
 const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['questions','☷','Nội dung biểu quyết'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
-async function api(action,data={}){
+async function api(action,data={},keepModalOn401=false){
  const response=await fetch('/api/hnncc',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,data})});
  const result=await response.json().catch(()=>({error:'API chưa sẵn sàng'}));
- if(!response.ok){if(response.status===401&&token)logout();throw Error(result.error||'Không thể xử lý yêu cầu');}
+ if(!response.ok){if(response.status===401&&token&&!keepModalOn401)logout();throw Error(result.error||'Không thể xử lý yêu cầu');}
  return result;
 }
 async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
@@ -75,11 +75,12 @@ function questions(){
  $('content').innerHTML=(c.locked?notice('Nội dung biểu quyết đã khóa. Không thay đổi tờ trình sau lần mở cổng đầu tiên.',true):notice('Mỗi nội dung có 3 lựa chọn: Tán thành, Không tán thành, Ý kiến khác. Bấm Thêm để tạo tờ trình mới.'))+panel('Danh sách nội dung biểu quyết',list.length+' nội dung · Sắp xếp theo thứ tự biểu quyết',table(['STT','Nội dung','Tài liệu','Thao tác'],rows),button('+ Thêm nội dung','q-add','primary',c.locked));
 }
 function showDialog(title,body,handler,saveText='Lưu thay đổi',readonly=false){
+ bulkCloseGuard=null;
  $('dialogTitle').textContent=title;$('dialogBody').innerHTML=body;dialogHandler=handler;$('dialogSave').disabled=false;$('dialogSave').textContent=saveText;$('dialogSave').hidden=readonly;$('dialogCancel').textContent=readonly?'Đóng':'Hủy';$('dialog').showModal();
 }
-function shutDialog(){if(busy)return;$('dialog').close();dialogHandler=null}
+function shutDialog(){if(busy||bulkCloseGuard&&!bulkCloseGuard())return;$('dialog').close();dialogHandler=null}
 $('dialogClose').onclick=shutDialog;$('dialogCancel').onclick=shutDialog;
-$('dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+$('dialog').addEventListener('cancel',e=>{if(busy||bulkCloseGuard&&!bulkCloseGuard())e.preventDefault()});
 $('dialogForm').onsubmit=e=>{e.preventDefault();if(!dialogHandler||busy)return;$('dialogSave').disabled=true;run(dialogHandler).then(ok=>{if(ok&&$('dialog').open){$('dialog').close();dialogHandler=null}}).finally(()=>{$('dialogSave').disabled=false})};
 function questionDialog(id){
  const c=model.config,q=c.votingItems.find(x=>x.id===id),ro=c.locked,dis=ro?'disabled':'';
@@ -117,34 +118,149 @@ function residentDialog(room){
   const row={room:r?.room||val('rRoom'),owner:val('rOwner'),area:+val('rArea'),weight:+val('rWeight'),active:$('rActive').checked};const result=await api('resident',{rows:[row]});showCodes(result.codes);await load();
  },'Lưu và cấp mã');
 }
-// Accept quoted fields and CSV delimiters comma/semicolon/tab. UTF-8 BOM supported.
+// Bulk import: one local file, sequential requests of at most 150 rows.
+const BULK_LIMIT=5000, BATCH_SIZE=150;
+const roomKey=x=>String(x??'').trim().toUpperCase().replace(/[ .-]/g,'');
+function csvMatrix(text,delimiter){
+ text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch;}
+ else if(ch==='"'&&cell==='')quoted=true;else if(ch===delimiter){row.push(cell.trim());cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());rows.push(row);row=[];cell=''}else cell+=ch;}
+ if(quoted)throw Error('CSV có dấu ngoặc kép chưa đóng');if(cell||row.length){row.push(cell.trim());rows.push(row)}return rows;
+}
+function detectMatrix(text){
+ const candidates=[',',';','\t'].map(d=>{try{const m=csvMatrix(text,d),freq=new Map();for(const r of m.slice(0,80)){if(r.length>1&&r.some(Boolean))freq.set(r.length,(freq.get(r.length)||0)+1)}return {m,score:Math.max(0,...[...freq].map(([n,c])=>n*c))}}catch{return {m:[],score:0}}});
+ candidates.sort((a,b)=>b.score-a.score);if(!candidates[0].score)throw Error('Không nhận diện được CSV có nhiều cột. Hãy lưu dạng CSV UTF-8.');
+ return candidates[0].m;
+}
+const alias={
+ room:['room','ma can','ma can ho','can ho','so can ho','so can','ma ch','ma phong','apartment','can'],
+ owner:['owner','chu ho','chu so huu','ho ten chu ho','ho ten chu so huu','ten chu ho','ten chu so huu','ho va ten','ho ten','ten khach hang','khach hang','chu can ho'],
+ area:['area','dien tich','dien tich m2','dien tich can ho','dien tich thong thuy','dien tich thong thuy m2','dien tich so huu','dt','dt m2','dien tich su dung'],
+ weight:['weight','trong so','trong so bieu quyet','quyen bieu quyet','so phieu','ty trong'],
+ active:['active','hoat dong','du dieu kien','trang thai','du dieu kien bieu quyet']
+};
+const headerNorm=x=>norm(x).replace(/đ/g,'d').replace(/²/g,'2').replace(/[^a-z0-9]+/g,' ').trim();
+function suggestColumns(h){const k=h.map(headerNorm);return Object.fromEntries(Object.entries(alias).map(([field,names])=>[field,k.findIndex(v=>names.includes(v))]))}
+function suggestHeader(matrix){let best=0,score=-1;matrix.slice(0,30).forEach((r,i)=>{const s=Object.values(suggestColumns(r)).filter(x=>x>=0).length;if(s>score){best=i;score=s}});return best;}
+function bulkNumber(v){
+ if(typeof v==='number')return v;
+ let s=String(v??'').trim();if(!s)return NaN;
+ // Accept a simple decimal in Vietnamese or international notation. Reject thousands separators instead of guessing.
+ if(!/^\d+(?:[.,]\d+)?$/.test(s))return NaN;
+ if(/^[1-9]\d{0,2}[.,]\d{3}$/.test(s))return NaN;
+ return Number(s.replace(',','.'));
+}
+function bulkActive(v){
+ if(typeof v==='boolean')return v;
+ const s=headerNorm(v);
+ if(['true','1','yes','co','hoat dong','du dieu kien','active','x'].includes(s))return true;
+ if(['false','0','no','khong','khong du dieu kien','inactive','khong hoat dong'].includes(s))return false;
+ throw Error('Trạng thái phải là Có/Không, true/false hoặc 1/0');
+}
+function prepareBulk(matrix,start,map,weightMode,activeMode){
+ if(!['column','area','one'].includes(weightMode)||!['column','all','none'].includes(activeMode))throw Error('Chọn cách xác định trọng số và điều kiện biểu quyết.');
+ const fields=['room','owner','area',...(weightMode==='column'?['weight']:[]),...(activeMode==='column'?['active']:[])];
+ if(fields.some(k=>!Number.isInteger(map[k])||map[k]<0))throw Error('Chọn đủ các cột cần thiết.');
+ if(new Set(fields.map(k=>map[k])).size!==fields.length)throw Error('Các trường phải dùng cột khác nhau.');
+ const rows=[],errors=[],seen=new Set();let total=0;
+ matrix.slice(start+1).forEach((r,i)=>{
+  if(!r.some(x=>String(x??'').trim()))return;
+  total++;const line=start+i+2;
+  try{
+   const room=roomKey(r[map.room]),owner=String(r[map.owner]??'').trim(),area=bulkNumber(r[map.area]),weight=weightMode==='area'?area:weightMode==='one'?1:bulkNumber(r[map.weight]),active=activeMode==='all'?true:activeMode==='none'?false:bulkActive(r[map.active]);
+   if(!/^[A-Z0-9]{2,30}$/.test(room)||!owner||owner.length>120||!Number.isFinite(area)||area<=0||!Number.isFinite(weight)||weight<=0)throw Error('Mã căn / chủ hộ / diện tích / trọng số không hợp lệ (kiểm tra cả dấu phân cách số)');
+   if(seen.has(room))throw Error('Trùng mã căn '+room);seen.add(room);rows.push({room,owner,area,weight,active});
+  }catch(e){errors.push({line,reason:e.message})}
+ });
+ if(total<1||total>BULK_LIMIT)throw Error('File cần từ 1 đến '+BULK_LIMIT+' căn hộ.');
+ return {rows,errors,total};
+}
 function parseCSV(text){
- text=text.replace(/^\uFEFF/,'');const first=text.split(/\r?\n/,1)[0];const delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':first.includes('\t')?'\t':',';
- const rows=[];let row=[],cell='',quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"'&&cell==='')quoted=true;else if(ch===delimiter){row.push(cell.trim());cell=''}else if(ch==='\n'){row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell=''}else if(ch!=='\r')cell+=ch;}
- if(quoted)throw Error('CSV có dấu ngoặc kép chưa đóng');row.push(cell.trim());if(row.some(Boolean))rows.push(row);
- if(rows.length<2)throw Error('CSV không có dữ liệu');
- const h=rows.shift().map(norm);const at=names=>h.findIndex(x=>names.includes(x));
- const cols={room:at(['room','ma can','ma can ho']),owner:at(['owner','chu ho','chu so huu']),area:at(['area','dien tich','dien tich (m²)','dien tich (m2)']),weight:at(['weight','trong so']),active:at(['active','hoat dong','du dieu kien','trang thai'])};
- if(Object.entries(cols).some(([k,v])=>k!=='active'&&v<0))throw Error('CSV cần các cột room, owner, area, weight. Tải file nhập mẫu.');
- const numeric=x=>Number(String(x??'').replace(',','.'));
- return rows.map(x=>({room:x[cols.room],owner:x[cols.owner],area:numeric(x[cols.area]),weight:numeric(x[cols.weight]),active:cols.active<0?true:!['false','0','no','khong','khong du dieu kien','inactive'].includes(norm(x[cols.active]))}));
+ const matrix=detectMatrix(text),start=suggestHeader(matrix),map=suggestColumns(matrix[start]);
+ const r=prepareBulk(matrix,start,map,'column',map.active>=0?'column':'all');if(r.errors.length)throw Error('Dòng '+r.errors[0].line+': '+r.errors[0].reason);return r.rows;
 }
 function validateRows(rows){
- if(!Array.isArray(rows)||rows.length<1||rows.length>150)throw Error('Mỗi lần nhập từ 1 đến 150 căn hộ');
- const seen=new Set();
- return rows.map((r,i)=>{const room=String(r.room??'').trim().toUpperCase().replace(/[ .-]/g,''),owner=String(r.owner??'').trim(),area=Number(r.area),weight=Number(r.weight);if(!/^[A-Z0-9]{2,30}$/.test(room)||!owner||owner.length>120||!Number.isFinite(area)||area<=0||!Number.isFinite(weight)||weight<=0)throw Error('Dòng '+(i+1)+': mã căn, chủ hộ, diện tích hoặc trọng số không hợp lệ');if(seen.has(room))throw Error('Trùng mã căn: '+room);seen.add(room);if(r.active!==undefined&&typeof r.active!=='boolean')throw Error('Dòng '+(i+1)+': active phải là true/false');return{room,owner,area,weight,active:r.active!==false}});
+ if(!Array.isArray(rows)||rows.length<1||rows.length>BULK_LIMIT)throw Error('Mỗi file cần từ 1 đến '+BULK_LIMIT+' căn hộ');
+ const matrix=[['room','owner','area','weight','active'],...rows.map(r=>[r.room,r.owner,r.area,r.weight,r.active===undefined?true:r.active])];
+ const result=prepareBulk(matrix,0,{room:0,owner:1,area:2,weight:3,active:4},'column','column');if(result.errors.length)throw Error('Dòng '+result.errors[0].line+': '+result.errors[0].reason);return result.rows;
+}
+function splitBulk(rows,existing,overwrite=false){const old=new Set(existing.map(x=>roomKey(x.room)));return {send:rows.filter(r=>overwrite||!old.has(r.room)),skipped:rows.filter(r=>!overwrite&&old.has(r.room)),existing:rows.filter(r=>old.has(r.room)).length}}
+async function sendBulk(rows,send,onProgress){
+ const codes=[];let done=0;
+ for(let i=0;i<rows.length;i+=BATCH_SIZE){
+  const batch=rows.slice(i,i+BATCH_SIZE);
+  onProgress({done,total:rows.length,batch:Math.floor(i/BATCH_SIZE)+1,codes});
+  try{
+   const result=await send(batch);const got=result?.codes;
+   if(!Array.isArray(got)||got.length!==batch.length||new Set(got.map(c=>roomKey(c.room))).size!==batch.length||batch.some(r=>!got.some(c=>roomKey(c.room)===r.room&&typeof c.code==='string'&&c.code.length>0)))throw Error('Máy chủ không trả đủ mã xác thực.');
+   codes.push(...got);done+=batch.length;
+  }catch(e){return {done,codes,uncertain:batch,pending:rows.slice(i+batch.length),error:e.message||'Mất kết nối'}}
+ }
+ return {done,codes,uncertain:[],pending:[],error:''};
 }
 function importDialog(){
- let rows=null;
- showDialog('Nhập danh sách căn hộ',notice('Tải tệp CSV UTF-8 (xuất từ Excel) hoặc JSON theo mẫu. Tối đa 150 căn/lần. Các căn đã tồn tại sẽ được cập nhật và cấp mã mới.',true)+'<div class="field"><label for="importFile">Tệp CSV / JSON</label><input id="importFile" type="file" accept=".csv,.json,text/csv,application/json"></div><div id="importPreview" class="import-preview"></div>',async()=>{
-  if(!rows)throw Error('Chọn và xem trước file hợp lệ');
-  const duplicates=rows.filter(r=>model.residents.some(x=>x.room===r.room)).length;
-  if(!confirm('Nhập '+rows.length+' căn, trong đó '+duplicates+' căn đã tồn tại sẽ đổi mã. Tiếp tục?'))throw Error('Đã hủy thao tác');
-  const result=await api('resident',{rows});showCodes(result.codes);await load();
- },'Nhập và cấp mã');
- $('dialogSave').disabled=true;
- $('importFile').onchange=async()=>{rows=null;$('dialogSave').disabled=true;try{const f=$('importFile').files[0];if(!f)return;if(f.size>1000000)throw Error('File vượt quá 1 MB');const text=await f.text();rows=validateRows(f.name.toLowerCase().endsWith('.json')?JSON.parse(text):parseCSV(text));const dup=rows.filter(r=>model.residents.some(x=>x.room===r.room)).length;$('importPreview').innerHTML=notice(rows.length+' căn hợp lệ; '+dup+' căn đã tồn tại.',dup>0)+table(['Mã căn','Chủ hộ','Diện tích','Trọng số','Hoạt động'],rows.map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+(r.active?'Có':'Không')+'</td></tr>'));$('dialogSave').disabled=false}catch(e){$('importPreview').textContent=e.message}};
+ if(model.config.locked)return toast('Danh sách đã khóa, không thể nhập.',true);
+ let matrix=null,prepared=null,generation=0,started=false;
+ const localButton=(id,label,cls='secondary')=>'<button type="button" id="'+id+'" class="'+cls+'">'+esc(label)+'</button>';
+ showDialog('Nhập toàn bộ danh sách căn hộ',notice('Chọn một file CSV UTF-8 hoặc JSON (tối đa 5.000 căn). Hệ thống tự chia lô 150 căn. Mặc định giữ nguyên căn đã có và mã cũ.')+'<div class="field"><label for="importFile">Tệp CSV / JSON</label><input id="importFile" type="file" accept=".csv,.json,text/csv,application/json"></div><div id="bulkMapping"></div><div id="bulkSummary"></div><div id="bulkControls" hidden>'+localButton('bulkCommit','Nhập và cấp mã','primary')+'</div><div id="bulkProgress" aria-live="polite"></div>',null,'',true);
+ const commit=$('bulkCommit');commit.disabled=true;
+ const preview=()=>{
+  if(started||!matrix)return;prepared=null;commit.disabled=true;$('bulkControls').hidden=true;
+  try{
+   const start=+val('bulkHeader'),map=Object.fromEntries(Object.keys(alias).map(k=>[k,Number(val('bulk_'+k))]));
+   const weightMode=val('bulkWeightMode'),activeMode=val('bulkActiveMode');$('bulk_weight').disabled=weightMode!=='column';$('bulk_active').disabled=activeMode!=='column';
+   const result=prepareBulk(matrix,start,map,weightMode,activeMode),overwrite=val('bulkExisting')==='replace';
+   const plan=splitBulk(result.rows,model.residents,overwrite);
+   $('bulkSummary').innerHTML=notice('Tổng '+result.total+' dòng • Hợp lệ '+result.rows.length+' • Lỗi '+result.errors.length+' • Đã có '+plan.existing+' • Bỏ qua '+plan.skipped.length+' • Sẽ nhập '+plan.send.length,result.errors.length>0||overwrite)+
+   (result.errors.length?'<strong>Sửa lỗi trong file trước khi nhập</strong><div class="import-preview">'+table(['Dòng dữ liệu','Lỗi'],result.errors.map(e=>'<tr><td>'+e.line+'</td><td>'+esc(e.reason)+'</td></tr>'))+'</div>':'')+
+   '<h3>Xem trước (tối đa 20 căn)</h3><div class="import-preview">'+table(['Mã căn','Chủ hộ','m²','Trọng số','Đủ điều kiện'],plan.send.slice(0,20).map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+(r.active?'Có':'Không')+'</td></tr>'))+'</div>';
+   if(result.errors.length||!plan.send.length)return;prepared={...plan,overwrite,rows:result.rows};$('bulkControls').hidden=false;commit.disabled=false;
+  }catch(e){$('bulkSummary').innerHTML=notice(e.message,true)}
+ };
+ const showMapping=(start)=>{
+  const h=matrix[start],map=suggestColumns(h),options=[['-1','— Chọn cột —'],...h.map((v,i)=>[String(i),'Cột '+(i+1)+': '+String(v||'(trống)').slice(0,100)])];
+  const headers=matrix.slice(0,30).map((r,i)=>[String(i),'Dòng '+(i+1)+': '+r.filter(Boolean).slice(0,5).join(' | ').slice(0,150)]);
+  $('bulkMapping').innerHTML=select('Dòng chứa tiêu đề cột','bulkHeader',headers,String(start))+'<div class="grid2">'+select('Mã căn hộ','bulk_room',options,map.room)+select('Tên chủ hộ','bulk_owner',options,map.owner)+select('Diện tích (m²)','bulk_area',options,map.area)+select('Trọng số từ cột','bulk_weight',options,map.weight)+select('Cách tính trọng số đã được duyệt','bulkWeightMode',[['','— Chọn —'],['column','Dùng cột trọng số'],['area','Bằng diện tích'],['one','Mỗi căn = 1']],map.weight>=0?'column':'')+select('Điều kiện biểu quyết','bulkActiveMode',[['','— Chọn —'],['column','Theo cột trạng thái'],['all','Tất cả đủ điều kiện (đã duyệt)'],['none','Tất cả chưa đủ điều kiện']],map.active>=0?'column':'')+select('Trạng thái từ cột','bulk_active',options,map.active)+select('Căn đã có trong hệ thống','bulkExisting',[['skip','Giữ nguyên, bỏ qua'],['replace','Cập nhật và cấp lại mã']], 'skip')+'</div>';
+  $('bulkHeader').onchange=()=>showMapping(+val('bulkHeader'));
+  for(const id of [...Object.keys(alias).map(k=>'bulk_'+k),'bulkWeightMode','bulkActiveMode','bulkExisting'])$(id).onchange=preview;preview();
+ };
+ $('importFile').onchange=async()=>{
+  const current=++generation;matrix=null;prepared=null;commit.disabled=true;$('bulkControls').hidden=true;$('bulkMapping').innerHTML='';$('bulkSummary').innerHTML='';
+  try{
+   const file=$('importFile').files[0];if(!file)return;if(file.size>5*1024*1024)throw Error('File vượt quá 5 MB');
+   const text=await file.text();if(current!==generation||!$('dialog').open||started)return;if(text.includes('\ufffd'))throw Error('File không phải UTF-8 hợp lệ, hãy xuất lại CSV UTF-8.');
+   if(file.name.toLowerCase().endsWith('.json')){
+    const data=JSON.parse(text);if(!Array.isArray(data)||!data.length||data.length>BULK_LIMIT||data.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('JSON phải là mảng đối tượng căn hộ, tối đa 5.000 dòng.');
+    const keys=[...new Set(data.flatMap(r=>Object.keys(r)))];matrix=[keys,...data.map(r=>keys.map(k=>r[k]??''))];
+   }else matrix=detectMatrix(text);
+   showMapping(suggestHeader(matrix));
+  }catch(e){if(current===generation)$('bulkSummary').innerHTML=notice(e.message,true)}
+ };
+ commit.onclick=()=>run(async()=>{
+  if(!prepared||started)return;
+  // Refresh roster before commit; do not silently change the confirmed set.
+  const fresh=await api('summary',{},true);
+  if(fresh.config.locked)throw Error('Danh sách đã khóa.');
+  const plan=splitBulk(prepared.rows,fresh.residents,prepared.overwrite);
+  if(plan.existing!==prepared.existing||plan.send.map(x=>x.room).join('|')!==prepared.send.map(x=>x.room).join('|')){model=fresh;render();preview();throw Error('Danh sách hiện tại đã thay đổi. Hãy kiểm tra lại trước khi nhập.')}
+  if(!confirm('Nhập '+plan.send.length+' căn theo '+Math.ceil(plan.send.length/BATCH_SIZE)+' lô? '+(prepared.overwrite?'CẢNH BÁO: '+plan.existing+' căn đã có sẽ đổi mã và mã cũ mất hiệu lực.':'Giữ nguyên mã của các căn đã tồn tại.')+' Chỉ tiếp tục khi đã duyệt trọng số và điều kiện biểu quyết.'))return;
+  started=true;commit.disabled=true;$('importFile').disabled=true;$('bulkMapping').querySelectorAll('select').forEach(e=>e.disabled=true);
+  $('dialogClose').disabled=true;$('dialogCancel').disabled=true;
+  let result;try{
+   result=await sendBulk(plan.send,rows=>api('resident',{rows},true),p=>{$('bulkProgress').innerHTML='<h3>Đang nhập lô '+p.batch+'/'+Math.ceil(p.total/BATCH_SIZE)+'</h3><progress max="'+p.total+'" value="'+p.done+'" style="width:100%"></progress><p>'+p.done+' / '+p.total+' căn đã được xác nhận. Không đóng trang.</p>'});
+  }finally{$('dialogClose').disabled=false;$('dialogCancel').disabled=false}
+  $('bulkProgress').innerHTML=notice((result.error?'Đã dừng an toàn: ':'Đã nhập xong: ')+result.done+'/'+plan.send.length+' căn. '+(result.error?'Lô chưa xác định: '+result.uncertain.length+'; chưa gửi: '+result.pending.length+'. '+result.error:'Bỏ qua '+plan.skipped.length+' căn đã có.'),!!result.error)+
+   (result.codes.length?localButton('bulkCodes','Tải '+result.codes.length+' mã xác thực riêng','primary'):'')+
+   (result.uncertain.length?localButton('bulkUncertain','Tải danh sách lô cần đối chiếu'):'')+
+   (result.pending.length?localButton('bulkPending','Tải dữ liệu chưa gửi'):'')+
+   notice(result.error?'Không nhập lại toàn bộ. Đối chiếu danh sách lô chưa xác định trong Supabase/Admin; chỉ cấp lại mã sau khi xác minh. Sau đó nhập file chưa gửi.':'Lưu file mã riêng trước khi đóng. Không gửi công khai hoặc đưa lên GitHub.',true);
+  let codesSaved=!result.codes.length;
+  bulkCloseGuard=()=>codesSaved||confirm('Bạn chưa bấm tải file mã xác thực. Đóng cửa sổ sẽ mất bản mã vừa nhận. Vẫn đóng?');
+  if(result.codes.length)$('bulkCodes').onclick=()=>{downloadCodes(result.codes);codesSaved=true};
+  if(result.uncertain.length)$('bulkUncertain').onclick=()=>saveFile('Lo-can-doi-chieu.private.json',JSON.stringify(result.uncertain,null,2));
+  if(result.pending.length)$('bulkPending').onclick=()=>saveFile('Can-ho-chua-gui.private.json',JSON.stringify(result.pending,null,2));
+  try{model=await api('summary',{},true);render()}catch{toast('Không thể làm mới danh sách. Hãy tải các file kết quả trước khi đăng nhập lại.',true)}
+ });
 }
 function criteria(){
  const list=model.config.evalCriteria||[];
