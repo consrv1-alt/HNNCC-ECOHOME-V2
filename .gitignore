@@ -1,0 +1,8 @@
+.env*
+!.env.example
+.vercel/
+node_modules/
+*.backup.json
+*.private.json
+*.private.csv
+public/
