@@ -1,0 +1,142 @@
+{
+  "meetingTitle": "Hội nghị nhà chung cư Ecohome Nhơn Bình 2026",
+  "votingOpen": false,
+  "locked": false,
+  "endsAt": null,
+  "revision": 1,
+  "votingItems": [
+    {
+      "id": "q1",
+      "title": "Thông qua Quy chế tổ chức Hội nghị Nhà chung cư thường niên năm 2026.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q2",
+      "title": "Thông qua Báo cáo hoạt động của Ban Quản Trị năm 2025 và kế hoạch năm 2026.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q3",
+      "title": "Thông qua Báo cáo quyết toán thu - chi Quỹ bảo trì & Quỹ quản lý vận hành năm 2025.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q4",
+      "title": "Thông qua Kế hoạch bảo trì, sửa chữa các hạng mục chung tòa nhà năm 2026.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q5",
+      "title": "Thông qua Mức phí quản lý vận hành áp dụng cho năm 2026.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q6",
+      "title": "Thông qua Đánh giá chất lượng và gia hạn/lựa chọn Đơn vị Quản lý Vận hành.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q7",
+      "title": "Thông qua Sửa đổi, bổ sung Nội quy quản lý, sử dụng nhà chung cư.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q8",
+      "title": "Thông qua Phương án quản lý, phân bổ chỗ để xe ô tô và xe máy tại tầng hầm.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q9",
+      "title": "Thông qua Phương án khai thác phần diện tích sử dụng chung tăng nguồn thu cho Quỹ bảo trì.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q10",
+      "title": "Thông qua Mức thù lao và kinh phí hoạt động của Ban Quản Trị năm 2026.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    },
+    {
+      "id": "q11",
+      "title": "Thông qua Chủ trương chuẩn bị nhân sự bầu Ban Quản Trị nhiệm kỳ 2027 - 2030.",
+      "detail": "",
+      "attachmentName": "",
+      "attachmentUrl": "",
+      "attachmentType": ""
+    }
+  ],
+  "evalCriteria": [
+    {
+      "id": "crit_1",
+      "title": "1. An Ninh, Trật Tự & Kiểm Soát Ra Vào",
+      "desc": "Bảo vệ tuần tra 24/7, kiểm soát khách ra vào, quản lý bãi đỗ xe trật tự, an toàn tài sản."
+    },
+    {
+      "id": "crit_2",
+      "title": "2. Vệ Sinh Môi Trường & Cảnh Quan",
+      "desc": "Sạch sẽ hành lang, sảnh, thang máy, hầm xe, thu gom rác đúng giờ và chăm sóc cây xanh."
+    },
+    {
+      "id": "crit_3",
+      "title": "3. Kỹ Thuật, Thang Máy & Hệ Thống PCCC",
+      "desc": "Vận hành ổn định điện, nước, thang máy, kiểm tra bảo trì PCCC định kỳ và xử lý sự cố kịp thời."
+    },
+    {
+      "id": "crit_4",
+      "title": "4. Thái Độ Phục Vụ & Chăm Sóc Cư Dân",
+      "desc": "Nhân viên BQL lịch sự, chuyên nghiệp, tiếp nhận và giải quyết phản ánh nhanh chóng."
+    },
+    {
+      "id": "crit_5",
+      "title": "5. Minh Bạch Tài Chính & Phí Quản Lý",
+      "desc": "Thông báo thu chi phí quản lý, điện nước rõ ràng, đúng hạn và minh bạch với cư dân."
+    },
+    {
+      "id": "crit_6",
+      "title": "6. Phối Hợp BQT & Cộng Đồng Cư Dân",
+      "desc": "Thực hiện nghiêm túc nghị quyết Hội nghị, phối hợp tốt với Ban Quản Trị trong các hoạt động chung."
+    }
+  ],
+  "incumbentBQT": [],
+  "navConfig": {
+    "defaultHome": "home",
+    "showVoting": true,
+    "showEval": true,
+    "showCandidates": true,
+    "showQA": true
+  },
+  "attendance": {
+    "attended": 0,
+    "totalUnits": 650,
+    "pct": 0
+  }
+}
