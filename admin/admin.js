@@ -1,48 +1,244 @@
-let token='',role='',model=null,tab='overview',busy=false;
-const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>Number(x||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
+const date=x=>x?new Date(x).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—';
+const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase().trim();
+const clone=x=>JSON.parse(JSON.stringify(x));
+const idNew=prefix=>prefix+'_'+crypto.randomUUID().replaceAll('-','');
+const localDate=x=>{if(!x)return '';const d=new Date(x);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+const gateOpen=c=>c.votingOpen&&(!c.endsAt||new Date(c.endsAt)>new Date());
+let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,statusTimer;
+const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
-let timer;
-function status(t,error=false){$('status').textContent=t;$('status').className=error?'error':'';clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',6500)}
-async function api(action,data={}){const r=await fetch('/api/hnncc',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,data})});const j=await r.json().catch(()=>({error:'API chưa sẵn sàng'}));if(!r.ok){if(r.status===401&&token)logout();throw Error(j.error||'Lỗi máy chủ')}return j}
-async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){status(e.message,true)}finally{busy=false}}
-function logout(){token='';role='';model=null;$('dashboard').hidden=true;$('logout').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value=''}
+const isSuper=()=>role==='super';
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['questions','☷','Nội dung biểu quyết'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
+function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
+async function api(action,data={}){
+ const response=await fetch('/api/hnncc',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,data})});
+ const result=await response.json().catch(()=>({error:'API chưa sẵn sàng'}));
+ if(!response.ok){if(response.status===401&&token)logout();throw Error(result.error||'Không thể xử lý yêu cầu');}
+ return result;
+}
+async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
+function logout(){token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
+function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false')}
+$('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x))};
+$('overlay').onclick=closeMenu;
 $('logout').onclick=logout;
-$('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;$('password').value='';await load();$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;status('Đăng nhập thành công')})};
-$('refresh').onclick=()=>run(load);
+$('refresh').onclick=()=>run(async()=>{await load();toast('Dữ liệu đã được cập nhật')});
+$('loginForm').onsubmit=e=>{e.preventDefault();if(busy)return;$('loginBtn').disabled=true;run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;$('password').value='';await load();$('login').hidden=true;$('dashboard').hidden=false;toast('Đăng nhập thành công')}).finally(()=>{$('loginBtn').disabled=false})};
 async function load(){model=await api('summary');render()}
-function saveFile(name,data,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-const cell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
-function csv(name,rows){saveFile(name,'\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')}
-const tabs=[['overview','Tổng quan'],['config','Hội nghị & nội dung'],['residents','Căn hộ'],['candidates','Ứng cử'],['eval','Đánh giá BQL'],['qa','Hỏi đáp'],['backup','Sao lưu & nhật ký']];
+const button=(label,action,cls='secondary',disabled=false,id='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+(id?'data-id="'+esc(id)+'" ':'')+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
+const pill=(label,type='')=>'<span class="pill '+type+'">'+esc(label)+'</span>';
+const field=(label,name,value='',type='text',attrs='',hint='')=>'<div class="field"><label for="'+name+'">'+esc(label)+'</label><input id="'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'>'+ (hint?'<span class="hint">'+esc(hint)+'</span>':'')+'</div>';
+const area=(label,name,value='',attrs='')=>'<div class="field"><label for="'+name+'">'+esc(label)+'</label><textarea id="'+name+'" name="'+name+'" '+attrs+'>'+esc(value)+'</textarea></div>';
+const select=(label,name,values,current)=>'<div class="field"><label for="'+name+'">'+esc(label)+'</label><select id="'+name+'" name="'+name+'">'+values.map(([key,text])=>'<option value="'+esc(key)+'" '+(String(key)===String(current)?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></div>';
+const panel=(title,subtitle,body,actions='')=>'<section class="panel"><header class="panel-head"><div><h2>'+esc(title)+'</h2>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'</div><div class="actions no-print">'+actions+'</div></header>'+body+'</section>';
+const notice=(text,warn=false)=>'<div class="notice'+(warn?' warn':'')+'">'+esc(text)+'</div>';
+const table=(headers,rows)=>'<div class="scroll"><table class="table"><thead><tr>'+headers.map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+headers.length+'" class="empty">Chưa có dữ liệu phù hợp</td></tr>')+'</tbody></table></div>';
+const val=id=>$(id).value;
+const saveFile=(name,data,type='application/json')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 function render(){
- $('role').textContent=({super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'})[role];$('title').textContent=model.config.meetingTitle;
- const allowed=tabs.filter(t=>t[0]==='overview'||editable()&&(t[0]!=='backup'||role==='super'));if(!allowed.some(t=>t[0]===tab))tab='overview';
- $('tabs').innerHTML=allowed.map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
- for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>{tab=b.dataset.tab;render()};
- ({overview,config,residents,candidates,eval:evaluations,qa,backup})[tab]();
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(x[0]!=='backup'||isSuper()));
+ if(!allowed.some(x=>x[0]===tab))tab='overview';
+ $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
+ $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
+ $('tabs').innerHTML=allowed.map(([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</button>').join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})});
+ renderContent();
 }
+function renderContent(){({overview,meeting,questions,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function metric(label,num,note){return '<div class="metric-card"><div class="metric-label">'+esc(label)+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
- const {config:c,residentCount:r,ballotCount:b,results}=model;
- const opened=c.votingOpen&&(!c.endsAt||new Date(c.endsAt)>new Date());
- $('content').innerHTML='<div class="grid">'+[['Căn hộ đủ điều kiện',r],['Phiếu hợp lệ',b],['Tỷ lệ gửi phiếu',r?Math.round(b/r*100)+'%':'0%'],['Cổng biểu quyết',opened?'Đang mở':'Đang đóng']].map(([k,v])=>'<div class="panel"><div class="muted">'+k+'</div><div class="metric">'+esc(v)+'</div></div>').join('')+'</div><section class="panel"><div class="row"><h2>Kết quả biểu quyết</h2><button id="csv" class="no-print">Xuất CSV / Excel</button><button id="print" class="no-print">In / PDF</button></div><p class="muted">Đếm theo căn hộ và tổng trọng số đã chốt; chưa tự kết luận thông qua.</p><div class="scroll"><table><thead><tr><th>Nội dung</th><th>Tán thành</th><th>Không tán thành</th><th>Ý kiến khác</th><th>Trọng số (T / K / Khác)</th><th>Phân bố phiếu</th></tr></thead><tbody>'+results.map(q=>{const n=q.agree+q.disagree+q.other;return '<tr><td>'+esc(q.title)+'</td><td>'+q.agree+'</td><td>'+q.disagree+'</td><td>'+q.other+'</td><td>'+[q.agreeWeight,q.disagreeWeight,q.otherWeight].join(' / ')+'</td><td><div class="bar">'+[q.agree,q.disagree,q.other].map(v=>'<i style="width:'+(n?v/n*100:0)+'%"></i>').join('')+'</div></td></tr>'}).join('')+'</tbody></table></div></section>';
- $('csv').hidden=role==='monitor';$('print').hidden=role==='monitor';$('csv').onclick=()=>csv('Ket-qua-HNNCC.csv',[['Nội dung','Tán thành','Không tán thành','Khác','Trọng số tán thành','Trọng số không tán thành','Trọng số khác'],...results.map(q=>[q.title,q.agree,q.disagree,q.other,q.agreeWeight,q.disagreeWeight,q.otherWeight])]);$('print').onclick=()=>window.print();
+ const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
+ const metrics=metric('CĂN HỘ ĐỦ ĐIỀU KIỆN',fmt(r),'Danh sách đang hoạt động')+metric('PHIẾU HỢP LỆ',fmt(b),'Đã được máy chủ ghi nhận')+metric('TỶ LỆ GỬI PHIẾU',r?Math.round(b/r*100)+'%':'0%','Theo số căn đủ điều kiện')+metric('TỔNG TRỌNG SỐ',fmt(w),'Trọng số danh sách đủ điều kiện');
+ const rows=rr.map((q,i)=>{const sum=Number(q.agree)+Number(q.disagree)+Number(q.other);return '<tr><td class="wrap"><strong>'+esc(q.title)+'</strong><span class="subtext">Mục '+(i+1)+'</span></td><td>'+fmt(q.agree)+'</td><td>'+fmt(q.disagree)+'</td><td>'+fmt(q.other)+'</td><td>'+[q.agreeWeight,q.disagreeWeight,q.otherWeight].map(fmt).join(' / ')+'</td><td><div class="bar">'+[q.agree,q.disagree,q.other].map(v=>'<i style="width:'+(sum?Number(v)/sum*100:0)+'%"></i>').join('')+'</div></td></tr>'});
+ $('content').innerHTML='<div class="cards">'+metrics+'</div>'+panel('Trạng thái biểu quyết','Cổng biểu quyết chỉ mở sau khi danh sách và nội dung đã được chốt.','<div class="panel-inner gate-control"><div><strong>'+pill(gateOpen(c)?'Đang mở':'Đang đóng',gateOpen(c)?'green':'amber')+'</strong><small>Hạn đóng: '+esc(date(c.endsAt))+' · '+(c.locked?'Danh sách và nội dung đã khóa':'Chưa khóa danh sách và nội dung')+'</small></div>'+(editable()?button('Thiết lập hội nghị','go-meeting'):'')+'</div>')+panel('Kết quả biểu quyết','Số phiếu theo lựa chọn và trọng số, chưa tự kết luận nghị quyết thông qua.',table(['Nội dung','Tán thành','Không tán thành','Ý kiến khác','Trọng số T / K / Khác','Phân bố'],rows)+'<div class="panel-inner legend"><span><i class="dot" style="background:#16a477"></i>Tán thành</span><span><i class="dot" style="background:#e4676d"></i>Không tán thành</span><span><i class="dot" style="background:#e6b34e"></i>Ý kiến khác</span></div>',role!=='monitor'?button('↓ Xuất CSV / Excel','result-csv')+button('In / PDF','print'):'');
 }
-function config(){
- const c=model.config;const j=(id,l,v)=>'<label>'+l+'<textarea class="json" id="'+id+'">'+esc(JSON.stringify(v,null,2))+'</textarea></label>';
- $('content').innerHTML='<section class="panel"><h2>Cấu hình hội nghị</h2><p class="muted">Sau khi mở lần đầu, danh sách căn hộ, trọng số và nội dung biểu quyết sẽ bị khóa. Tạo dự án thử riêng để nghiệm thu.</p><form id="cfg"><label>Tên hội nghị<input id="meeting" value="'+esc(c.meetingTitle)+'" required '+(c.locked?'disabled':'')+'></label><div class="grid"><label>Cổng biểu quyết<select id="gate"><option value="false">Đóng</option><option value="true" '+(c.votingOpen?'selected':'')+'>Mở</option></select></label><label>Hạn đóng (giờ trên thiết bị)<input id="end" type="datetime-local"></label><label>Số căn tham dự<input id="att" type="number" min="0" value="'+c.attendance.attended+'"></label><label>Tổng số căn<input id="total" type="number" min="1" value="'+c.attendance.totalUnits+'"></label></div>'+j('questions','Nội dung biểu quyết (JSON)',c.votingItems)+j('criteria','Tiêu chí đánh giá (JSON)',c.evalCriteria)+j('inc','BQT đương nhiệm (JSON)',c.incumbentBQT)+j('nav','Hiển thị menu (JSON)',c.navConfig)+'<button class="primary">Lưu cấu hình</button></form></section><section class="panel"><h2>Phục hồi cấu hình từ JSON</h2><p>Chỉ phục hồi cấu hình, không ghi đè phiếu hoặc hồ sơ đã có. Nội dung đã khóa không thể phục hồi khác nội dung hiện tại.</p><input id="restore" type="file" accept=".json"><button id="restoreBtn">Nạp cấu hình vào biểu mẫu</button></section>';
- if(c.endsAt){const d=new Date(c.endsAt);$('end').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}$('questions').disabled=c.locked;
- $('cfg').onsubmit=e=>{e.preventDefault();run(async()=>{const d={meetingTitle:$('meeting').value,revision:c.revision,votingOpen:$('gate').value==='true',endsAt:$('end').value?new Date($('end').value).toISOString():null,attendance:{attended:+$('att').value,totalUnits:+$('total').value},votingItems:JSON.parse($('questions').value),evalCriteria:JSON.parse($('criteria').value),incumbentBQT:JSON.parse($('inc').value),navConfig:JSON.parse($('nav').value)};if(d.votingOpen&&!c.locked&&!confirm('Mở lần đầu sẽ khóa danh sách, trọng số và câu hỏi. Tiếp tục?'))return;await api('config',d);await load();status('Đã lưu cấu hình')})};
- $('restoreBtn').onclick=()=>run(async()=>{const file=$('restore').files[0];if(!file)throw Error('Chọn file JSON');const x=JSON.parse(await file.text());const z=x.config||x;if(!c.locked){$('meeting').value=z.meetingTitle;$('questions').value=JSON.stringify(z.votingItems,null,2)}$('criteria').value=JSON.stringify(z.evalCriteria,null,2);$('inc').value=JSON.stringify(z.incumbentBQT,null,2);$('nav').value=JSON.stringify(z.navConfig,null,2);$('att').value=z.attendance.attended;$('total').value=z.attendance.totalUnits;$('gate').value='false';$('end').value='';status('Đã nạp, kiểm tra và nhấn Lưu')});
+function configPayload(patch){const c=model.config;return {...clone(c),...patch,revision:c.revision}}
+async function saveConfig(patch,msg='Đã lưu cấu hình'){await api('config',configPayload(patch));await load();toast(msg)}
+function meeting(){
+ const c=model.config,n=c.navConfig;
+ $('content').innerHTML=panel('Thông tin hội nghị','Đổi tên, thời hạn và số căn tham dự. Không sửa trực tiếp JSON.','<form id="meetingForm" class="panel-inner">'+field('Tên hội nghị','meetingTitle',c.meetingTitle,'text','required maxlength="180" '+(c.locked?'disabled':''))+'<div class="grid3">'+field('Tổng số căn hộ','totalUnits',c.attendance.totalUnits,'number','required min="1" step="1"')+field('Số căn tham dự (khai báo)','attended',c.attendance.attended,'number','required min="0" step="1"')+field('Hạn đóng biểu quyết','endsAt',localDate(c.endsAt),'datetime-local','','Giờ địa phương của thiết bị.')+'</div>'+(c.locked?notice('Tên hội nghị và nội dung biểu quyết đã khóa từ lần mở cổng đầu tiên.',true):notice('Cập nhật tên và năm hội nghị trước khi mở cổng. Tiêu chí biểu quyết và danh sách phải được BQT phê duyệt.'))+'<button class="primary" type="submit">Lưu thông tin</button></form>')+
+ panel('Điều khiển cổng biểu quyết','Bật/tắt bằng nút riêng, có xác nhận trước khi mở.','<div class="panel-inner">'+notice('Lần mở đầu tiên khóa nội dung và trọng số vĩnh viễn đối với kỳ này. Chỉ mở khi danh sách và tờ trình đã chốt. Dùng dự án riêng để thử nghiệm.',true)+'<div class="gate-control"><div>'+pill(gateOpen(c)?'Đang mở':'Đang đóng',gateOpen(c)?'green':'amber')+'<small>'+(c.locked?'Danh sách đã khóa':'Danh sách chưa khóa')+'</small></div>'+button(c.votingOpen?'Đóng cổng biểu quyết':'Mở cổng biểu quyết','gate',c.votingOpen?'danger':'primary')+'</div></div>')+
+ panel('Hiển thị cổng cư dân','Chọn các mục cư dân được nhìn thấy trong menu.','<form id="navForm" class="panel-inner"><div class="grid2">'+[['showVoting','Nội dung & biểu quyết'],['showEval','Đánh giá BQL'],['showCandidates','Ứng cử / đề cử'],['showQA','Hỏi đáp']].map(([k,l])=>'<label class="checkline"><input id="'+k+'" type="checkbox" '+(n[k]!==false?'checked':'')+'> '+l+'</label>').join('')+'</div>'+select('Trang mở mặc định','defaultHome',[['home','Trang chủ'],['voting','Biểu quyết'],['evaluation','Đánh giá BQL'],['candidates','Ứng cử BQT'],['qa','Hỏi đáp']],n.defaultHome)+'<button type="submit" class="primary">Lưu hiển thị</button></form>');
+ $('meetingForm').onsubmit=e=>{e.preventDefault();run(async()=>{const total=+val('totalUnits'),att=+val('attended');if(att>total)throw Error('Số căn tham dự không được lớn hơn tổng số căn');await saveConfig({meetingTitle:c.locked?c.meetingTitle:val('meetingTitle').trim(),endsAt:val('endsAt')?new Date(val('endsAt')).toISOString():null,attendance:{attended:att,totalUnits:total}},'Đã lưu thông tin hội nghị')})};
+ $('navForm').onsubmit=e=>{e.preventDefault();run(()=>saveConfig({navConfig:{defaultHome:val('defaultHome'),showVoting:$('showVoting').checked,showEval:$('showEval').checked,showCandidates:$('showCandidates').checked,showQA:$('showQA').checked}},'Đã lưu menu hiển thị'))};
+}
+function questions(){
+ const c=model.config,list=c.votingItems||[];
+ const rows=list.map((q,i)=>'<tr><td>'+String(i+1).padStart(2,'0')+'</td><td class="wrap"><strong>'+esc(q.title)+'</strong><span class="subtext">'+esc((q.detail||'').slice(0,100))+'</span></td><td>'+ (q.attachmentUrl?pill(q.attachmentName||'Có tài liệu','green'):pill('Chưa đính kèm'))+'</td><td><div class="row-actions">'+button('↑','q-up','secondary',c.locked||i===0,q.id)+button('↓','q-down','secondary',c.locked||i===list.length-1,q.id)+button(c.locked?'Xem':'Sửa','q-edit','secondary',false,q.id)+button('Xóa','q-delete','danger',c.locked||list.length<=1,q.id)+'</div></td></tr>');
+ $('content').innerHTML=(c.locked?notice('Nội dung biểu quyết đã khóa. Không thay đổi tờ trình sau lần mở cổng đầu tiên.',true):notice('Mỗi nội dung có 3 lựa chọn: Tán thành, Không tán thành, Ý kiến khác. Bấm Thêm để tạo tờ trình mới.'))+panel('Danh sách nội dung biểu quyết',list.length+' nội dung · Sắp xếp theo thứ tự biểu quyết',table(['STT','Nội dung','Tài liệu','Thao tác'],rows),button('+ Thêm nội dung','q-add','primary',c.locked));
+}
+function showDialog(title,body,handler,saveText='Lưu thay đổi',readonly=false){
+ $('dialogTitle').textContent=title;$('dialogBody').innerHTML=body;dialogHandler=handler;$('dialogSave').disabled=false;$('dialogSave').textContent=saveText;$('dialogSave').hidden=readonly;$('dialogCancel').textContent=readonly?'Đóng':'Hủy';$('dialog').showModal();
+}
+function shutDialog(){if(busy)return;$('dialog').close();dialogHandler=null}
+$('dialogClose').onclick=shutDialog;$('dialogCancel').onclick=shutDialog;
+$('dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+$('dialogForm').onsubmit=e=>{e.preventDefault();if(!dialogHandler||busy)return;$('dialogSave').disabled=true;run(dialogHandler).then(ok=>{if(ok&&$('dialog').open){$('dialog').close();dialogHandler=null}}).finally(()=>{$('dialogSave').disabled=false})};
+function questionDialog(id){
+ const c=model.config,q=c.votingItems.find(x=>x.id===id),ro=c.locked,dis=ro?'disabled':'';
+ showDialog(q?(ro?'Xem nội dung':'Chỉnh sửa nội dung'):'Thêm nội dung biểu quyết',field('Tiêu đề tờ trình','qTitle',q?.title||'','text','required maxlength="500" '+dis)+area('Chi tiết tờ trình','qDetail',q?.detail||'','maxlength="5000" '+dis)+field('Tên tài liệu','qAttachName',q?.attachmentName||'','text','maxlength="200" '+dis)+field('Đường dẫn tài liệu HTTPS','qAttachUrl',q?.attachmentUrl||'','url','maxlength="2000" '+dis,'Để trống nếu không có. Chỉ đính kèm tài liệu được phép công khai.'),async()=>{
+  const link=val('qAttachUrl').trim();if(link&&new URL(link).protocol!=='https:')throw Error('Chỉ hỗ trợ đường dẫn HTTPS');
+  const item={id:q?.id||idNew('q'),title:val('qTitle').trim(),detail:val('qDetail').trim(),attachmentName:val('qAttachName').trim(),attachmentUrl:link,attachmentType:q?.attachmentUrl===link?q.attachmentType||'':(/\.pdf(?:\?|$)/i.test(link)?'application/pdf':'')};
+  const list=q?c.votingItems.map(x=>x.id===q.id?item:x):[...c.votingItems,item];await saveConfig({votingItems:list},'Đã lưu tờ trình')
+ },'Lưu nội dung',ro);
+}
+function listControls(key,options,placeholder){
+ const f=filters[key];return '<div class="table-tools no-print"><input aria-label="Tìm kiếm" id="search-'+key+'" value="'+esc(f.q)+'" placeholder="'+esc(placeholder)+'"><select aria-label="Lọc trạng thái" id="filter-'+key+'">'+options.map(([v,l])=>'<option value="'+esc(v)+'" '+(f.status===v?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select><span class="status-text" id="count-'+key+'"></span></div><div id="data-'+key+'"></div>'
+}
+function setupList(key,draw){const f=filters[key];const search=$('search-'+key),filter=$('filter-'+key);search.oninput=()=>{f.q=search.value;f.page=1;draw()};filter.onchange=()=>{f.status=filter.value;f.page=1;draw()};draw()}
+function paged(key,list,headers,rowMaker){
+ const f=filters[key],size=15,pages=Math.max(1,Math.ceil(list.length/size));f.page=Math.max(1,Math.min(f.page,pages));
+ $('count-'+key).textContent=fmt(list.length)+' kết quả';
+ $('data-'+key).innerHTML=table(headers,list.slice((f.page-1)*size,f.page*size).map(rowMaker))+'<div class="pager no-print"><span>Trang '+f.page+' / '+pages+'</span><div class="actions">'+button('← Trước','page-prev','secondary',f.page===1,key)+button('Tiếp →','page-next','secondary',f.page===pages,key)+'</div></div>';
 }
 function residents(){
- const locked=model.config.locked;
- $('content').innerHTML='<section class="panel"><h2>Danh sách căn hộ</h2><p>'+ (locked?'Danh sách đã khóa.':'Nhập danh sách dạng JSON, tối đa 150 căn/lần. Nhập lại căn cũ sẽ cấp mã mới và vô hiệu mã cũ. Chỉ gửi mã riêng cho người có quyền biểu quyết.')+'</p><div class="scroll"><table><thead><tr><th>Mã căn</th><th>Chủ hộ</th><th>Diện tích</th><th>Trọng số</th><th>Trạng thái</th></tr></thead><tbody>'+model.residents.map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+r.area+'</td><td>'+r.weight+'</td><td>'+(r.active?'Hoạt động':'Khóa')+'</td></tr>').join('')+'</tbody></table></div><button id="residentCsv">Xuất danh sách CSV</button></section>'+(!locked?'<section class="panel"><h2>Thêm / cập nhật căn hộ</h2><label>Mã căn<input id="room"></label><label>Chủ hộ<input id="owner"></label><div class="grid"><label>Diện tích (m²)<input id="area" type="number" step="0.01"></label><label>Trọng số được phê duyệt<input id="weight" type="number" step="0.01"></label></div><label><input id="active" type="checkbox" checked> Đủ điều kiện biểu quyết</label><button id="single" class="primary">Lưu và cấp mã</button><hr><label>Nhập hàng loạt JSON<textarea id="rows" class="json" placeholder=\'[{"room":"TEST01","owner":"Căn thử nghiệm","area":70,"weight":1,"active":true}]\'></textarea></label><input id="jsonfile" type="file" accept=".json"><button id="import">Nhập và cấp mã</button></section>':'');
- if(role==='super'){$('content').insertAdjacentHTML('beforeend','<section class="panel"><h2>Cấp lại mã xác thực</h2><p>Vô hiệu mã và phiên cũ. Không thay đổi phiếu đã gửi, quyền hoặc trọng số.</p><label>Mã căn<input id="rotateRoom"></label><button id="rotate">Cấp lại mã</button></section>');$('rotate').onclick=()=>run(async()=>{if(!confirm('Vô hiệu mã cũ và cấp mã mới?'))return;const r=await api('rotate_code',{room:$('rotateRoom').value});csv('Ma-xac-thuc.private.csv',[['Mã căn','Mã riêng'],[r.room,r.code]]);status('Mã mới đã được cấp')})}
- $('residentCsv').onclick=()=>csv('Can-ho.csv',[['Mã căn','Chủ hộ','Diện tích','Trọng số','Hoạt động'],...model.residents.map(r=>[r.room,r.owner,r.area,r.weight,r.active])]);
- async function add(rows){if(!confirm('Cấp mã mới cho các căn trong danh sách? Mã cũ sẽ hết hiệu lực.'))return;const r=await api('resident',{rows});csv('Ma-xac-thuc.private.csv',[['Mã căn','Mã riêng'],...r.codes.map(c=>[c.room,c.code])]);await load();status('Đã cấp mã. Lưu file CSV riêng tư ngay.')}
- if(!locked){$('single').onclick=()=>run(()=>add([{room:$('room').value,owner:$('owner').value,area:+$('area').value,weight:+$('weight').value,active:$('active').checked}]));$('import').onclick=()=>run(async()=>add(JSON.parse($('jsonfile').files[0]?await $('jsonfile').files[0].text():$('rows').value)))}
+ const c=model.config;const controls=button('↓ Danh sách CSV','resident-csv')+button('↓ File nhập mẫu','resident-template')+button('↑ Nhập CSV / JSON','resident-import','secondary',c.locked)+button('+ Thêm căn hộ','resident-add','primary',c.locked);
+ $('content').innerHTML=(c.locked?notice('Danh sách đã khóa. Super Admin vẫn có thể cấp lại mã cho từng căn hoạt động.',true):notice('Khai báo đúng trọng số đã được phê duyệt. Khi thêm/cập nhật, hệ thống tạo mã xác thực mới và vô hiệu mã cũ.'))+panel('Danh sách căn hộ','Tìm kiếm, lọc, cấp mã riêng hoặc nhập hàng loạt.',listControls('residents',[['all','Tất cả'],['active','Hoạt động'],['inactive','Không đủ điều kiện']],'Tìm mã căn, chủ hộ...'),controls);
+ setupList('residents',drawResidents);
 }
-function candidates(){$('content').innerHTML='<section class="panel"><h2>Hồ sơ ứng cử / đề cử</h2><p>Chỉ hồ sơ được duyệt mới được công khai; lượt tín nhiệm là tham khảo, không phải phiếu bầu chính thức.</p>'+model.candidates.map(c=>'<article class="panel"><h3>'+esc(c.name)+' · '+esc(c.room)+'</h3><p>'+esc(c.type)+' · '+esc(c.role)+' · '+esc(c.phone)+'</p><p>'+esc(c.bio)+'</p><div class="row">Trạng thái: '+esc(c.status)+' <button data-candidate="'+c.id+'" data-status="approved">Duyệt</button><button data-candidate="'+c.id+'" data-status="rejected">Ẩn / từ chối</button><button data-candidate="'+c.id+'" data-status="pending">Chờ duyệt</button></div></article>').join('')+'</section>';for(const b of document.querySelectorAll('[data-candidate]'))b.onclick=()=>run(async()=>{await api('candidate_status',{id:b.dataset.candidate,status:b.dataset.status});await load()})}
-function evaluations(){$('content').innerHTML='<section class="panel"><h2>Đánh giá BQL</h2><button id="evCSV">Xuất CSV</button><div class="scroll"><table><thead><tr><th>Căn hộ</th><th>Kỳ</th><th>Điểm TB</th><th>Nhận xét</th></tr></thead><tbody>'+model.evaluations.map(e=>'<tr><td>'+esc(e.room)+'</td><td>'+esc(e.period)+'</td><td>'+esc(e.avg)+'</td><td>'+esc(e.comment)+'</td></tr>').join('')+'</tbody></table></div></section>';$('evCSV').onclick=()=>csv('Danh-gia-BQL.csv',[['Căn','Kỳ','Điểm TB','Nhận xét','Điểm chi tiết'],...model.evaluations.map(e=>[e.room,e.period,e.avg,e.comment,JSON.stringify(e.scores)])])}
-function qa(){$('content').innerHTML='<section class="panel"><h2>Hỏi đáp</h2>'+model.qaList.map(q=>'<article class="panel"><h3>'+esc(q.room)+'</h3><p>'+esc(q.content)+'</p><label>Phản hồi (công khai ẩn danh)<textarea id="q-'+q.id+'">'+esc(q.reply)+'</textarea></label><button data-q="'+q.id+'">Lưu phản hồi</button></article>').join('')+'</section>';for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>run(async()=>{await api('qa_reply',{id:b.dataset.q,reply:$('q-'+b.dataset.q).value});await load()})}
-function backup(){$('content').innerHTML='<section class="panel"><h2>Sao lưu JSON riêng tư</h2><p>Chứa phiếu, hồ sơ, kết quả và nhật ký. Không đưa lên GitHub; không chia sẻ công khai. Không chứa mã xác thực, mật khẩu hay token.</p><button class="primary" id="bk">Tải bản sao lưu JSON</button></section><section class="panel"><h2>Nhật ký 200 thao tác gần nhất</h2><div class="scroll"><table><thead><tr><th>Thời điểm</th><th>Tài khoản (ID)</th><th>Thao tác</th></tr></thead><tbody>'+model.audit.map(a=>'<tr><td>'+esc(new Date(a.created_at).toLocaleString('vi-VN'))+'</td><td>'+esc(a.actor)+'</td><td>'+esc(a.action)+'</td></tr>').join('')+'</tbody></table></div></section>';$('bk').onclick=()=>run(async()=>{const x=await api('backup');saveFile('ECOHOME-'+new Date().toISOString().slice(0,10)+'.backup.json',JSON.stringify(x,null,2));status('Đã tải bản sao lưu');await load()})}
+function drawResidents(){const f=filters.residents;const list=model.residents.filter(r=>norm(r.room+' '+r.owner).includes(norm(f.q))&&(f.status==='all'||(f.status==='active'?r.active:!r.active)));paged('residents',list,['Mã căn','Chủ hộ','Diện tích (m²)','Trọng số','Trạng thái','Thao tác'],r=>'<tr><td><strong>'+esc(r.room)+'</strong></td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+pill(r.active?'Hoạt động':'Không đủ điều kiện',r.active?'green':'amber')+'</td><td><div class="row-actions">'+button('Sửa / cấp mã','resident-edit','secondary',model.config.locked,r.room)+(isSuper()?button('Cấp lại mã','resident-rotate','secondary',!r.active,r.room):'')+'</div></td></tr>')}
+function downloadCodes(codes){csv('Ma-xac-thuc.private.csv',[['Mã căn','Mã xác thực riêng'],...codes.map(c=>[c.room,c.code])])}
+function showCodes(codes){
+ // Do not render the secret codes in the application; download the private CSV only.
+ toast('Đã cấp '+codes.length+' mã. File CSV đã được tải xuống. Giữ kín và gửi riêng từng căn.');
+ downloadCodes(codes);
+}
+function residentDialog(room){
+ const r=model.residents.find(x=>x.room===room);
+ showDialog(r?'Cập nhật căn hộ và cấp mã mới':'Thêm căn hộ',field('Mã căn hộ','rRoom',r?.room||'','text','required maxlength="30" '+(r?'disabled':''))+field('Chủ hộ','rOwner',r?.owner||'','text','required maxlength="120"')+'<div class="grid2">'+field('Diện tích (m²)','rArea',r?.area??'','number','required min="0.01" step="0.01"')+field('Trọng số được phê duyệt','rWeight',r?.weight??'','number','required min="0.01" step="0.01"')+'</div><label class="checkline"><input type="checkbox" id="rActive" '+(r?.active!==false?'checked':'')+'> Đủ điều kiện biểu quyết</label>'+notice(r?'Lưu sẽ vô hiệu mã xác thực cũ của căn hộ.':'Sau khi lưu, mã xác thực riêng sẽ tải xuống dưới dạng CSV.',true),async()=>{
+  if(r&&!confirm('Cập nhật và vô hiệu mã xác thực cũ?'))throw Error('Đã hủy thao tác');
+  const row={room:r?.room||val('rRoom'),owner:val('rOwner'),area:+val('rArea'),weight:+val('rWeight'),active:$('rActive').checked};const result=await api('resident',{rows:[row]});showCodes(result.codes);await load();
+ },'Lưu và cấp mã');
+}
+// Accept quoted fields and CSV delimiters comma/semicolon/tab. UTF-8 BOM supported.
+function parseCSV(text){
+ text=text.replace(/^\uFEFF/,'');const first=text.split(/\r?\n/,1)[0];const delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':first.includes('\t')?'\t':',';
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"'&&cell==='')quoted=true;else if(ch===delimiter){row.push(cell.trim());cell=''}else if(ch==='\n'){row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell=''}else if(ch!=='\r')cell+=ch;}
+ if(quoted)throw Error('CSV có dấu ngoặc kép chưa đóng');row.push(cell.trim());if(row.some(Boolean))rows.push(row);
+ if(rows.length<2)throw Error('CSV không có dữ liệu');
+ const h=rows.shift().map(norm);const at=names=>h.findIndex(x=>names.includes(x));
+ const cols={room:at(['room','ma can','ma can ho']),owner:at(['owner','chu ho','chu so huu']),area:at(['area','dien tich','dien tich (m²)','dien tich (m2)']),weight:at(['weight','trong so']),active:at(['active','hoat dong','du dieu kien','trang thai'])};
+ if(Object.entries(cols).some(([k,v])=>k!=='active'&&v<0))throw Error('CSV cần các cột room, owner, area, weight. Tải file nhập mẫu.');
+ const numeric=x=>Number(String(x??'').replace(',','.'));
+ return rows.map(x=>({room:x[cols.room],owner:x[cols.owner],area:numeric(x[cols.area]),weight:numeric(x[cols.weight]),active:cols.active<0?true:!['false','0','no','khong','khong du dieu kien','inactive'].includes(norm(x[cols.active]))}));
+}
+function validateRows(rows){
+ if(!Array.isArray(rows)||rows.length<1||rows.length>150)throw Error('Mỗi lần nhập từ 1 đến 150 căn hộ');
+ const seen=new Set();
+ return rows.map((r,i)=>{const room=String(r.room??'').trim().toUpperCase().replace(/[ .-]/g,''),owner=String(r.owner??'').trim(),area=Number(r.area),weight=Number(r.weight);if(!/^[A-Z0-9]{2,30}$/.test(room)||!owner||owner.length>120||!Number.isFinite(area)||area<=0||!Number.isFinite(weight)||weight<=0)throw Error('Dòng '+(i+1)+': mã căn, chủ hộ, diện tích hoặc trọng số không hợp lệ');if(seen.has(room))throw Error('Trùng mã căn: '+room);seen.add(room);if(r.active!==undefined&&typeof r.active!=='boolean')throw Error('Dòng '+(i+1)+': active phải là true/false');return{room,owner,area,weight,active:r.active!==false}});
+}
+function importDialog(){
+ let rows=null;
+ showDialog('Nhập danh sách căn hộ',notice('Tải tệp CSV UTF-8 (xuất từ Excel) hoặc JSON theo mẫu. Tối đa 150 căn/lần. Các căn đã tồn tại sẽ được cập nhật và cấp mã mới.',true)+'<div class="field"><label for="importFile">Tệp CSV / JSON</label><input id="importFile" type="file" accept=".csv,.json,text/csv,application/json"></div><div id="importPreview" class="import-preview"></div>',async()=>{
+  if(!rows)throw Error('Chọn và xem trước file hợp lệ');
+  const duplicates=rows.filter(r=>model.residents.some(x=>x.room===r.room)).length;
+  if(!confirm('Nhập '+rows.length+' căn, trong đó '+duplicates+' căn đã tồn tại sẽ đổi mã. Tiếp tục?'))throw Error('Đã hủy thao tác');
+  const result=await api('resident',{rows});showCodes(result.codes);await load();
+ },'Nhập và cấp mã');
+ $('dialogSave').disabled=true;
+ $('importFile').onchange=async()=>{rows=null;$('dialogSave').disabled=true;try{const f=$('importFile').files[0];if(!f)return;if(f.size>1000000)throw Error('File vượt quá 1 MB');const text=await f.text();rows=validateRows(f.name.toLowerCase().endsWith('.json')?JSON.parse(text):parseCSV(text));const dup=rows.filter(r=>model.residents.some(x=>x.room===r.room)).length;$('importPreview').innerHTML=notice(rows.length+' căn hợp lệ; '+dup+' căn đã tồn tại.',dup>0)+table(['Mã căn','Chủ hộ','Diện tích','Trọng số','Hoạt động'],rows.map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+(r.active?'Có':'Không')+'</td></tr>'));$('dialogSave').disabled=false}catch(e){$('importPreview').textContent=e.message}};
+}
+function criteria(){
+ const list=model.config.evalCriteria||[];
+ $('content').innerHTML=panel('Tiêu chí đánh giá BQL',list.length+' tiêu chí · Chấm điểm từ 1 đến 5 sao',table(['STT','Tiêu chí','Mô tả','Thao tác'],list.map((c,i)=>'<tr><td>'+(i+1)+'</td><td class="wrap"><strong>'+esc(c.title)+'</strong></td><td class="wrap">'+esc(c.desc)+'</td><td><div class="row-actions">'+button('↑','crit-up','secondary',i===0,c.id)+button('↓','crit-down','secondary',i===list.length-1,c.id)+button('Sửa','crit-edit','secondary',false,c.id)+button('Xóa','crit-delete','danger',list.length<=1,c.id)+'</div></td></tr>')),button('+ Thêm tiêu chí','crit-add','primary'));
+}
+function criterionDialog(id){
+ const list=model.config.evalCriteria,x=list.find(v=>v.id===id);
+ showDialog(x?'Sửa tiêu chí':'Thêm tiêu chí',field('Tên tiêu chí','critTitle',x?.title||'','text','required maxlength="500"')+area('Mô tả','critDesc',x?.desc||'','maxlength="1000"'),async()=>{const item={id:x?.id||idNew('crit'),title:val('critTitle').trim(),desc:val('critDesc').trim()};await saveConfig({evalCriteria:x?list.map(v=>v.id===id?item:v):[...list,item]},'Đã lưu tiêu chí')},'Lưu tiêu chí');
+}
+function incumbent(){
+ const list=model.config.incumbentBQT||[];
+ $('content').innerHTML=panel('Ban quản trị đương nhiệm','Quản lý thông tin thành viên hiển thị trên cổng cư dân.',table(['Họ tên','Chức vụ','Căn hộ','Giới thiệu','Thao tác'],list.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.position)+'</td><td>'+esc(x.room)+'</td><td class="wrap">'+esc(x.bio)+'</td><td><div class="row-actions">'+button('Sửa','inc-edit','secondary',false,x.id)+button('Xóa','inc-delete','danger',false,x.id)+'</div></td></tr>')),button('+ Thêm thành viên','inc-add','primary'));
+}
+function incumbentDialog(id){
+ const list=model.config.incumbentBQT||[],x=list.find(v=>v.id===id);
+ showDialog(x?'Sửa thành viên BQT':'Thêm thành viên BQT',field('Họ tên','incName',x?.name||'','text','required maxlength="120"')+field('Chức vụ','incPosition',x?.position||'','text','required maxlength="120"')+field('Mã căn','incRoom',x?.room||'','text','maxlength="50"')+area('Giới thiệu','incBio',x?.bio||'','maxlength="2000"')+field('Ảnh đại diện (URL HTTPS)','incAvatar',x?.avatar?.startsWith('https://')?x.avatar:'','url','maxlength="2000"','Để trống để giữ ảnh cũ hoặc không dùng ảnh.'),async()=>{const u=val('incAvatar').trim();if(u&&new URL(u).protocol!=='https:')throw Error('Chỉ cho phép URL HTTPS');const item={id:x?.id||idNew('inc'),name:val('incName').trim(),position:val('incPosition').trim(),room:val('incRoom').trim(),bio:val('incBio').trim(),avatar:u||x?.avatar||''};await saveConfig({incumbentBQT:x?list.map(v=>v.id===id?item:v):[...list,item]},'Đã lưu thành viên')},'Lưu thành viên');
+}
+const candStatus={approved:['Đã duyệt','green'],pending:['Chờ duyệt','amber'],rejected:['Đã từ chối','red']};
+function candPill(s){return pill(...(candStatus[s]||['Chưa xác định','']))}
+function candidates(){
+ const list=model.candidates||[];const counts=[['Tất cả hồ sơ',list.length],['Chờ duyệt',list.filter(c=>c.status==='pending').length],['Đã duyệt',list.filter(c=>c.status==='approved').length],['Đã từ chối',list.filter(c=>c.status==='rejected').length]];
+ $('content').innerHTML='<div class="cards">'+counts.map(([l,v])=>metric(l,fmt(v),'Hồ sơ ứng cử / đề cử')).join('')+'</div>'+panel('Danh sách ứng viên','Chỉ hồ sơ được duyệt mới hiển thị công khai. Tín nhiệm chỉ có tính tham khảo.',listControls('candidates',[['all','Tất cả'],['pending','Chờ duyệt'],['approved','Đã duyệt'],['rejected','Từ chối']],'Tìm họ tên, mã căn...'),button('↓ Xuất CSV','cand-csv'));
+ setupList('candidates',drawCandidates);
+}
+function drawCandidates(){const f=filters.candidates;const list=model.candidates.filter(c=>norm(c.name+' '+c.room+' '+c.type).includes(norm(f.q))&&(f.status==='all'||c.status===f.status));paged('candidates',list,['Ứng viên','Hình thức','Trạng thái','Gửi lúc','Thao tác'],c=>'<tr><td><strong>'+esc(c.name)+'</strong><span class="subtext">Căn '+esc(c.room)+' · '+esc(c.role)+'</span></td><td>'+esc(c.type)+'</td><td>'+candPill(c.status)+'</td><td>'+esc(date(c.createdAt))+'</td><td><div class="row-actions">'+button('Xem hồ sơ','cand-view','secondary',false,c.id)+button('Duyệt','cand-approve','primary',c.status==='approved',c.id)+button('Ẩn','cand-reject','danger',c.status==='rejected',c.id)+'</div></td></tr>')}
+function candidateDialog(id){
+ const c=model.candidates.find(x=>x.id===id);if(!c)return;
+ // Only display safe embedded raster images; do not send private candidate data to external image hosts.
+ const photo=typeof c.avatar==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.avatar)?'<img class="avatar" src="'+esc(c.avatar)+'" alt="Ảnh hồ sơ">':'';
+ showDialog('Hồ sơ ứng viên','<div class="person">'+photo+'<div><h2>'+esc(c.name)+'</h2><p class="muted">'+esc(c.type)+' · Căn '+esc(c.room)+'</p></div></div>'+notice('Trạng thái: '+(candStatus[c.status]?.[0]||c.status))+'<div class="field"><label>Điện thoại liên hệ</label><div>'+esc(c.phone||'—')+'</div></div><div class="field"><label>Vị trí / vai trò</label><div>'+esc(c.role||'—')+'</div></div><div class="field"><label>Giới thiệu</label><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.bio||'—')+'</div></div><div class="actions">'+button('Duyệt','cand-approve','primary',c.status==='approved',c.id)+button('Chờ duyệt','cand-pending','secondary',c.status==='pending',c.id)+button('Từ chối','cand-reject','danger',c.status==='rejected',c.id)+'</div>',null,'',true);
+}
+function evaluations(){
+ const list=model.evaluations||[];const avg=list.length?list.reduce((s,x)=>s+Number(x.avg||0),0)/list.length:0;
+ $('content').innerHTML='<div class="cards">'+metric('PHIẾU ĐÁNH GIÁ',fmt(list.length),'Theo căn và kỳ')+metric('ĐIỂM TRUNG BÌNH',fmt(avg)+' / 5','Trung bình các phiếu')+'</div>'+panel('Kết quả đánh giá BQL','Xem chi tiết từng tiêu chí; dữ liệu nhận xét chỉ dành cho quản trị.',listControls('eval',[['all','Tất cả các kỳ'],...[...new Set(list.map(x=>x.period))].map(p=>[p,p])],'Tìm căn hộ, chủ hộ...'),button('↓ Xuất CSV / Excel','eval-csv'));
+ setupList('eval',drawEvaluations);
+}
+function drawEvaluations(){const f=filters.eval;const list=(model.evaluations||[]).map((x,i)=>({...x,_idx:i})).filter(e=>norm(e.room+' '+e.owner+' '+e.comment).includes(norm(f.q))&&(f.status==='all'||e.period===f.status));paged('eval',list,['Căn hộ','Kỳ đánh giá','Điểm TB','Nhận xét','Thao tác'],e=>'<tr><td><strong>'+esc(e.room)+'</strong><span class="subtext">'+esc(e.owner)+'</span></td><td>'+esc(e.period)+'</td><td>'+pill(fmt(e.avg)+' / 5','green')+'</td><td class="wrap">'+esc((e.comment||'').slice(0,110))+'</td><td>'+button('Chi tiết','eval-view','secondary',false,String(e._idx))+'</td></tr>')}
+function evaluationDialog(id){
+ const x=model.evaluations[Number(id)];if(!x)return;
+ const names=Object.fromEntries(model.config.evalCriteria.map(c=>[c.id,c.title]));
+ showDialog('Chi tiết đánh giá','<div class="grid2"><div><label>Căn hộ</label><p>'+esc(x.room)+'</p></div><div><label>Kỳ đánh giá</label><p>'+esc(x.period)+'</p></div></div>'+table(['Tiêu chí','Điểm'],Object.entries(x.scores||{}).map(([k,v])=>'<tr><td>'+esc(names[k]||k)+'</td><td>'+fmt(v)+' / 5</td></tr>'))+'<div class="field"><label>Nhận xét</label><p style="white-space:pre-wrap">'+esc(x.comment||'—')+'</p></div>',null,'',true);
+}
+function qa(){
+ $('content').innerHTML=panel('Hỏi đáp / kiến nghị cư dân','Phản hồi của BQT sẽ được công khai ẩn danh sau khi lưu.',listControls('qa',[['all','Tất cả'],['pending','Chưa trả lời'],['answered','Đã trả lời']],'Tìm căn hộ hoặc nội dung...'));
+ setupList('qa',drawQA);
+}
+function drawQA(){const f=filters.qa,list=model.qaList.filter(x=>norm(x.room+' '+x.content+' '+x.reply).includes(norm(f.q))&&(f.status==='all'||(f.status==='answered'?Boolean(x.reply):!x.reply)));paged('qa',list,['Căn hộ','Nội dung','Trạng thái','Thời gian','Thao tác'],x=>'<tr><td><strong>'+esc(x.room)+'</strong></td><td class="wrap">'+esc(x.content)+'</td><td>'+pill(x.reply?'Đã trả lời':'Chờ phản hồi',x.reply?'green':'amber')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+button(x.reply?'Sửa trả lời':'Trả lời','qa-reply','primary',false,x.id)+'</td></tr>')}
+function qaDialog(id){const x=model.qaList.find(q=>q.id===id);if(!x)return;showDialog('Phản hồi kiến nghị','<p><strong>Căn '+esc(x.room)+'</strong></p>'+notice(x.content)+area('Nội dung phản hồi công khai','reply',x.reply||'','required maxlength="3000"')+notice('Không đưa thông tin cá nhân vào nội dung trả lời.',true),async()=>{await api('qa_reply',{id,reply:val('reply').trim()});await load();toast('Đã lưu phản hồi')},'Gửi phản hồi')}
+function backup(){
+ const logs=model.audit||[];
+ $('content').innerHTML=panel('Sao lưu riêng tư','Dữ liệu đang lưu trong Supabase; JSON là bản xuất sao lưu.','<div class="panel-inner">'+notice('File chứa danh sách, hồ sơ, phiếu và nhật ký. Không đưa lên GitHub hoặc chia sẻ công khai.',true)+'<div class="actions">'+button('↓ Tải bản sao lưu JSON','download-backup','primary')+button('↑ Nạp lại cấu hình','restore-config')+'</div><p class="hint" style="margin-top:10px">Chỉ phục hồi cấu hình, không ghi đè hay nhập lại phiếu biểu quyết. Không chứa mã xác thực hoặc mật khẩu.</p></div>')+panel('Nhật ký quản trị','200 thao tác gần nhất',table(['Thời gian','Tài khoản (ID)','Thao tác'],logs.map(x=>'<tr><td>'+esc(date(x.created_at))+'</td><td>'+esc(x.actor)+'</td><td>'+esc(x.action)+'</td></tr>')),button('↓ Xuất CSV','audit-csv'));
+}
+function restoreDialog(){
+ let config=null;
+ showDialog('Nạp cấu hình từ JSON',notice('Chỉ Super Admin. Không phục hồi phiếu, hồ sơ hoặc quyền tài khoản. Khi nạp, cổng biểu quyết sẽ đóng. Nội dung đã khóa không bị ghi đè.',true)+'<div class="field"><label for="restoreFile">Chọn tệp JSON</label><input id="restoreFile" type="file" accept=".json"></div><div id="restorePreview"></div>',async()=>{
+  if(!config)throw Error('Chọn tệp hợp lệ');if(!confirm('Nạp lại cấu hình và đóng cổng biểu quyết?'))throw Error('Đã hủy');
+  const c=model.config,z=config;const patch={meetingTitle:c.locked?c.meetingTitle:z.meetingTitle,votingItems:c.locked?c.votingItems:z.votingItems,evalCriteria:z.evalCriteria,incumbentBQT:z.incumbentBQT,navConfig:z.navConfig,attendance:z.attendance,votingOpen:false,endsAt:null};
+  await saveConfig(patch,'Đã phục hồi cấu hình');
+ },'Phục hồi cấu hình');
+ $('dialogSave').disabled=true;$('restoreFile').onchange=async()=>{config=null;$('dialogSave').disabled=true;try{const f=$('restoreFile').files[0];if(!f)return;if(f.size>10000000)throw Error('Tệp quá lớn');const x=JSON.parse(await f.text()),z=x.config||x;if(typeof z.meetingTitle!=='string'||!Array.isArray(z.votingItems)||!Array.isArray(z.evalCriteria)||!Array.isArray(z.incumbentBQT)||!z.navConfig||!z.attendance)throw Error('Tệp không đúng cấu trúc cấu hình V2.0');config=z;$('restorePreview').innerHTML=notice('Hội nghị: '+z.meetingTitle+' · '+z.votingItems.length+' nội dung · '+z.evalCriteria.length+' tiêu chí');$('dialogSave').disabled=false}catch(e){$('restorePreview').textContent=e.message}};
+}
+function move(arr,id,dir){const next=clone(arr),i=next.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=next.length)return next;[next[i],next[j]]=[next[j],next[i]];return next}
+function exportResults(){const r=model.results||[];csv('Ket-qua-HNNCC.csv',[['Nội dung','Tán thành','Không tán thành','Ý kiến khác','Trọng số tán thành','Trọng số không tán thành','Trọng số khác'],...r.map(x=>[x.title,x.agree,x.disagree,x.other,x.agreeWeight,x.disagreeWeight,x.otherWeight])])}
+const drawers={residents:drawResidents,candidates:drawCandidates,eval:drawEvaluations,qa:drawQA};
+async function act(action,id){
+ if(action==='page-prev'||action==='page-next'){filters[id].page+=action==='page-prev'?-1:1;drawers[id]();return}
+ if(action==='go-meeting'){tab='meeting';render();return}
+ if(action==='print'){window.print();return}
+ if(action==='result-csv'){exportResults();return}
+ if(!editable())return;
+ const c=model.config;
+ if(action==='gate'){if(!c.votingOpen&&!confirm('Mở cổng biểu quyết? Lần mở đầu tiên khóa nội dung, danh sách và trọng số. Không mở trên dự án chính thức khi đang thử nghiệm.'))return;if(c.votingOpen&&!confirm('Đóng cổng biểu quyết?'))return;await saveConfig({votingOpen:!c.votingOpen},c.votingOpen?'Đã đóng cổng':'Đã mở cổng');return}
+ if(action==='q-add'||action==='q-edit'){questionDialog(id);return}
+ if(action==='q-delete'){if(!c.locked&&confirm('Xóa nội dung biểu quyết này?'))await saveConfig({votingItems:c.votingItems.filter(x=>x.id!==id)});return}
+ if(action==='q-up'||action==='q-down'){if(!c.locked)await saveConfig({votingItems:move(c.votingItems,id,action==='q-up'?-1:1)});return}
+ if(action==='resident-add'||action==='resident-edit'){residentDialog(id);return}
+ if(action==='resident-import'){importDialog();return}
+ if(action==='resident-template'){csv('Mau-nhap-can-ho.csv',[['room','owner','area','weight','active'],['TEST01','Căn thử nghiệm',70,1,'true']]);return}
+ if(action==='resident-csv'){csv('Danh-sach-can-ho.private.csv',[['Mã căn','Chủ hộ','Diện tích (m2)','Trọng số','Hoạt động'],...model.residents.map(x=>[x.room,x.owner,x.area,x.weight,x.active])]);return}
+ if(action==='resident-rotate'){if(isSuper()&&confirm('Vô hiệu mã xác thực hiện tại và cấp mã mới cho căn '+id+'?')){const r=await api('rotate_code',{room:id});showCodes([r]);await load()}return}
+ if(action==='crit-add'||action==='crit-edit'){criterionDialog(id);return}
+ if(action==='crit-delete'){if(confirm('Xóa tiêu chí này? Các đánh giá cũ vẫn giữ dữ liệu đã ghi nhận.'))await saveConfig({evalCriteria:c.evalCriteria.filter(x=>x.id!==id)});return}
+ if(action==='crit-up'||action==='crit-down'){await saveConfig({evalCriteria:move(c.evalCriteria,id,action==='crit-up'?-1:1)});return}
+ if(action==='inc-add'||action==='inc-edit'){incumbentDialog(id);return}
+ if(action==='inc-delete'){if(confirm('Xóa thành viên khỏi danh sách BQT đương nhiệm?'))await saveConfig({incumbentBQT:c.incumbentBQT.filter(x=>x.id!==id)});return}
+ if(action==='cand-view'){candidateDialog(id);return}
+ if(['cand-approve','cand-reject','cand-pending'].includes(action)){const s={'cand-approve':'approved','cand-reject':'rejected','cand-pending':'pending'}[action];if(!confirm(s==='approved'?'Duyệt và công khai hồ sơ?':'Cập nhật trạng thái hồ sơ?'))return;await api('candidate_status',{id,status:s});if($('dialog').open)$('dialog').close();await load();toast('Đã cập nhật hồ sơ');return}
+ if(action==='cand-csv'){csv('Ung-cu-BQT.private.csv',[['Họ tên','Căn hộ','Hình thức','Vai trò','Điện thoại','Tiểu sử','Trạng thái'],...model.candidates.map(x=>[x.name,x.room,x.type,x.role,x.phone,x.bio,x.status])]);return}
+ if(action==='eval-view'){evaluationDialog(id);return}
+ if(action==='eval-csv'){csv('Danh-gia-BQL.private.csv',[['Căn hộ','Chủ hộ','Kỳ','Điểm TB','Nhận xét','Điểm chi tiết'],...model.evaluations.map(x=>[x.room,x.owner,x.period,x.avg,x.comment,JSON.stringify(x.scores)])]);return}
+ if(action==='qa-reply'){qaDialog(id);return}
+ if(!isSuper())return;
+ if(action==='download-backup'){const r=await api('backup');saveFile('ECOHOME-'+new Date().toISOString().slice(0,10)+'.backup.json',JSON.stringify(r,null,2));await load();toast('Đã tải bản sao lưu JSON');return}
+ if(action==='restore-config'){restoreDialog();return}
+ if(action==='audit-csv'){csv('Nhat-ky-quan-tri.private.csv',[['Thời gian','Tài khoản','Thao tác'],...model.audit.map(x=>[x.created_at,x.actor,x.action])]);return}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;run(()=>act(b.dataset.action,b.dataset.id))});
