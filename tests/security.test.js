@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {roomKey,codeHash,makeCode,signResident,readResident,configInput,safeUrl} from '../lib/security.js';
+const secret='a'.repeat(48);
+test('canonical rooms, generated codes',()=>{assert.equal(roomKey(' a-08.15 '),'A0815');assert.match(makeCode(),/^\d{10}$/);assert.notEqual(codeHash(secret,'A','123'),codeHash(secret,'B','123'))});
+test('resident token signature and expiry',()=>{const t=signResident(secret,'A01','hash',0);assert.equal(readResident(secret,t,100).room,'A01');assert.equal(readResident(secret,t,7200000),null);assert.equal(readResident(secret,t+'x',100),null);assert.equal(readResident('other',t,100),null)});
+test('config allowlist and duplicate rejection',()=>{const d=JSON.parse(readFileSync(new URL('../supabase/seed.json',import.meta.url)));const v=configInput({...d,locked:true,evil:'x'});assert.equal(v.votingItems.length,11);assert(!('locked'in v));assert(!('evil'in v));assert.throws(()=>configInput({...d,votingItems:[d.votingItems[0],d.votingItems[0]]}));assert.throws(()=>configInput({...d,votingOpen:true,endsAt:'2000-01-01'}))});
+test('unsafe URLs rejected',()=>{assert.throws(()=>safeUrl('javascript:alert(1)'));assert.throws(()=>safeUrl('data:text/html;base64,AA',true));assert.equal(safeUrl('https://example.com/a.pdf'),'https://example.com/a.pdf')});
+test('source has no former PIN or client-side persistence',()=>{const client=readFileSync(new URL('../assets/resident-ui.js',import.meta.url),'utf8')+readFileSync(new URL('../index.html',import.meta.url),'utf8');assert(!client.includes('ADMIN_PIN'));assert(!client.includes('localStorage'));assert(!client.includes('indexedDB'));assert(!client.includes('DEFAULT_RESIDENTS'))});
