@@ -100,7 +100,7 @@ function paged(key,list,headers,rowMaker){
  $('data-'+key).innerHTML=table(headers,list.slice((f.page-1)*size,f.page*size).map(rowMaker))+'<div class="pager no-print"><span>Trang '+f.page+' / '+pages+'</span><div class="actions">'+button('← Trước','page-prev','secondary',f.page===1,key)+button('Tiếp →','page-next','secondary',f.page===pages,key)+'</div></div>';
 }
 function residents(){
- const c=model.config;const controls=button('↓ Danh sách CSV','resident-csv')+button('↓ File nhập mẫu','resident-template')+button('↑ Nhập CSV / JSON','resident-import','secondary',c.locked)+button('+ Thêm căn hộ','resident-add','primary',c.locked);
+ const c=model.config;const controls=button('↓ Danh sách CSV','resident-csv')+button('↓ File nhập mẫu','resident-template')+button('↑ Nhập CSV / JSON','resident-import','secondary',c.locked&&!isSuper())+(isSuper()?button('Hồ sơ nhập đã lưu','import-history'):'')+button('+ Thêm căn hộ','resident-add','primary',c.locked);
  $('content').innerHTML=(c.locked?notice('Danh sách đã khóa. Super Admin vẫn có thể cấp lại mã cho từng căn hoạt động.',true):notice('Khai báo đúng trọng số đã được phê duyệt. Khi thêm/cập nhật, hệ thống tạo mã xác thực mới và vô hiệu mã cũ.'))+panel('Danh sách căn hộ','Tìm kiếm, lọc, cấp mã riêng hoặc nhập hàng loạt.',listControls('residents',[['all','Tất cả'],['active','Hoạt động'],['inactive','Không đủ điều kiện']],'Tìm mã căn, chủ hộ...'),controls);
  setupList('residents',drawResidents);
 }
@@ -134,7 +134,7 @@ function detectMatrix(text){
 }
 const alias={
  room:['room','ma can','ma can ho','can ho','so can ho','so can','ma ch','ma phong','apartment','can'],
- owner:['owner','chu ho','chu so huu','ho ten chu ho','ho ten chu so huu','ten chu ho','ten chu so huu','ho va ten','ho ten','ten khach hang','khach hang','chu can ho'],
+ owner:['owner','chu ho','chu so huu','ho ten chu ho','ho ten chu so huu','ten chu ho','ten chu so huu','ho ten chu so huu','ho va ten','ho ten','ten khach hang','khach hang','chu can ho'],
  area:['area','dien tich','dien tich m2','dien tich can ho','dien tich thong thuy','dien tich thong thuy m2','dien tich so huu','dt','dt m2','dien tich su dung'],
  weight:['weight','trong so','trong so bieu quyet','quyen bieu quyet','so phieu','ty trong'],
  active:['active','hoat dong','du dieu kien','trang thai','du dieu kien bieu quyet']
@@ -198,37 +198,61 @@ async function sendBulk(rows,send,onProgress){
  }
  return {done,codes,uncertain:[],pending:[],error:''};
 }
+function groupOwnerRows(matrix,start){
+ const h=matrix[start], cols=suggestColumns(h), rel=h.map(headerNorm).findIndex(v=>['qh voi ch','quan he voi ch','quan he voi can ho','quan he'].includes(v));
+ if(rel<0||cols.room<0||cols.owner<0||cols.area<0)return null;
+ const groups=new Map();let footers=0,other=0;
+ matrix.slice(start+1).forEach((r,i)=>{
+  if(!r.some(v=>String(v??'').trim()))return;
+  const raw=String(r[cols.room]??'').trim();
+  if(!raw){if(r.slice(1).some(v=>String(v??'').trim()))throw Error('Dòng thiếu mã căn: '+(start+i+2));footers++;return}
+  const key=roomKey(raw);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
+ });
+ const owners=[];
+ for(const [room,rows] of groups){
+  const primary=rows.filter(r=>headerNorm(r[rel])==='chu ho');
+  if(primary.length!==1)throw Error('Căn '+room+' phải có đúng một dòng Chủ hộ. Đối chiếu file gốc.');
+  const main=primary[0],a=bulkNumber(main[cols.area]);
+  if(rows.some(r=>r!==main&&String(r[cols.area]??'').trim()&&bulkNumber(r[cols.area])!==a))throw Error('Diện tích không thống nhất ở căn '+room);
+  owners.push(main);other+=rows.length-1;
+ }
+ return {matrix:[h,...owners],other,footers};
+}
+function exactB64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 function importDialog(){
- if(model.config.locked)return toast('Danh sách đã khóa, không thể nhập.',true);
- let matrix=null,prepared=null,generation=0,started=false;
+ if(model.config.locked&&!isSuper())return toast('Danh sách đã khóa, không thể nhập.',true);
+ let matrix=null,prepared=null,generation=0,started=false,rawB64='',filename='',draftId=null;
  const localButton=(id,label,cls='secondary')=>'<button type="button" id="'+id+'" class="'+cls+'">'+esc(label)+'</button>';
- showDialog('Nhập toàn bộ danh sách căn hộ',notice('Chọn một file CSV UTF-8 hoặc JSON (tối đa 5.000 căn). Hệ thống tự chia lô 150 căn. Mặc định giữ nguyên căn đã có và mã cũ.')+'<div class="field"><label for="importFile">Tệp CSV / JSON</label><input id="importFile" type="file" accept=".csv,.json,text/csv,application/json"></div><div id="bulkMapping"></div><div id="bulkSummary"></div><div id="bulkControls" hidden>'+localButton('bulkCommit','Nhập và cấp mã','primary')+'</div><div id="bulkProgress" aria-live="polite"></div>',null,'',true);
+ showDialog('Nhập toàn bộ danh sách căn hộ',notice('Chọn file CSV UTF-8 hoặc JSON. Super Admin có thể lưu file gốc riêng tư và đồng bộ sau. Mặc định giữ nguyên căn đã có và mã cũ.')+'<div class="field"><label for="importFile">Tệp CSV / JSON</label><input id="importFile" type="file" accept=".csv,.json,text/csv,application/json"></div><div id="bulkMapping"></div><div id="bulkSummary"></div><div id="bulkControls" hidden>'+localButton('bulkCommit',isSuper()?'Lưu file gốc & bản nháp':'Nhập và cấp mã','primary')+'</div><div id="bulkProgress" aria-live="polite"></div>',null,'',true);
  const commit=$('bulkCommit');commit.disabled=true;
  const preview=()=>{
   if(started||!matrix)return;prepared=null;commit.disabled=true;$('bulkControls').hidden=true;
   try{
    const start=+val('bulkHeader'),map=Object.fromEntries(Object.keys(alias).map(k=>[k,Number(val('bulk_'+k))]));
    const weightMode=val('bulkWeightMode'),activeMode=val('bulkActiveMode');$('bulk_weight').disabled=weightMode!=='column';$('bulk_active').disabled=activeMode!=='column';
-   const result=prepareBulk(matrix,start,map,weightMode,activeMode),overwrite=val('bulkExisting')==='replace';
+   let source=matrix,offset=start,groupInfo='';
+   if($('bulkGroup').value==='owners'){const g=groupOwnerRows(matrix,start);if(!g)throw Error('Không nhận diện được cột quan hệ chủ hộ.');source=g.matrix;offset=0;groupInfo='Đã lọc '+g.other+' dòng thành viên/người thuê/ủy quyền và '+g.footers+' dòng cuối biểu mẫu; chỉ lấy một Chủ hộ mỗi căn. ';}
+   const result=prepareBulk(source,offset,map,weightMode,activeMode),overwrite=val('bulkExisting')==='replace';
    const plan=splitBulk(result.rows,model.residents,overwrite);
-   $('bulkSummary').innerHTML=notice('Tổng '+result.total+' dòng • Hợp lệ '+result.rows.length+' • Lỗi '+result.errors.length+' • Đã có '+plan.existing+' • Bỏ qua '+plan.skipped.length+' • Sẽ nhập '+plan.send.length,result.errors.length>0||overwrite)+
+   $('bulkSummary').innerHTML=notice(groupInfo+'Tổng '+result.total+' dòng • Hợp lệ '+result.rows.length+' • Lỗi '+result.errors.length+' • Đã có '+plan.existing+' • Bỏ qua '+plan.skipped.length+' • Sẽ nhập '+plan.send.length,result.errors.length>0||overwrite)+
    (result.errors.length?'<strong>Sửa lỗi trong file trước khi nhập</strong><div class="import-preview">'+table(['Dòng dữ liệu','Lỗi'],result.errors.map(e=>'<tr><td>'+e.line+'</td><td>'+esc(e.reason)+'</td></tr>'))+'</div>':'')+
    '<h3>Xem trước (tối đa 20 căn)</h3><div class="import-preview">'+table(['Mã căn','Chủ hộ','m²','Trọng số','Đủ điều kiện'],plan.send.slice(0,20).map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+(r.active?'Có':'Không')+'</td></tr>'))+'</div>';
-   if(result.errors.length||!plan.send.length)return;prepared={...plan,overwrite,rows:result.rows};$('bulkControls').hidden=false;commit.disabled=false;
+   if(result.errors.length||(!plan.send.length&&!isSuper()))return;prepared={...plan,overwrite,rows:result.rows};$('bulkControls').hidden=false;commit.disabled=false;
   }catch(e){$('bulkSummary').innerHTML=notice(e.message,true)}
  };
  const showMapping=(start)=>{
   const h=matrix[start],map=suggestColumns(h),options=[['-1','— Chọn cột —'],...h.map((v,i)=>[String(i),'Cột '+(i+1)+': '+String(v||'(trống)').slice(0,100)])];
+  const hasRel=h.map(headerNorm).some(v=>['qh voi ch','quan he voi ch','quan he voi can ho','quan he'].includes(v));
   const headers=matrix.slice(0,30).map((r,i)=>[String(i),'Dòng '+(i+1)+': '+r.filter(Boolean).slice(0,5).join(' | ').slice(0,150)]);
-  $('bulkMapping').innerHTML=select('Dòng chứa tiêu đề cột','bulkHeader',headers,String(start))+'<div class="grid2">'+select('Mã căn hộ','bulk_room',options,map.room)+select('Tên chủ hộ','bulk_owner',options,map.owner)+select('Diện tích (m²)','bulk_area',options,map.area)+select('Trọng số từ cột','bulk_weight',options,map.weight)+select('Cách tính trọng số đã được duyệt','bulkWeightMode',[['','— Chọn —'],['column','Dùng cột trọng số'],['area','Bằng diện tích'],['one','Mỗi căn = 1']],map.weight>=0?'column':'')+select('Điều kiện biểu quyết','bulkActiveMode',[['','— Chọn —'],['column','Theo cột trạng thái'],['all','Tất cả đủ điều kiện (đã duyệt)'],['none','Tất cả chưa đủ điều kiện']],map.active>=0?'column':'')+select('Trạng thái từ cột','bulk_active',options,map.active)+select('Căn đã có trong hệ thống','bulkExisting',[['skip','Giữ nguyên, bỏ qua'],['replace','Cập nhật và cấp lại mã']], 'skip')+'</div>';
+  $('bulkMapping').innerHTML=select('Dòng chứa tiêu đề cột','bulkHeader',headers,String(start))+select('Cách xử lý danh sách','bulkGroup',[['rows','Mỗi dòng một căn'],['owners','Gộp theo căn — chỉ lấy dòng Chủ hộ']],hasRel?'owners':'rows')+'<div class="grid2">'+select('Mã căn hộ','bulk_room',options,map.room)+select('Tên chủ hộ','bulk_owner',options,map.owner)+select('Diện tích (m²)','bulk_area',options,map.area)+select('Trọng số từ cột','bulk_weight',options,map.weight)+select('Cách tính trọng số đã được duyệt','bulkWeightMode',[['','— Chọn —'],['column','Dùng cột trọng số'],['area','Bằng diện tích'],['one','Mỗi căn = 1']],map.weight>=0?'column':'')+select('Điều kiện biểu quyết','bulkActiveMode',[['','— Chọn —'],['column','Theo cột trạng thái'],['all','Tất cả đủ điều kiện (đã duyệt)'],['none','Tất cả chưa đủ điều kiện']],map.active>=0?'column':'')+select('Trạng thái từ cột','bulk_active',options,map.active)+select('Căn đã có trong hệ thống','bulkExisting',[['skip','Giữ nguyên, bỏ qua'],['replace','Cập nhật và cấp lại mã']], 'skip')+'</div>';
   $('bulkHeader').onchange=()=>showMapping(+val('bulkHeader'));
-  for(const id of [...Object.keys(alias).map(k=>'bulk_'+k),'bulkWeightMode','bulkActiveMode','bulkExisting'])$(id).onchange=preview;preview();
+  for(const id of [...Object.keys(alias).map(k=>'bulk_'+k),'bulkWeightMode','bulkActiveMode','bulkExisting','bulkGroup'])$(id).onchange=preview;preview();
  };
  $('importFile').onchange=async()=>{
   const current=++generation;matrix=null;prepared=null;commit.disabled=true;$('bulkControls').hidden=true;$('bulkMapping').innerHTML='';$('bulkSummary').innerHTML='';
   try{
-   const file=$('importFile').files[0];if(!file)return;if(file.size>5*1024*1024)throw Error('File vượt quá 5 MB');
-   const text=await file.text();if(current!==generation||!$('dialog').open||started)return;if(text.includes('\ufffd'))throw Error('File không phải UTF-8 hợp lệ, hãy xuất lại CSV UTF-8.');
+   const file=$('importFile').files[0];if(!file)return;if(file.size>(isSuper()?500*1024:5*1024*1024))throw Error(isSuper()?'File gốc vượt quá 500 KB':'File vượt quá 5 MB');
+   const bytes=new Uint8Array(await file.arrayBuffer());const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);if(current!==generation||!$('dialog').open||started)return;filename=file.name;rawB64=isSuper()?exactB64(bytes):'';draftId=crypto.randomUUID();if(text.includes('\ufffd'))throw Error('File không phải UTF-8 hợp lệ, hãy xuất lại CSV UTF-8.');
    if(file.name.toLowerCase().endsWith('.json')){
     const data=JSON.parse(text);if(!Array.isArray(data)||!data.length||data.length>BULK_LIMIT||data.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('JSON phải là mảng đối tượng căn hộ, tối đa 5.000 dòng.');
     const keys=[...new Set(data.flatMap(r=>Object.keys(r)))];matrix=[keys,...data.map(r=>keys.map(k=>r[k]??''))];
@@ -238,6 +262,12 @@ function importDialog(){
  };
  commit.onclick=()=>run(async()=>{
   if(!prepared||started)return;
+  if(isSuper()){
+   if(!confirm('Lưu bản gốc và '+prepared.rows.length+' căn đã đối chiếu vào kho riêng tư Supabase? File có thể chứa thông tin cá nhân. Chỉ lưu nếu được phép quản lý. Chưa thay đổi danh sách chính.'))return;
+   const saved=await api('import_save',{id:draftId,filename,original_b64:rawB64,rows:prepared.rows,mode:prepared.overwrite?'replace':'skip'},true);
+   rawB64='';matrix=null;prepared=null;started=true;commit.disabled=true;$('importFile').disabled=true;$('bulkMapping').querySelectorAll('select').forEach(e=>e.disabled=true);
+   $('dialog').close();await openImportDraft(saved.id);return;
+  }
   // Refresh roster before commit; do not silently change the confirmed set.
   const fresh=await api('summary',{},true);
   if(fresh.config.locked)throw Error('Danh sách đã khóa.');
@@ -261,6 +291,46 @@ function importDialog(){
   if(result.pending.length)$('bulkPending').onclick=()=>saveFile('Can-ho-chua-gui.private.json',JSON.stringify(result.pending,null,2));
   try{model=await api('summary',{},true);render()}catch{toast('Không thể làm mới danh sách. Hãy tải các file kết quả trước khi đăng nhập lại.',true)}
  });
+}
+async function importHistory(){
+ if(!isSuper())return;
+ const list=await api('import_list',{},true);
+ if($('dialog').open)$('dialog').close();
+ showDialog('Kho file nhập riêng tư',notice('File gốc chỉ Super Admin truy cập. Xóa hồ sơ không xóa căn hộ hoặc phiếu đã đồng bộ.')+table(['File / ngày lưu','Số căn','Trạng thái','Thao tác'],list.map(x=>'<tr><td class="wrap">'+esc(x.filename)+'<span class="subtext">'+esc(date(x.created_at))+'</span></td><td>'+fmt(x.row_count)+'</td><td>'+pill(x.synced_at?'Đã đồng bộ':'Bản nháp',x.synced_at?'green':'amber')+'</td><td><div class="row-actions">'+button('Xem','import-open','secondary',false,x.id)+button('Tải gốc','import-download','secondary',false,x.id)+button('Xóa file','import-delete','danger',false,x.id)+'</div></td></tr>')),null,'',true);
+}
+async function openImportDraft(id){
+ const draft=await api('import_preview',{id},true);
+ const fresh=await api('summary',{},true);model=fresh;render();
+ const plan=splitBulk(draft.rows,model.residents,draft.mode==='replace');
+ if($('dialog').open)$('dialog').close();
+ const done=!!draft.synced_at;
+ showDialog('Hồ sơ nhập căn hộ',notice(draft.filename+' • '+draft.row_count+' căn • '+(done?'Đã đồng bộ '+date(draft.synced_at):'Bản nháp chưa đồng bộ'))+
+  (done?notice('Thêm '+draft.result.added+' • Cập nhật '+draft.result.updated+' • Bỏ qua '+draft.result.skipped):notice('Sẽ nhập '+plan.send.length+' • Đã có '+plan.existing+' • Bỏ qua '+plan.skipped.length+' • '+(draft.mode==='replace'?'Cập nhật sẽ cấp mã mới':'Giữ nguyên căn đã có'),draft.mode==='replace'))+
+  '<div class="import-preview">'+table(['Mã căn','Chủ hộ','Diện tích','Trọng số','Đủ điều kiện'],draft.rows.slice(0,20).map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+esc(r.owner)+'</td><td>'+fmt(r.area)+'</td><td>'+fmt(r.weight)+'</td><td>'+(r.active?'Có':'Không')+'</td></tr>'))+'</div>'+
+  (model.config.locked&&!done?notice('Hội nghị đã khóa danh sách. Chỉ lưu bản nháp, không thể đồng bộ.',true):'')+
+  '<div class="actions">'+button('Tải file gốc','import-download','secondary',false,id)+button('Kho hồ sơ','import-history')+(!done&&!model.config.locked?'<button type="button" class="primary" id="draftSync">Đồng bộ hệ thống</button>':'')+'</div><div id="draftResult" aria-live="polite"></div>',null,'',true);
+ if(done||model.config.locked)return;
+ $('draftSync').onclick=()=>run(async()=>{
+  if(!confirm('Đồng bộ '+draft.row_count+' căn? '+(draft.mode==='replace'?'Căn đã có sẽ được cấp mã mới.':'Căn đã có sẽ được giữ nguyên.')) )return;
+  $('draftSync').disabled=true;$('dialogClose').disabled=true;$('dialogCancel').disabled=true;
+  $('draftResult').innerHTML=notice('Đang đồng bộ giao dịch Supabase, không đóng trang.');
+  try{
+   const old=new Set(fresh.residents.map(r=>roomKey(r.room)));
+   const expected_existing=draft.rows.filter(r=>old.has(r.room)).map(r=>r.room);
+   const r=await api('import_sync',{id,expected_existing},true);
+   $('draftResult').innerHTML=notice('Đã đồng bộ: thêm '+r.added+' • cập nhật '+r.updated+' • bỏ qua '+r.skipped)+(r.already?notice('Hồ sơ đã đồng bộ trước đó; không cấp mã lần nữa.',true):'')+(r.codes.length?'<button class="primary" type="button" id="draftCodes">Tải '+r.codes.length+' mã xác thực riêng</button>':'');
+   let saved=!r.codes.length;bulkCloseGuard=()=>saved||confirm('Chưa tải mã xác thực. Vẫn đóng?');
+   if(r.codes.length)$('draftCodes').onclick=()=>{downloadCodes(r.codes);saved=true};
+   // Keep the result and codes until the user downloads them.
+   $('dialogBody').querySelectorAll('button[data-action]').forEach(b=>b.disabled=true);
+   try{model=await api('summary',{},true);render()}catch{toast('Đã đồng bộ nhưng chưa làm mới danh sách.',true)}
+  }catch(e){$('draftResult').innerHTML=notice('Chưa xác nhận kết quả: '+e.message+'. Mở lại kho hồ sơ để kiểm tra trạng thái trước khi thử lại; không nhập lại cả file.',true)}
+  finally{$('dialogClose').disabled=false;$('dialogCancel').disabled=false}
+ });
+}
+async function downloadImportOriginal(id){
+ const f=await api('import_get',{id},true);const bytes=Uint8Array.from(atob(f.original_b64),c=>c.charCodeAt(0));
+ saveFile(f.filename,bytes,'application/octet-stream');
 }
 function criteria(){
  const list=model.config.evalCriteria||[];
@@ -338,6 +408,10 @@ async function act(action,id){
  if(action==='q-up'||action==='q-down'){if(!c.locked)await saveConfig({votingItems:move(c.votingItems,id,action==='q-up'?-1:1)});return}
  if(action==='resident-add'||action==='resident-edit'){residentDialog(id);return}
  if(action==='resident-import'){importDialog();return}
+ if(action==='import-history'&&isSuper()){await importHistory();return}
+ if(action==='import-open'&&isSuper()){await openImportDraft(id);return}
+ if(action==='import-download'&&isSuper()){await downloadImportOriginal(id);return}
+ if(action==='import-delete'&&isSuper()){if(confirm('Xóa riêng file lưu và bản nháp? Dữ liệu căn hộ đã đồng bộ không bị xóa.')){await api('import_delete',{id},true);await importHistory()}return}
  if(action==='resident-template'){csv('Mau-nhap-can-ho.csv',[['room','owner','area','weight','active'],['TEST01','Căn thử nghiệm',70,1,'true']]);return}
  if(action==='resident-csv'){csv('Danh-sach-can-ho.private.csv',[['Mã căn','Chủ hộ','Diện tích (m2)','Trọng số','Hoạt động'],...model.residents.map(x=>[x.room,x.owner,x.area,x.weight,x.active])]);return}
  if(action==='resident-rotate'){if(isSuper()&&confirm('Vô hiệu mã xác thực hiện tại và cấp mã mới cho căn '+id+'?')){const r=await api('rotate_code',{room:id});showCodes([r]);await load()}return}
