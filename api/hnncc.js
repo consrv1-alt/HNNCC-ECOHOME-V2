@@ -1,6 +1,6 @@
 import {createHmac,createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {roomKey,codeHash,makeCode,signResident,readResident,txt,ident,safeUrl,configInput} from '../lib/security.js';
-const errors={REGULATION_CHANGED:'Bản dự thảo đã được cập nhật bởi người khác. Tải lại trước khi lưu.',REGULATION_FORBIDDEN:'Không có quyền sửa quy chế.',REGULATION_INVALID:'Dự thảo không hợp lệ.',BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
+const errors={UNLOCK_OPEN:"Cần đóng cổng biểu quyết trước khi mở khóa.",UNLOCK_HAS_BALLOTS:"Đã có phiếu chính thức. Không được thay đổi nội dung.",UNLOCK_ALREADY:"Nội dung đã được mở khóa. Hãy tải lại.",UNLOCK_INVALID:"Lý do mở khóa không hợp lệ.",UNLOCK_FORBIDDEN:"Chỉ Super Admin được mở khóa.",REGULATION_CHANGED:'Bản dự thảo đã được cập nhật bởi người khác. Tải lại trước khi lưu.',REGULATION_FORBIDDEN:'Không có quyền sửa quy chế.',REGULATION_INVALID:'Dự thảo không hợp lệ.',BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>res.status(status).json(data);
@@ -62,6 +62,12 @@ export default async function handler(req,res){
    return send(200,backup);
   }
   if(!['super','bqt'].includes(role))return send(403,{error:'Chỉ có quyền xem'});
+  if(b.action==='unlock_voting'){
+   if(role!=='super')return send(403,{error:'Chỉ Super Admin được mở khóa'});
+   if(!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>2147483647)throw Error('Phiên bản cấu hình không hợp lệ');
+   const reason=txt(d.reason,200);
+   return send(200,await rpc('hnn_unlock_voting_v262',{p_actor:auth.id,p_revision:d.revision,p_reason:reason}));
+  }
   if(b.action==='regulations_save'){
    const id=ident(d.id),revision=d.revision,source=d.document;
    if(!Number.isSafeInteger(revision)||revision<1||!source||source.id!==id||!Array.isArray(source.clauses)||!source.clauses.length||source.clauses.length>250)throw Error('Dự thảo không hợp lệ');
