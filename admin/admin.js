@@ -1,4 +1,3 @@
-import {loadKeyFile} from '../assets/key-file.js';
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +22,7 @@ async function api(action,data={},keepModalOn401=false){
  return result;
 }
 async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
-function logout(){keyFileMap.clear();keyFileLabel='Chưa chọn file';token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
+function logout(){keyFilters={status:'pending',q:'',page:1};keyLoadSeq++;token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
 function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');$('adminMore')?.setAttribute('aria-expanded','false')}
 $('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x));$('adminMore')?.setAttribute('aria-expanded',String(x))};
 $('overlay').onclick=closeMenu;
@@ -624,27 +623,33 @@ if(typeof MutationObserver!=='undefined'){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)closeMenu()});
 
-let keyFileMap=new Map(),keyFileLabel='Chưa chọn file';
-const keyStates={pending:'Chờ xác minh',approved:'Đã duyệt',claimed:'Đã nhận KEY',rejected:'Đã từ chối',expired:'Hết hạn'};
-async function keyrequests(){
- const content=$('content');
- content.innerHTML='<section class="panel"><h2>Yêu cầu cấp KEY</h2><p>Đang tải danh sách...</p></section>';
- try{
- const rows=await api('key_list');if(tab!=='keyrequests'||!isSuper())return;
- content.innerHTML='<section class="panel key-panel"><h2>File KEY hiện tại</h2><p>Chọn CSV hoặc Excel chứa mã căn và mã xác thực riêng. Tệp được đọc trong bộ nhớ trình duyệt, không tải file gốc lên máy chủ.</p><input type="file" id="keyFileInput" accept=".csv,.xlsx"><p id="keyFileLabel">'+esc(keyFileLabel)+'</p><button class="btn" id="keyFileClear">Bỏ file KEY</button><p>Chỉ duyệt khi đã xác minh chủ hộ bằng số liên hệ có sẵn trong hồ sơ hoặc trực tiếp; không dựa riêng vào SĐT tự khai.</p></section><section class="panel key-panel"><div class="key-metrics"><div><strong>'+rows.filter(r=>r.state==='pending').length+'</strong> Chờ xác minh</div><div><strong>'+rows.filter(r=>r.state==='approved').length+'</strong> Đã duyệt</div><div><strong>'+rows.filter(r=>r.state==='claimed').length+'</strong> Đã nhận</div></div><h2>Danh sách yêu cầu</h2><label for="keyFilter">Lọc trạng thái</label><select id="keyFilter"><option value="pending">Chờ xác minh</option><option value="all">Tất cả</option><option value="approved">Đã duyệt</option><option value="claimed">Đã nhận</option><option value="rejected">Từ chối</option><option value="expired">Hết hạn</option></select><input id="keySearch" type="search" placeholder="Tìm mã căn hoặc tên chủ hộ"><div id="keyRows"></div></section>';
- function draw(){
- const filter=$('keyFilter').value,q=norm($('keySearch').value);
- const items=rows.filter(r=>(filter==='all'||r.state===filter)&&norm([r.room,r.owner_claim,r.registry_owner,r.phone_claim].join(' ')).includes(q));
- $('keyRows').innerHTML=items.length?items.map(r=>'<article class="key-card"><div class="key-card-head"><strong>'+esc(r.room)+'</strong><span class="pill '+(r.state==='approved'||r.state==='claimed'?'green':'amber')+'">'+esc(keyStates[r.state])+'</span></div><dl><dt>Người yêu cầu</dt><dd>'+esc(r.owner_claim)+'</dd><dt>SĐT tự khai</dt><dd>'+esc(r.phone_claim)+'</dd><dt>Chủ hộ trên hệ thống</dt><dd>'+esc(r.registry_owner||'Không tìm thấy')+'</dd><dt>Căn đang hoạt động</dt><dd>'+(r.registry_active?'Có':'Không')+'</dd><dt>Ngày gửi</dt><dd>'+esc(date(r.created_at))+'</dd></dl><div class="key-actions">'+(r.state==='pending'&&r.registry_active?'<button type="button" data-approve="'+esc(r.id)+'" class="primary">Xác minh & duyệt</button>':'')+(['pending','approved'].includes(r.state)?'<button type="button" data-reject="'+esc(r.id)+'">Từ chối / thu hồi</button>':'')+'</div></article>').join(''):'<p>Không có yêu cầu phù hợp.</p>';
- $('keyRows').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approveKey(rows.find(r=>r.id===b.dataset.approve)));
- $('keyRows').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{if(confirm('Từ chối hoặc thu hồi yêu cầu này?'))run(async()=>{await api('key_reject',{id:b.dataset.reject});toast('Đã cập nhật yêu cầu');await keyrequests()})});
- }
- $('keyFilter').onchange=draw;$('keySearch').oninput=draw;draw();
- $('keyFileInput').onchange=async e=>{keyFileMap.clear();keyFileLabel='Chưa chọn file';try{const f=e.target.files[0];if(!f)throw Error('Chưa chọn file');const result=await loadKeyFile(f);if(tab!=='keyrequests'||!isSuper())return;keyFileMap=result.map;keyFileLabel=f.name+' · '+result.map.size+' căn hợp lệ · '+result.invalid+' dòng bỏ qua';toast('Đã đọc file KEY riêng trong trình duyệt')}catch(err){toast(err.message,true)}if($('keyFileLabel'))$('keyFileLabel').textContent=keyFileLabel};
- $('keyFileClear').onclick=()=>{keyFileMap.clear();keyFileLabel='Chưa chọn file';$('keyFileLabel').textContent=keyFileLabel;$('keyFileInput').value='';toast('Đã bỏ file KEY khỏi bộ nhớ')};
- }catch(e){if(tab==='keyrequests'&&isSuper())content.innerHTML='<section class="panel"><h2>Không tải được yêu cầu</h2><p>'+esc(e.message)+'</p><p>Kiểm tra SQL nâng cấp V2.7 trong Supabase rồi bấm Cập nhật.</p></section>'}
+let keyFilters={status:'pending',q:'',page:1},keyLoadSeq=0;
+const keyStates={pending:'Chờ xác minh',verified:'Đã xác minh',sent:'Đã gửi mã',rejected:'Từ chối'};
+async function manualKeyApi(action,data={}){
+ const response=await fetch('/api/key-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,data}),cache:'no-store'});
+ const result=await response.json().catch(()=>({error:'API V2.7.1 chưa sẵn sàng.'}));
+ if(!response.ok){if(response.status===401&&token)logout();throw Error(result.error||'Không xử lý được yêu cầu')}
+ return result;
 }
-function approveKey(r){
- if(!keyFileMap.has(r.room)){toast('Chưa chọn file hoặc không tìm thấy KEY cho căn '+r.room,true);return}
- showDialog('Xác minh cấp KEY · '+r.room,'<p>Đối chiếu hồ sơ chủ hộ: <strong>'+esc(r.registry_owner)+'</strong>. Không tự động xác minh bằng SĐT tự khai.</p><label>Hình thức xác minh<select id="keyMethod"><option value="registered_phone">Liên hệ số đã đăng ký từ hồ sơ đáng tin cậy</option><option value="in_person">Xác minh trực tiếp tại BQT</option></select></label><label>Mã đối chiếu 6 số do cư dân cung cấp<input id="keyChallenge" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label class="key-check"><input id="keyVerified" type="checkbox" required> Tôi đã xác minh độc lập danh tính và quyền nhận KEY của căn hộ này.</label><p>Hệ thống sẽ kiểm tra KEY trong file với mã hiện hành của căn hộ. KEY chỉ được nhận riêng một lần trong 24 giờ.</p>',async()=>{if(!$('keyVerified').checked)throw Error('Phải xác minh độc lập trước khi duyệt');const code=keyFileMap.get(r.room);if(!code)throw Error('Chưa có KEY của căn hộ');await api('key_approve',{id:r.id,room:r.room,code,verified:true,method:$('keyMethod').value,challenge:$('keyChallenge').value});toast('Đã duyệt. Cư dân có thể tra cứu và nhận KEY riêng.');await keyrequests()},'Phê duyệt & cấp KEY');
+async function keyrequests(){
+ const seq=++keyLoadSeq,content=$('content');
+ content.innerHTML='<section class="panel key-panel"><h2>Yêu cầu cấp mã xác nhận</h2><p>Đang tải danh sách...</p></section>';
+ try{
+  const result=await manualKeyApi('list',keyFilters);if(tab!=='keyrequests'||!isSuper()||seq!==keyLoadSeq)return;
+  const rows=result.rows||[],counts=result.counts||{},total=Number(result.total)||0;
+  content.innerHTML='<section class="panel key-panel"><h2>Quản lý yêu cầu cấp KEY</h2><p>Cư dân gửi thông tin. Admin đối chiếu hồ sơ, tự gửi mã qua kênh riêng đã xác minh, sau đó đánh dấu đã gửi. Không nhập KEY vào hệ thống này.</p><div class="key-metrics key-manual-metrics">'+Object.entries(keyStates).map(([id,name])=>'<button type="button" class="key-stat '+(keyFilters.status===id?'selected':'')+'" data-key-status="'+id+'"><strong>'+Number(counts[id]||0)+'</strong><span>'+esc(name)+'</span></button>').join('')+'</div><form id="keySearchForm" class="key-toolbar"><label>Trạng thái<select id="keyFilter"><option value="all">Tất cả</option>'+Object.entries(keyStates).map(([id,l])=>'<option value="'+id+'" '+(keyFilters.status===id?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label><label>Tìm kiếm<input id="keySearch" type="search" value="'+esc(keyFilters.q)+'" placeholder="Mã căn, họ tên, SĐT, email"></label><button type="submit" class="primary">Tìm kiếm</button></form><div class="key-list-caption">'+total+' yêu cầu phù hợp · Trang '+keyFilters.page+'</div><div id="keyRows">'+(rows.length?rows.map(r=>'<article class="key-card"><div class="key-card-head"><strong>'+esc(r.room)+'</strong>'+pill(keyStates[r.state],r.state==='sent'?'green':'amber')+'</div><dl><dt>Chủ hộ khai báo</dt><dd>'+esc(r.owner_claim)+'</dd><dt>Điện thoại</dt><dd>'+esc(r.phone_claim)+'</dd><dt>Email</dt><dd>'+esc(r.email_claim)+'</dd><dt>Chủ hộ trong hồ sơ</dt><dd>'+esc(r.registry_owner||'Chưa tìm thấy')+'</dd><dt>Ngày yêu cầu</dt><dd>'+esc(date(r.created_at))+'</dd>'+(r.sent_at?'<dt>Đã gửi lúc</dt><dd>'+esc(date(r.sent_at))+'</dd>':'')+'</dl><div class="key-actions"><button type="button" class="secondary" data-copy="'+esc(r.id)+'">Sao chép liên hệ</button>'+(r.state==='pending'?'<button type="button" class="primary" data-verify="'+esc(r.id)+'">Xác minh</button>':'')+(r.state==='verified'?'<button type="button" class="primary" data-sent="'+esc(r.id)+'">Đánh dấu đã gửi</button>':'')+(['pending','verified'].includes(r.state)?'<button type="button" class="secondary" data-reject="'+esc(r.id)+'">Từ chối</button>':'')+'</div></article>').join(''):'<p>Chưa có yêu cầu phù hợp.</p>')+'</div><div class="key-pages"><button id="keyPrev" type="button" class="secondary" '+(keyFilters.page<=1?'disabled':'')+'>← Trước</button><button id="keyNext" type="button" class="secondary" '+(keyFilters.page*100>=total?'disabled':'')+'>Sau →</button></div></section>';
+  $('keySearchForm').onsubmit=e=>{e.preventDefault();keyFilters={status:$('keyFilter').value,q:$('keySearch').value.trim(),page:1};keyrequests()};
+  $('keyFilter').onchange=()=>{$('keySearchForm').requestSubmit()};
+  content.querySelectorAll('[data-key-status]').forEach(b=>b.onclick=()=>{keyFilters={...keyFilters,status:b.dataset.keyStatus,page:1};keyrequests()});
+  $('keyPrev').onclick=()=>{keyFilters.page--;keyrequests()};$('keyNext').onclick=()=>{keyFilters.page++;keyrequests()};
+  content.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>run(async()=>{const r=rows.find(x=>x.id===b.dataset.copy);await navigator.clipboard.writeText('Căn: '+r.room+'\nChủ hộ: '+r.owner_claim+'\nSĐT: '+r.phone_claim+'\nEmail: '+r.email_claim);toast('Đã sao chép thông tin liên hệ')}));
+  content.querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>keyManualDialog(rows.find(x=>x.id===b.dataset.verify),'verified'));
+  content.querySelectorAll('[data-sent]').forEach(b=>b.onclick=()=>keyManualDialog(rows.find(x=>x.id===b.dataset.sent),'sent'));
+  content.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{if(confirm('Từ chối yêu cầu cấp KEY này?'))run(async()=>{await manualKeyApi('update',{id:b.dataset.reject,state:'rejected'});toast('Đã từ chối yêu cầu');await keyrequests()})});
+ }catch(e){if(tab==='keyrequests'&&isSuper()&&seq===keyLoadSeq)content.innerHTML='<section class="panel key-panel"><h2>Không tải được yêu cầu</h2><p>'+esc(e.message)+'</p><p>Kiểm tra file api/key-request.js, migration V2.7.1 và Deployment mới nhất.</p></section>'}
+}
+function keyManualDialog(r,state){
+ const verification=state==='verified';
+ const body='<p>Căn <strong>'+esc(r.room)+'</strong> · '+esc(r.owner_claim)+'</p>'+(verification?'<p>Đối chiếu hồ sơ chủ hộ bằng kênh liên hệ đăng ký độc lập hoặc trực tiếp. Không dựa riêng vào thông tin tự khai và không gửi KEY nếu chưa xác minh.</p><label>Phương thức xác minh<select id="keyMethod" required><option value="registered_phone">Số điện thoại đã đăng ký</option><option value="registered_email">Email đã đăng ký</option><option value="in_person">Xác minh trực tiếp</option></select></label>':'<p>Chỉ đánh dấu sau khi thực sự gửi mã KEY qua kênh riêng đã xác minh. Hệ thống không gửi tin nhắn hoặc email tự động.</p><label>Kênh đã gửi<select id="keyChannel" required><option value="zalo">Zalo riêng</option><option value="email">Email riêng</option><option value="sms">SMS</option><option value="in_person">Trực tiếp</option></select></label>')+'<label class="key-check"><input id="keyConfirmed" type="checkbox" required> '+(verification?'Tôi đã xác minh độc lập quyền nhận KEY.':'Tôi xác nhận đã gửi mã riêng đúng người nhận.')+'</label>';
+ showDialog(verification?'Xác minh chủ hộ':'Xác nhận đã gửi KEY',body,async()=>{if(!$('keyConfirmed').checked)throw Error('Vui lòng xác nhận');await manualKeyApi('update',{id:r.id,state,confirmed:true,method:verification?$('keyMethod').value:null,channel:verification?null:$('keyChannel').value});toast(verification?'Đã xác minh. Hãy gửi mã thủ công qua kênh riêng.':'Đã ghi nhận gửi mã thành công');keyFilters.status=state;await keyrequests()},verification?'Xác nhận đã xác minh':'Ghi nhận đã gửi');
 }
