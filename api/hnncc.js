@@ -1,6 +1,6 @@
 import {createHmac,createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {roomKey,codeHash,makeCode,signResident,readResident,txt,ident,safeUrl,configInput} from '../lib/security.js';
-const errors={BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
+const errors={REGULATION_CHANGED:'Bản dự thảo đã được cập nhật bởi người khác. Tải lại trước khi lưu.',REGULATION_FORBIDDEN:'Không có quyền sửa quy chế.',REGULATION_INVALID:'Dự thảo không hợp lệ.',BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>res.status(status).json(data);
@@ -20,6 +20,7 @@ export default async function handler(req,res){
   const d=b.data||{};const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(b.action==='branding_public')return send(200,await rpc('hnn_brand_v241',{p_action:'get',p_role:'',p_actor:'',p_data:{}}));
   if(b.action==='public')return send(200,await action('public'));
+  if(b.action==='regulations_list')return send(200,await http('/rest/v1/hnn_regulations?select=id,revision,data,updated_at'));
   if(b.action==='login'){
    const email=txt(d.email,254).toLowerCase(),password=txt(d.password,256);
    const attempt=await rpc('hnn_attempt',{p_key:'admin:'+email});if(!attempt)return send(429,{error:'Quá nhiều lần thử. Đợi 15 phút.'});
@@ -57,9 +58,20 @@ export default async function handler(req,res){
    if(role!=='super')return send(403,{error:'Chỉ Super Admin được sao lưu'});
    const backup=await action('backup',role,auth.id);
    backup.nominations=await rpc('hnn_nomination',{p_action:'backup',p_role:role,p_actor:auth.id,p_room:'',p_hash:'',p_data:{}});
+   try{backup.regulations=await http('/rest/v1/hnn_regulations?select=id,revision,data,updated_at')}catch{backup.regulationsBackupWarning='Chưa sao lưu được dự thảo quy chế; kiểm tra migration V2.5.';}
    return send(200,backup);
   }
   if(!['super','bqt'].includes(role))return send(403,{error:'Chỉ có quyền xem'});
+  if(b.action==='regulations_save'){
+   const id=ident(d.id),revision=d.revision,source=d.document;
+   if(!Number.isSafeInteger(revision)||revision<1||!source||source.id!==id||!Array.isArray(source.clauses)||!source.clauses.length||source.clauses.length>250)throw Error('Dự thảo không hợp lệ');
+   const clauses=source.clauses.map(c=>({id:ident(c.id),chapter:txt(c.chapter??'',300,false),code:txt(c.code,80),title:txt(c.title,500),content:txt(c.content,20000)}));
+   if(new Set(clauses.map(c=>c.id)).size!==clauses.length)throw Error('Mã điều khoản bị trùng');
+   const order=Number(source.order);
+   if(!Number.isInteger(order)||order<1||order>100)throw Error('Thứ tự không hợp lệ');
+   const doc={id,order,title:txt(source.title,500),shortTitle:txt(source.shortTitle,180),subtitle:txt(source.subtitle??'',500,false),clauses};
+   return send(200,await rpc('hnn_regulation_save_v25',{p_actor:auth.id,p_id:id,p_revision:revision,p_data:doc}));
+  }
   // Private, durable import drafts. Only Super Admin can access originals.
   if(['import_list','import_save','import_get','import_preview','import_delete','import_sync'].includes(b.action)){
    if(role!=='super')return send(403,{error:'Chỉ Super Admin quản lý file gốc'});
