@@ -7,11 +7,36 @@ async function call(action,data={},authenticated=false){
  if(!response.ok)throw Error(result.error||'Không thể kết nối máy chủ');return result;
 }
 function err(e){showToast(e.message||'Không thể kết nối. Chưa ghi nhận dữ liệu.','error')}
+function updateMeetingLabels(d){
+ state.meetingYear=d.meetingYear||Number(String(d.meetingTitle||'').match(/20\d{2}/)?.[0]||2026);
+ state.candidateTerm=d.candidateTerm||'2027 - 2030';state.incumbentTerm=d.incumbentTerm||'2025 - 2027';
+ for(const [attr,value] of [['meeting-year',state.meetingYear],['candidate-term',state.candidateTerm],['incumbent-term',state.incumbentTerm]])document.querySelectorAll('[data-'+attr+']').forEach(el=>el.textContent=value);
+ // Keep historical evaluation periods; add current year and default to it on first load.
+ for(const id of ['homePeriodFilter','evalPeriodInput','evalPeriodVerifiedSelect']){
+  const el=document.getElementById(id);if(!el||el.dataset.meetingYear===String(state.meetingYear))continue;
+  const prior=el.value,year=state.meetingYear,opts=['Cả Năm '+year,...['I','II','III','IV'].map(q=>'Quý '+q+' / '+year)];
+  for(const v of opts)if(!Array.from(el.options).some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}
+  if(id==='homePeriodFilter'&&Array.from(el.options).some(o=>o.value===prior))el.value=prior;else if(opts.includes(prior))el.value=prior;else el.value=opts[0];el.dataset.meetingYear=String(year);
+ }
+}
+async function refreshNominations(){
+ const token=residentToken,term=state.candidateTerm;if(!token||!state.verifiedResident)return;
+ try{const r=await call('nomination_state',{},true);if(token===residentToken&&r.term===state.candidateTerm){state.nominationIds=new Set(r.ids||[]);renderIncumbentBQT()}}catch{}
+}
+window.nominateIncumbent=async (id,btn)=>{
+ if(!residentToken||!state.verifiedResident){scrollToCandidateVerify();showToast('Xác thực căn hộ trước khi đề cử','info');return}
+ const member=state.incumbentBQT.find(x=>x.id===id);
+ if(!member?.nominationOpen||state.nominationIds?.has(id))return;
+ if(!confirm('Đề cử '+member.name+' cho nhiệm kỳ '+state.candidateTerm+'? Đây là đề cử, không phải phiếu bầu.'))return;
+ btn.disabled=true;const token=residentToken,term=state.candidateTerm;
+ try{const r=await call('nomination_submit',{id,term},true);if(residentToken===token&&state.candidateTerm===term){(state.nominationIds||=new Set()).add(id);renderIncumbentBQT();showToast(r.duplicate?'Căn hộ đã đề cử thành viên này.':'Đã gửi đề cử tới BQT.')}}catch(e){err(e)}finally{btn.disabled=!!state.nominationIds?.has(id)}
+};
 async function refresh(silent=true){
  if(refreshing)return;refreshing=true;
  try{
   const d=await call('public');if(loadedRevision!==d.revision){state.votingSelections={};loadedRevision=d.revision;}
   for(const k of ['votingItems','evalCriteria','incumbentBQT','navConfig','attendance','votingOpen','evaluations','candidates','qaList'])state[k]=d[k];
+  const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
   if(d.meetingTitle){document.title=d.meetingTitle;const heading=document.getElementById('meetingTitle');if(heading)heading.textContent=d.meetingTitle;}
   renderAllViews();syncVerificationAcrossTabs();setOnlineSyncStatus('synced');
   if(!silent)showToast('Đã cập nhật dữ liệu máy chủ');
@@ -21,9 +46,9 @@ async function refresh(silent=true){
 window.pullDataFromVercelBlob=refresh;
 async function verify(room,code){
  try{
-  const r=await call('verify',{room,code});residentToken=r.token;state.verifiedResident=r.resident;state.likedCandidateIds=new Set(r.resident.liked||[]);state.votingSelections={};state.currentRatings={};
+  const r=await call('verify',{room,code});residentToken=r.token;state.verifiedResident=r.resident;state.likedCandidateIds=new Set(r.resident.liked||[]);state.votingSelections={};state.currentRatings={};state.nominationIds=new Set();
   ['votePhoneInput','evalPhoneInput','candVerifyPhoneInput'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
-  syncVerificationAcrossTabs();renderVotingItems();renderEvalCriteriaForm();showToast('Xác thực thành công căn '+r.resident.room);
+  syncVerificationAcrossTabs();renderVotingItems();renderEvalCriteriaForm();renderIncumbentBQT();await refreshNominations();showToast('Xác thực thành công căn '+r.resident.room);
  }catch(e){err(e)}
 }
 window.handleVotingQuickVerify=()=>verify(val('voteRoomInput'),val('votePhoneInput'));
