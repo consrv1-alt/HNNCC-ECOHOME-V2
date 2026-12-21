@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#047857" />
+    <link id="siteFavicon" rel="icon" type="image/png" href="/assets/site-icon-default.png">
+    <link id="siteAppleIcon" rel="apple-touch-icon" href="/assets/site-icon-default.png">
     <title>Hội Nghị Nhà Chung Cư Ecohome Nhơn Bình 2026</title>
 
     <!-- Tailwind CSS -->
@@ -17,6 +19,15 @@
 
 
     <style>
+        .eval-period-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .eval-period-year{font-size:13px;font-weight:800;color:#334155;min-width:44px}
+        .eval-period-choices{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+        .eval-period-choice{border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#334155;font-size:13px;font-weight:700;padding:9px 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+        .eval-period-choice[aria-pressed="true"]{color:#fff;background:#047857;border-color:#047857}
+        .eval-period-choice:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+        @media(max-width:480px){.eval-period-row{align-items:flex-start;flex-direction:column}.eval-period-choice{padding:8px 10px;min-height:44px}}
+
+        .site-brand-mark.has-brand-logo{background:white;overflow:hidden}.has-brand-logo [data-brand-fallback]{display:none}.site-brand-mark img[data-brand-image]{width:100%;height:100%;object-fit:contain;padding:2px}
         :root {
             --brand-primary: #059669;
             --brand-dark: #064e3b;
@@ -89,8 +100,8 @@
             <div class="flex items-center justify-between h-16 gap-2">
                 <!-- Brand -->
                 <button type="button" onclick="goToDefaultHome()" class="flex items-center gap-2.5 text-left group min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0">
-                        <i class="fa-solid fa-building-user text-lg"></i>
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0 site-brand-mark" data-brand-logo>
+                        <i data-brand-fallback class="fa-solid fa-building-user text-lg"></i>
                     </div>
                     <div class="min-w-0">
                         <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Ecohome Nhơn Bình</div>
@@ -439,7 +450,7 @@
                         </button>
                     </div>
 
-                    <div id="evalVerifyForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div id="evalVerifyForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Mã Căn Hộ (*)</label>
                             <input id="evalRoomInput" type="text" placeholder="VD: B10716 hoặc A-08.15"
@@ -449,16 +460,6 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">Mã xác thực riêng của căn hộ (*)</label>
                             <input id="evalPhoneInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Mã riêng do BQT cấp"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Kỳ Đánh Giá (*)</label>
-                            <select id="evalPeriodInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                <option value="Cả Năm 2026">Cả Năm 2026</option>
-                                <option value="Quý I / 2026">Quý I / 2026</option>
-                                <option value="Quý II / 2026">Quý II / 2026</option>
-                                <option value="Quý III / 2026">Quý III / 2026</option>
-                                <option value="Quý IV / 2026">Quý IV / 2026</option>
-                            </select>
                         </div>
                         <div class="flex items-end">
                             <button type="button" onclick="handleEvaluationQuickVerify()"
@@ -473,15 +474,16 @@
                             <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
                             <span id="evalVerifiedText">Đã xác thực</span>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <select id="evalPeriodVerifiedSelect" onchange="syncEvalPeriod(this.value)" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white text-xs font-bold text-emerald-900">
-                                <option value="Cả Năm 2026">Cả Năm 2026</option>
-                                <option value="Quý I / 2026">Quý I / 2026</option>
-                                <option value="Quý II / 2026">Quý II / 2026</option>
-                                <option value="Quý III / 2026">Quý III / 2026</option>
-                                <option value="Quý IV / 2026">Quý IV / 2026</option>
-                            </select>
+                    </div>
+
+                    <!-- Shared period picker: outside verification forms and independent of browser autofill -->
+                    <div id="evalPeriodPicker" class="rounded-xl bg-white border border-amber-200 p-3.5 sm:p-4" role="group" aria-labelledby="evalPeriodHeading">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div id="evalPeriodHeading" class="text-sm font-extrabold text-slate-900">Kỳ đánh giá (*)</div>
+                            <span id="evalPeriodCurrent" aria-live="polite" class="text-xs font-bold text-emerald-800 rounded-lg px-2.5 py-1.5 bg-emerald-50">Đang tải kỳ đánh giá...</span>
                         </div>
+                        <div id="evalPeriodButtons" class="space-y-2.5"></div>
+                        <p class="text-xs text-slate-500 mt-2">Chạm vào năm và kỳ cần đánh giá. Kỳ đã chọn được giữ khi xác thực căn hộ.</p>
                     </div>
                 </div>
 
@@ -800,6 +802,7 @@
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
     <script src="/assets/resident-ui.js?v=2.4"></script>
-    <script src="/assets/resident-api.js?v=2.4"></script>
+    <script src="/assets/brand.js?v=2.4.1"></script>
+    <script src="/assets/resident-api.js?v=2.4.3"></script>
 </body>
 </html>
