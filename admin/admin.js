@@ -1,3 +1,4 @@
+import {loadKeyFile} from '../assets/key-file.js';
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +13,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -22,7 +23,7 @@ async function api(action,data={},keepModalOn401=false){
  return result;
 }
 async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
-function logout(){token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
+function logout(){keyFileMap.clear();keyFileLabel='Chưa chọn file';token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
 function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');$('adminMore')?.setAttribute('aria-expanded','false')}
 $('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x));$('adminMore')?.setAttribute('aria-expanded',String(x))};
 $('overlay').onclick=closeMenu;
@@ -42,15 +43,15 @@ const val=id=>$(id).value;
 const saveFile=(name,data,type='application/json')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
-const iconMap={overview:'chart',meeting:'calendar',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',backup:'backup',menu:'menu'};
+const iconMap={overview:'chart',meeting:'calendar',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',backup:'backup',menu:'menu'};
 const icon3d=(name,cls='eco-admin-icon')=>'<img class="'+cls+'" src="/assets/icons3d/'+(iconMap[name]||name||'chart')+'.png" width="40" height="40" alt="" aria-hidden="true" decoding="async">';
 function render(){
  window.applySiteBrand?.(model.config.siteBrand);
- const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes'].includes(x[0])||isSuper()));
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests'].includes(x[0])||isSuper()));
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
- const groups=[['',['overview']],['Hội nghị',['meeting','questions','regulations']],['Cư dân & nhân sự',['residents','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','backup']]];
+ const groups=[['',['overview']],['Hội nghị',['meeting','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','backup']]];
  const navItem=([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon3d(id)+'</span>'+esc(label)+'</button>';
  $('tabs').innerHTML=groups.map(([label,ids])=>{const items=ids.map(id=>allowed.find(x=>x[0]===id)).filter(Boolean);return items.length?'<div class="admin-nav-group">'+(label?'<div class="nav-label">'+label+'</div>':'')+items.map(navItem).join('')+'</div>':''}).join('');
  const selectTab=b=>{if(!allowed.some(x=>x[0]===b.dataset.tab))return;tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})};
@@ -64,7 +65,7 @@ function render(){
  }
  renderContent();
 }
-function renderContent(){({overview,meeting,branding,themes,questions,regulations,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function renderContent(){({overview,meeting,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
 function metric(label,num,note,icon){return '<div class="metric-card"><div class="metric-label"><span>'+esc(label)+'</span>'+icon3d(icon||(tab==='candidates'?'people':tab==='eval'?'star':'chart'),'eco-metric-icon')+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -622,3 +623,28 @@ if(typeof MutationObserver!=='undefined'){
  for(const id of ['content','dialogBody'])if($(id))observer.observe($(id),{childList:true,subtree:true});
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)closeMenu()});
+
+let keyFileMap=new Map(),keyFileLabel='Chưa chọn file';
+const keyStates={pending:'Chờ xác minh',approved:'Đã duyệt',claimed:'Đã nhận KEY',rejected:'Đã từ chối',expired:'Hết hạn'};
+async function keyrequests(){
+ const content=$('content');
+ content.innerHTML='<section class="panel"><h2>Yêu cầu cấp KEY</h2><p>Đang tải danh sách...</p></section>';
+ try{
+ const rows=await api('key_list');if(tab!=='keyrequests'||!isSuper())return;
+ content.innerHTML='<section class="panel key-panel"><h2>File KEY hiện tại</h2><p>Chọn CSV hoặc Excel chứa mã căn và mã xác thực riêng. Tệp được đọc trong bộ nhớ trình duyệt, không tải file gốc lên máy chủ.</p><input type="file" id="keyFileInput" accept=".csv,.xlsx"><p id="keyFileLabel">'+esc(keyFileLabel)+'</p><button class="btn" id="keyFileClear">Bỏ file KEY</button><p>Chỉ duyệt khi đã xác minh chủ hộ bằng số liên hệ có sẵn trong hồ sơ hoặc trực tiếp; không dựa riêng vào SĐT tự khai.</p></section><section class="panel key-panel"><div class="key-metrics"><div><strong>'+rows.filter(r=>r.state==='pending').length+'</strong> Chờ xác minh</div><div><strong>'+rows.filter(r=>r.state==='approved').length+'</strong> Đã duyệt</div><div><strong>'+rows.filter(r=>r.state==='claimed').length+'</strong> Đã nhận</div></div><h2>Danh sách yêu cầu</h2><label for="keyFilter">Lọc trạng thái</label><select id="keyFilter"><option value="pending">Chờ xác minh</option><option value="all">Tất cả</option><option value="approved">Đã duyệt</option><option value="claimed">Đã nhận</option><option value="rejected">Từ chối</option><option value="expired">Hết hạn</option></select><input id="keySearch" type="search" placeholder="Tìm mã căn hoặc tên chủ hộ"><div id="keyRows"></div></section>';
+ function draw(){
+ const filter=$('keyFilter').value,q=norm($('keySearch').value);
+ const items=rows.filter(r=>(filter==='all'||r.state===filter)&&norm([r.room,r.owner_claim,r.registry_owner,r.phone_claim].join(' ')).includes(q));
+ $('keyRows').innerHTML=items.length?items.map(r=>'<article class="key-card"><div class="key-card-head"><strong>'+esc(r.room)+'</strong><span class="pill '+(r.state==='approved'||r.state==='claimed'?'green':'amber')+'">'+esc(keyStates[r.state])+'</span></div><dl><dt>Người yêu cầu</dt><dd>'+esc(r.owner_claim)+'</dd><dt>SĐT tự khai</dt><dd>'+esc(r.phone_claim)+'</dd><dt>Chủ hộ trên hệ thống</dt><dd>'+esc(r.registry_owner||'Không tìm thấy')+'</dd><dt>Căn đang hoạt động</dt><dd>'+(r.registry_active?'Có':'Không')+'</dd><dt>Ngày gửi</dt><dd>'+esc(date(r.created_at))+'</dd></dl><div class="key-actions">'+(r.state==='pending'&&r.registry_active?'<button type="button" data-approve="'+esc(r.id)+'" class="primary">Xác minh & duyệt</button>':'')+(['pending','approved'].includes(r.state)?'<button type="button" data-reject="'+esc(r.id)+'">Từ chối / thu hồi</button>':'')+'</div></article>').join(''):'<p>Không có yêu cầu phù hợp.</p>';
+ $('keyRows').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approveKey(rows.find(r=>r.id===b.dataset.approve)));
+ $('keyRows').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{if(confirm('Từ chối hoặc thu hồi yêu cầu này?'))run(async()=>{await api('key_reject',{id:b.dataset.reject});toast('Đã cập nhật yêu cầu');await keyrequests()})});
+ }
+ $('keyFilter').onchange=draw;$('keySearch').oninput=draw;draw();
+ $('keyFileInput').onchange=async e=>{keyFileMap.clear();keyFileLabel='Chưa chọn file';try{const f=e.target.files[0];if(!f)throw Error('Chưa chọn file');const result=await loadKeyFile(f);if(tab!=='keyrequests'||!isSuper())return;keyFileMap=result.map;keyFileLabel=f.name+' · '+result.map.size+' căn hợp lệ · '+result.invalid+' dòng bỏ qua';toast('Đã đọc file KEY riêng trong trình duyệt')}catch(err){toast(err.message,true)}if($('keyFileLabel'))$('keyFileLabel').textContent=keyFileLabel};
+ $('keyFileClear').onclick=()=>{keyFileMap.clear();keyFileLabel='Chưa chọn file';$('keyFileLabel').textContent=keyFileLabel;$('keyFileInput').value='';toast('Đã bỏ file KEY khỏi bộ nhớ')};
+ }catch(e){if(tab==='keyrequests'&&isSuper())content.innerHTML='<section class="panel"><h2>Không tải được yêu cầu</h2><p>'+esc(e.message)+'</p><p>Kiểm tra SQL nâng cấp V2.7 trong Supabase rồi bấm Cập nhật.</p></section>'}
+}
+function approveKey(r){
+ if(!keyFileMap.has(r.room)){toast('Chưa chọn file hoặc không tìm thấy KEY cho căn '+r.room,true);return}
+ showDialog('Xác minh cấp KEY · '+r.room,'<p>Đối chiếu hồ sơ chủ hộ: <strong>'+esc(r.registry_owner)+'</strong>. Không tự động xác minh bằng SĐT tự khai.</p><label>Hình thức xác minh<select id="keyMethod"><option value="registered_phone">Liên hệ số đã đăng ký từ hồ sơ đáng tin cậy</option><option value="in_person">Xác minh trực tiếp tại BQT</option></select></label><label>Mã đối chiếu 6 số do cư dân cung cấp<input id="keyChallenge" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label class="key-check"><input id="keyVerified" type="checkbox" required> Tôi đã xác minh độc lập danh tính và quyền nhận KEY của căn hộ này.</label><p>Hệ thống sẽ kiểm tra KEY trong file với mã hiện hành của căn hộ. KEY chỉ được nhận riêng một lần trong 24 giờ.</p>',async()=>{if(!$('keyVerified').checked)throw Error('Phải xác minh độc lập trước khi duyệt');const code=keyFileMap.get(r.room);if(!code)throw Error('Chưa có KEY của căn hộ');await api('key_approve',{id:r.id,room:r.room,code,verified:true,method:$('keyMethod').value,challenge:$('keyChallenge').value});toast('Đã duyệt. Cư dân có thể tra cứu và nhận KEY riêng.');await keyrequests()},'Phê duyệt & cấp KEY');
+}
