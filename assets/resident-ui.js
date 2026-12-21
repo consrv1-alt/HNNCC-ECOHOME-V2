@@ -147,7 +147,7 @@
 
 
         window.switchTab = function(tabName) {
-            const validTabs = ['home', 'voting', 'evaluation', 'candidates', 'qa'];
+            const validTabs = ['home', 'voting', 'evaluation', 'candidates', 'regulations', 'qa'];
             const target = validTabs.includes(tabName) ? tabName : 'home';
             state.activeTab = target;
             document.querySelectorAll('.tab-view').forEach(sec => sec.classList.remove('active'));
@@ -163,6 +163,7 @@
             if (target === 'candidates') { renderIncumbentBQT(); renderCandidates(); }
             if (target === 'voting') { updateVotingGateUI(); renderVotingItems(); }
             if (target === 'qa') renderQA();
+            if (target === 'regulations') window.loadRegulationDrafts?.();
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -252,6 +253,7 @@
             }
 
             renderCandidates();
+            window.syncRegulationAuth?.();
         }
 
 
