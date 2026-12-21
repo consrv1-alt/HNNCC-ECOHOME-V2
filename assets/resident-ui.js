@@ -874,9 +874,9 @@
                         <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-extrabold">Căn ${escapeHtml(q.room)}</span>
                         <span class="text-slate-400">${formatDateTimeVN(q.createdAt)}</span>
                     </div>
-                    <div class="text-sm font-bold text-slate-800">${escapeHtml(q.content)}</div>
+                    <div class="qa-message text-sm font-bold text-slate-800">${escapeHtml(q.content)}</div>
                     ${q.reply ? `
-                        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm text-emerald-950">
+                        <div class="qa-message rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm text-emerald-950">
                             <span class="font-extrabold text-emerald-700"><i class="fa-solid fa-shield-halved mr-1"></i>Phản hồi BQT:</span> ${escapeHtml(q.reply)}
                         </div>
                     ` : `<div class="text-xs italic text-amber-600">Đang chờ Ban Quản Trị phản hồi...</div>`}
