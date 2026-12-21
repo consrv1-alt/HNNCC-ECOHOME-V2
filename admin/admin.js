@@ -12,7 +12,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['questions','☷','Nội dung biểu quyết'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['branding','◈','Nhận diện website'],['questions','☷','Nội dung biểu quyết'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -43,7 +43,8 @@ const saveFile=(name,data,type='application/json')=>{const a=document.createElem
 const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 function render(){
- const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(x[0]!=='backup'||isSuper()));
+ window.applySiteBrand?.(model.config.siteBrand);
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding'].includes(x[0])||isSuper()));
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
@@ -51,7 +52,7 @@ function render(){
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})});
  renderContent();
 }
-function renderContent(){({overview,meeting,questions,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function renderContent(){({overview,meeting,branding,questions,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
 function metric(label,num,note){return '<div class="metric-card"><div class="metric-label">'+esc(label)+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -68,6 +69,46 @@ function meeting(){
  panel('Hiển thị cổng cư dân','Chọn các mục cư dân được nhìn thấy trong menu.','<form id="navForm" class="panel-inner"><div class="grid2">'+[['showVoting','Nội dung & biểu quyết'],['showEval','Đánh giá BQL'],['showCandidates','Ứng cử / đề cử'],['showQA','Hỏi đáp']].map(([k,l])=>'<label class="checkline"><input id="'+k+'" type="checkbox" '+(n[k]!==false?'checked':'')+'> '+l+'</label>').join('')+'</div>'+select('Trang mở mặc định','defaultHome',[['home','Trang chủ'],['voting','Biểu quyết'],['evaluation','Đánh giá BQL'],['candidates','Ứng cử BQT'],['qa','Hỏi đáp']],n.defaultHome)+'<button type="submit" class="primary">Lưu hiển thị</button></form>');
  $('meetingForm').onsubmit=e=>{e.preventDefault();run(async()=>{const total=+val('totalUnits'),att=+val('attended');if(att>total)throw Error('Số căn tham dự không được lớn hơn tổng số căn');const y=c.locked?year:Number(val('meetingYear'));let title=val('meetingTitle').trim();if(!c.locked&&title===c.meetingTitle&&y!==year)title=title.replace(/20\d{2}/,String(y));if((c.candidateTerm||'2027 - 2030')!==val('candidateTerm').trim()&&!confirm('Đổi nhiệm kỳ đề cử? Danh sách đề cử của nhiệm kỳ cũ được giữ riêng.'))return;await saveConfig({meetingYear:y,candidateTerm:val('candidateTerm').trim(),incumbentTerm:val('incumbentTerm').trim(),meetingTitle:c.locked?c.meetingTitle:title,endsAt:val('endsAt')?new Date(val('endsAt')).toISOString():null,attendance:{attended:att,totalUnits:total}},'Đã lưu thông tin hội nghị')})};
  $('navForm').onsubmit=e=>{e.preventDefault();run(()=>saveConfig({navConfig:{defaultHome:val('defaultHome'),showVoting:$('showVoting').checked,showEval:$('showEval').checked,showCandidates:$('showCandidates').checked,showQA:$('showQA').checked}},'Đã lưu menu hiển thị'))};
+}
+const defaultBrandIcon='/assets/site-icon-default.png';
+const brandValues=c=>({logo:typeof c?.logo==='string'?c.logo:'',icon:typeof c?.icon==='string'?c.icon:''});
+async function uploadBrandImage(file,size){
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>10*1024*1024)throw Error('Chọn PNG, JPG hoặc WEBP tối đa 10 MB');
+ let bitmap;
+ try{bitmap=await createImageBitmap(file)}catch{throw Error('Ảnh không đọc được')}
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ try{const ratio=Math.min(size/bitmap.width,size/bitmap.height),w=Math.max(1,Math.round(bitmap.width*ratio)),h=Math.max(1,Math.round(bitmap.height*ratio));
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,size,size);ctx.drawImage(bitmap,(size-w)/2,(size-h)/2,w,h)}finally{bitmap.close()}
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob||blob.size>1024*1024)throw Error('Không thể xử lý ảnh');
+ return (await api('media_upload',{type:'image/png',base64:exactB64(new Uint8Array(await blob.arrayBuffer())),publicConfirmed:true})).url;
+}
+function branding(){
+ if(!isSuper())return;
+ const old=brandValues(model.config.siteBrand);
+ $('content').innerHTML=panel('Nhận diện website','Thay logo và biểu tượng tab trình duyệt (favicon), độc lập với cấu hình biểu quyết.',
+  '<form id="brandForm" class="panel-inner">'+notice('Logo và favicon sẽ hiển thị công khai cho cư dân. Chỉ sử dụng ảnh mà BQT được phép công bố.')+
+  '<div class="grid2"><div><h3>Logo website</h3><div class="brand-preview"><img id="previewLogo" src="'+esc(old.logo||defaultBrandIcon)+'" alt="Logo"><div><strong>Logo trên cổng cư dân và Admin</strong><p class="muted">PNG nền trong suốt được khuyến nghị.</p></div></div>'+
+  fileControl('logoFile','Tải ảnh logo','image/png,image/jpeg,image/webp','Tự thu nhỏ về 256 × 256 px, giữ nền trong suốt nếu có.')+
+  '<label class="checkline"><input type="checkbox" id="clearLogo"> Khôi phục logo mặc định</label></div><div><h3>Icon tab trình duyệt</h3><div class="brand-preview"><img id="previewIcon" class="small-icon" src="'+esc(old.icon||old.logo||defaultBrandIcon)+'" alt="Favicon"><div><strong>HNNCC Ecohome</strong><p class="muted">Hiển thị trên tab trình duyệt.</p></div></div>'+
+  fileControl('iconFile','Tải biểu tượng favicon','image/png,image/jpeg,image/webp','Tự thu nhỏ về 192 × 192 px.')+
+  '<label class="checkline"><input type="checkbox" id="clearIcon"> Dùng logo làm icon (hoặc mặc định)</label></div></div>'+
+  '<div class="actions"><button type="submit" id="brandSave" class="primary">Lưu nhận diện website</button><button type="button" id="brandReset" class="secondary">Khôi phục tất cả</button></div></form>');
+ for(const [fileId,previewId,clearId] of [['logoFile','previewLogo','clearLogo'],['iconFile','previewIcon','clearIcon']]){
+  $(fileId).onchange=()=>{const f=$(fileId).files[0];if(!f)return;$(clearId).checked=false;const u=URL.createObjectURL(f),img=$(previewId);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u};
+  $(clearId).onchange=()=>{if($(clearId).checked){$(fileId).value='';$(previewId).src=clearId==='clearLogo'?defaultBrandIcon:($('clearLogo').checked?defaultBrandIcon:old.logo||defaultBrandIcon)}};
+ }
+ $('brandForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const lf=$('logoFile').files[0],ic=$('iconFile').files[0],clearLogo=$('clearLogo').checked,clearIcon=$('clearIcon').checked;
+  if(!lf&&!ic&&!clearLogo&&!clearIcon)return toast('Chọn ảnh mới hoặc khôi phục mặc định');
+  if(!confirm('Xác nhận logo/icon được phép công bố?'))return;
+  const btn=$('brandSave');btn.disabled=true;
+  try{const logo=clearLogo?'':lf?await uploadBrandImage(lf,256):old.logo;
+   const icon=clearIcon?'':ic?await uploadBrandImage(ic,192):old.icon;
+   const r=await api('brand_update',{expected:old,brand:{logo,icon}});model.config.siteBrand=r.siteBrand;window.applySiteBrand?.(r.siteBrand);render();toast('Đã lưu nhận diện website');
+  }finally{btn.disabled=false}
+ })};
+ $('brandReset').onclick=()=>run(async()=>{if(!confirm('Khôi phục logo và favicon mặc định?'))return;const r=await api('brand_update',{expected:old,brand:{logo:'',icon:''}});model.config.siteBrand=r.siteBrand;window.applySiteBrand?.(r.siteBrand);render();toast('Đã khôi phục nhận diện')});
 }
 function questions(){
  const c=model.config,list=c.votingItems||[];
@@ -462,3 +503,6 @@ async function act(action,id){
  if(action==='audit-csv'){csv('Nhat-ky-quan-tri.private.csv',[['Thời gian','Tài khoản','Thao tác'],...model.audit.map(x=>[x.created_at,x.actor,x.action])]);return}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;run(()=>act(b.dataset.action,b.dataset.id))});
+
+// Public branding appears on the login page without a privileged request.
+api('branding_public').then(r=>{if(!model)window.applySiteBrand?.(r.siteBrand)}).catch(()=>{});
