@@ -12,7 +12,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['branding','◈','Nhận diện website'],['questions','☷','Nội dung biểu quyết'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['branding','◈','Nhận diện website'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -52,7 +52,7 @@ function render(){
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})});
  renderContent();
 }
-function renderContent(){({overview,meeting,branding,questions,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function renderContent(){({overview,meeting,branding,questions,regulations,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
 function metric(label,num,note){return '<div class="metric-card"><div class="metric-label">'+esc(label)+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -463,12 +463,58 @@ function restoreDialog(){
 function move(arr,id,dir){const next=clone(arr),i=next.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=next.length)return next;[next[i],next[j]]=[next[j],next[i]];return next}
 function exportResults(){const r=model.results||[];csv('Ket-qua-HNNCC.csv',[['Nội dung','Tán thành','Không tán thành','Ý kiến khác','Trọng số tán thành','Trọng số không tán thành','Trọng số khác'],...r.map(x=>[x.title,x.agree,x.disagree,x.other,x.agreeWeight,x.disagreeWeight,x.otherWeight])])}
 const drawers={residents:drawResidents,candidates:drawCandidates,eval:drawEvaluations,qa:drawQA};
+
+// Draft regulations, kept separate from official conference ballots.
+let regRows=[],regDocId='',regLoadSeq=0;
+async function regulations(){
+ const seq=++regLoadSeq,session=token;
+ $('content').innerHTML=panel('Soạn thảo quy chế','Dự thảo lấy ý kiến cư dân; không phải văn bản đã thông qua.',notice('Đang tải dự thảo...'));
+ try{
+  const result=await api('regulations_list');
+  if(tab!=='regulations'||session!==token||seq!==regLoadSeq)return;
+  if(!Array.isArray(result))throw Error('Dữ liệu dự thảo không hợp lệ');
+  regRows=result.sort((a,b)=>a.data.order-b.data.order);
+  if(!regRows.some(r=>r.id===regDocId))regDocId=regRows[0]?.id||'';
+  drawRegulations();
+ }catch(e){if(tab==='regulations'&&session===token&&seq===regLoadSeq)$('content').innerHTML=panel('Soạn thảo quy chế','Kiểm tra migration V2.5.',notice(e.message,true),button('Tải lại','reg-reload'));}
+}
+function drawRegulations(){
+ const r=regRows.find(x=>x.id===regDocId),d=r?.data;
+ if(!d){$('content').innerHTML=panel('Soạn thảo quy chế','Chưa có dự thảo.',notice('Chạy SQL V2.5 để khởi tạo 3 quy chế.'));return}
+ const menu='<div class="panel-inner">'+select('Chọn bản dự thảo','regDoc',regRows.map(v=>[v.id,v.data.shortTitle]),regDocId)+notice('Dự thảo · Phiên bản '+r.revision+' · '+d.clauses.length+' mục. Lưu thay đổi sẽ đồng bộ ngay cho cư dân.')+'</div>';
+ const rows=d.clauses.map(c=>'<tr><td class="wrap">'+esc(c.chapter)+'</td><td>'+esc(c.code)+'</td><td class="wrap"><strong>'+esc(c.title)+'</strong><span class="subtext">'+esc(c.content.slice(0,140))+'</span></td><td>'+button('Sửa / xem','reg-edit','secondary',false,c.id)+'</td></tr>');
+ $('content').innerHTML=panel('Danh mục quy chế','BQT quản lý 3 bản dự thảo lấy ý kiến.',menu,button('Tải JSON','reg-export')+button('Tải lại','reg-reload'))+
+ panel(d.shortTitle,d.title,table(['Chương','Điều','Nội dung','Thao tác'],rows),button('+ Thêm điều khoản','reg-add','primary')+button('Tên văn bản','reg-meta'))+
+ panel('Góp ý từ cư dân','Các góp ý có tiền tố [GÓP Ý QUY CHẾ] được lưu trong Hỏi đáp / kiến nghị.',notice('Đọc góp ý, phản hồi và tự quyết định sửa bản dự thảo; không tự động áp dụng theo lượt ủng hộ.'),button('Xem góp ý','reg-go-qa'));
+ $('regDoc').onchange=()=>{regDocId=$('regDoc').value;drawRegulations()};
+}
+function regDialog(id,meta=false){
+ const row=regRows.find(x=>x.id===regDocId);if(!row)return;
+ const doc=clone(row.data),old=doc.clauses.find(c=>c.id===id);
+ const body=meta?field('Tên đầy đủ','regTitle',doc.title,'text','required maxlength="500"')+field('Tên ngắn','regShort',doc.shortTitle,'text','required maxlength="180"')+area('Thông tin văn bản','regSubtitle',doc.subtitle,'maxlength="500"'):
+ field('Chương','regChapter',old?.chapter||'','text','maxlength="300"')+field('Số điều / mã hiển thị','regClauseCode',old?.code||'','text','required maxlength="80"')+field('Tiêu đề','regClauseTitle',old?.title||'','text','required maxlength="500"')+area('Nội dung (văn bản thuần)','regClauseText',old?.content||'','rows="12" required maxlength="20000"');
+ showDialog(meta?'Sửa thông tin dự thảo':old?'Sửa điều khoản':'Thêm điều khoản',notice('Nội dung sẽ được công khai dưới dạng DỰ THẢO sau khi lưu. Kiểm tra kỹ dữ liệu cá nhân trước khi công khai.',true)+body,async()=>{
+  if(meta){doc.title=$('regTitle').value;doc.shortTitle=$('regShort').value;doc.subtitle=$('regSubtitle').value}
+  else {const clause={id:old?.id||idNew('qc'),chapter:$('regChapter').value,code:$('regClauseCode').value,title:$('regClauseTitle').value,content:$('regClauseText').value};
+   if(old)doc.clauses=doc.clauses.map(c=>c.id===old.id?clause:c);else doc.clauses.push(clause);
+  }
+  if(!confirm('Lưu và công khai thay đổi của bản dự thảo cho cư dân?'))throw Error('Đã hủy lưu');
+  await api('regulations_save',{id:row.id,revision:row.revision,document:doc});
+  await regulations();toast('Đã lưu và đồng bộ dự thảo');
+ },'Lưu & đồng bộ');
+}
+
 async function act(action,id){
  if(action==='page-prev'||action==='page-next'){filters[id].page+=action==='page-prev'?-1:1;drawers[id]();return}
  if(action==='go-meeting'){tab='meeting';render();return}
  if(action==='print'){window.print();return}
  if(action==='result-csv'){exportResults();return}
  if(!editable())return;
+ if(action==='reg-reload'){await regulations();return}
+ if(action==='reg-export'){saveFile('ECOHOME-du-thao-quy-che.json',JSON.stringify(regRows,null,2));return}
+ if(action==='reg-add'||action==='reg-edit'){regDialog(id);return}
+ if(action==='reg-meta'){regDialog('',true);return}
+ if(action==='reg-go-qa'){tab='qa';filters.qa.q='[GÓP Ý QUY CHẾ]';render();return}
  const c=model.config;
  if(action==='gate'){if(!c.votingOpen&&!confirm('Mở cổng biểu quyết? Lần mở đầu tiên khóa nội dung, danh sách và trọng số. Không mở trên dự án chính thức khi đang thử nghiệm.'))return;if(c.votingOpen&&!confirm('Đóng cổng biểu quyết?'))return;await saveConfig({votingOpen:!c.votingOpen},c.votingOpen?'Đã đóng cổng':'Đã mở cổng');return}
  if(action==='q-add'||action==='q-edit'){questionDialog(id);return}
