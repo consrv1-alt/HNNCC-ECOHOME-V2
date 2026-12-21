@@ -83,7 +83,7 @@ async function refresh(silent=true){
  try{
   const d=await call('public');if(loadedRevision!==d.revision){state.votingSelections={};loadedRevision=d.revision;}
   for(const k of ['votingItems','evalCriteria','incumbentBQT','navConfig','attendance','votingOpen','evaluations','candidates','qaList'])state[k]=d[k];
-  window.applySiteBrand?.(d.siteBrand);const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
+  window.applySiteBrand?.(d.siteBrand);window.EcoTheme?.apply(d.siteTheme);const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
   if(d.meetingTitle){document.title=d.meetingTitle;const heading=document.getElementById('meetingTitle');if(heading)heading.textContent=d.meetingTitle;}
   renderAllViews();syncVerificationAcrossTabs();setOnlineSyncStatus('synced');
   if(!silent)showToast('Đã cập nhật dữ liệu máy chủ');
@@ -135,10 +135,19 @@ window.handleCandidateSubmit=async e=>{
 window.toggleLikeCandidate=async id=>{
  try{if(!residentToken)throw Error('Vui lòng xác thực căn hộ');const liked=!state.likedCandidateIds.has(id);await call('like',{id,liked},true);liked?state.likedCandidateIds.add(id):state.likedCandidateIds.delete(id);await refresh();}catch(e){err(e)}
 };
+function qaCount(){const counter=document.getElementById('qaCount');if(counter)counter.textContent=val('qaContentInput').length+'/3000'}
+let qaSending=false;
 window.handleQASubmit=async e=>{
- e.preventDefault();try{if(!residentToken)throw Error('Vui lòng xác thực tại tab Biểu quyết, Đánh giá hoặc Ứng cử trước khi gửi câu hỏi');await call('qa',{content:val('qaContentInput')},true);e.target.reset();showToast('Đã gửi câu hỏi tới BQT. Chỉ công khai sau khi BQT phản hồi.');await refresh()}catch(x){err(x)}
+ e.preventDefault();if(qaSending)return;
+ const input=document.getElementById('qaContentInput'),btn=document.getElementById('qaSubmit'),content=input.value.trim();
+ if(!residentToken){err(Error('Vui lòng xác thực tại mục Biểu quyết, Đánh giá hoặc Ứng cử trước khi gửi góp ý'));return}
+ if(!content||content.length>3000){err(Error('Nhập nội dung từ 1 đến 3000 ký tự'));return}
+ qaSending=true;btn.disabled=true;input.readOnly=true;btn.textContent='Đang gửi…';
+ try{await call('qa',{content},true);input.value='';qaCount();showToast('Đã gửi góp ý tới BQT. Chỉ công khai sau khi BQT phản hồi.');await refresh()}
+ catch(x){err(x)}finally{qaSending=false;btn.disabled=false;input.readOnly=false;btn.textContent='Gửi góp ý'}
 };
 document.addEventListener('DOMContentLoaded',async()=>{
+ document.getElementById('qaContentInput')?.addEventListener('input',qaCount);qaCount();
  setOnlineSyncStatus('syncing');syncEvaluationPeriods();renderAllViews();syncVerificationAcrossTabs();
  await refresh(false);const hash=location.hash.slice(1);switchTab(hash||state.navConfig.defaultHome);
  setInterval(()=>{if(document.visibilityState==='visible')refresh()},30000);
