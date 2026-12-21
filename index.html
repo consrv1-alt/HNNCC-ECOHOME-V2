@@ -90,7 +90,7 @@
             z-index: 9999;
         }
     </style>
-    <link rel="stylesheet" href="/assets/resident-app.css?v=2.6">
+    <link rel="stylesheet" href="/assets/resident-app.css?v=2.6.1">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -312,26 +312,26 @@
                     <div>
                         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
-                            Danh Sách Căn Hộ Đã Tham Gia Đánh Giá (Công Khai &amp; Minh Bạch)
+                            Danh sách căn hộ đã tham gia đánh giá
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Ghi nhận tức thì &amp; lưu trữ vĩnh viễn đa tầng, không tự động ẩn hoặc mất dữ liệu.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Các phiếu đã ghi nhận theo kỳ đánh giá được chọn.</p>
                     </div>
                     <span id="homeParticipantCountBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold self-start sm:self-auto">
                         <i class="fa-solid fa-shield-check"></i> 0 phiếu đã ghi nhận
                     </span>
                 </div>
 
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <div class="participant-table-wrap overflow-x-auto rounded-2xl border border-slate-200">
+                    <table id="homeParticipantTable" class="participant-table w-full text-left border-collapse text-xs sm:text-sm" aria-label="Danh sách phiếu đánh giá đã ghi nhận">
                         <thead class="bg-slate-50 text-slate-600 font-extrabold uppercase text-[11px]">
                             <tr>
-                                <th class="py-3 px-3 border-b border-slate-200">STT</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Mã Căn Hộ</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Chủ Sở Hữu</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Kỳ Đánh Giá</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Điểm TB / SLA</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Ý Kiến Nhận Xét</th>
-                                <th class="py-3 px-3 border-b border-slate-200">Thời Gian Ghi Nhận</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">STT</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Mã Căn Hộ</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Chủ Sở Hữu</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Kỳ Đánh Giá</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Điểm TB / SLA</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Ý Kiến Nhận Xét</th>
+                                <th scope="col" class="py-3 px-3 border-b border-slate-200">Thời Gian Ghi Nhận</th>
                             </tr>
                         </thead>
                         <tbody id="homeParticipantTableBody" class="divide-y divide-slate-100">
@@ -859,7 +859,7 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js?v=2.6"></script>
+    <script src="/assets/resident-ui.js?v=2.6.1"></script>
     <script src="/assets/brand.js?v=2.4.1"></script>
     <script src="/assets/resident-api.js?v=2.6"></script>
     <script src="/assets/regulations.js?v=2.6"></script>
