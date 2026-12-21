@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#047857" />
+    <link id="siteFavicon" rel="icon" type="image/png" href="/assets/site-icon-default.png">
+    <link id="siteAppleIcon" rel="apple-touch-icon" href="/assets/site-icon-default.png">
     <title>Hội Nghị Nhà Chung Cư Ecohome Nhơn Bình 2027</title>
 
     <!-- Tailwind CSS -->
@@ -17,6 +19,7 @@
 
 
     <style>
+        .site-brand-mark.has-brand-logo{background:white;overflow:hidden}.has-brand-logo [data-brand-fallback]{display:none}.site-brand-mark img[data-brand-image]{width:100%;height:100%;object-fit:contain;padding:2px}
         :root {
             --brand-primary: #059669;
             --brand-dark: #064e3b;
@@ -89,8 +92,8 @@
             <div class="flex items-center justify-between h-16 gap-2">
                 <!-- Brand -->
                 <button type="button" onclick="goToDefaultHome()" class="flex items-center gap-2.5 text-left group min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0">
-                        <i class="fa-solid fa-building-user text-lg"></i>
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0 site-brand-mark" data-brand-logo>
+                        <i data-brand-fallback class="fa-solid fa-building-user text-lg"></i>
                     </div>
                     <div class="min-w-0">
                         <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Ecohome Nhơn Bình</div>
@@ -800,6 +803,7 @@
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
     <script src="/assets/resident-ui.js?v=2.4"></script>
-    <script src="/assets/resident-api.js?v=2.4"></script>
+    <script src="/assets/brand.js?v=2.4.1"></script>
+    <script src="/assets/resident-api.js?v=2.4.1"></script>
 </body>
 </html>
