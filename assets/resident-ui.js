@@ -154,9 +154,14 @@
             const activeSection = document.getElementById(`view-${target}`);
             if (activeSection) activeSection.classList.add('active');
 
-            document.querySelectorAll('.nav-pill').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.nav === target);
+            document.querySelectorAll('[data-nav]').forEach(btn => {
+                const active = btn.dataset.nav === target;
+                btn.classList.toggle('active', active);
+                if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
             });
+            const more=document.getElementById('appBottomMore');
+            more?.classList.toggle('active', ['candidates','qa'].includes(target));
+            window.toggleMobileMenu(false);
 
             
             if (target === 'home') renderHomeEvalAnalytics();
@@ -178,11 +183,11 @@
         window.toggleMobileMenu = function(forceState) {
             const drawer = document.getElementById('mobileMenuDrawer');
             if (!drawer) return;
-            if (typeof forceState === 'boolean') {
-                drawer.classList.toggle('hidden', !forceState);
-            } else {
-                drawer.classList.toggle('hidden');
-            }
+            const open=typeof forceState==='boolean'?forceState:drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden',!open);
+            document.getElementById('appMenuOverlay')?.classList.toggle('hidden',!open);
+            document.body?.classList.toggle('app-menu-open',open);
+            for(const id of ['appHeaderMenu','appBottomMore'])document.getElementById(id)?.setAttribute('aria-expanded',String(open));
         };
 
 
@@ -904,8 +909,7 @@
             const cfg = state.navConfig || {};
             const map = { voting: cfg.showVoting !== false, evaluation: cfg.showEval !== false, candidates: cfg.showCandidates !== false, qa: cfg.showQA !== false };
             Object.entries(map).forEach(([key, visible]) => {
-                const btn = document.querySelector(`.nav-pill[data-nav="${key}"]`);
-                if (btn) btn.classList.toggle('hidden', !visible);
+                document.querySelectorAll(`[data-nav="${key}"],[data-quick-nav="${key}"]`).forEach(btn=>btn.classList.toggle('hidden',!visible));
             });
             const sel = document.getElementById('adminDefaultHomeSelect');
             if (sel) sel.value = cfg.defaultHome || 'home';
@@ -938,3 +942,6 @@
         // ====================================================================
         // 12. OPTIONAL NON-BLOCKING FIREBASE REAL-TIME SYNC
         // ====================================================================
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')window.toggleMobileMenu(false)});
+if(window.matchMedia){const media=window.matchMedia('(min-width: 768px)');media.addEventListener?.('change',e=>{if(e.matches)window.toggleMobileMenu(false)})}
