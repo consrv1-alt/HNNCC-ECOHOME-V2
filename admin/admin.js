@@ -23,8 +23,8 @@ async function api(action,data={},keepModalOn401=false){
 }
 async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
 function logout(){token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
-function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false')}
-$('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x))};
+function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');$('adminMore')?.setAttribute('aria-expanded','false')}
+$('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x));$('adminMore')?.setAttribute('aria-expanded',String(x))};
 $('overlay').onclick=closeMenu;
 $('logout').onclick=logout;
 $('refresh').onclick=()=>run(async()=>{await load();toast('Dữ liệu đã được cập nhật')});
@@ -48,8 +48,18 @@ function render(){
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
- $('tabs').innerHTML=allowed.map(([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</button>').join('');
- $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})});
+ const groups=[['',['overview']],['Hội nghị',['meeting','questions','regulations']],['Cư dân & nhân sự',['residents','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','backup']]];
+ const navItem=([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+esc(label)+'</button>';
+ $('tabs').innerHTML=groups.map(([label,ids])=>{const items=ids.map(id=>allowed.find(x=>x[0]===id)).filter(Boolean);return items.length?'<div class="admin-nav-group">'+(label?'<div class="nav-label">'+label+'</div>':'')+items.map(navItem).join('')+'</div>':''}).join('');
+ const selectTab=b=>{if(!allowed.some(x=>x[0]===b.dataset.tab))return;tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})};
+ $('tabs').querySelectorAll('button[data-tab]').forEach(b=>b.onclick=()=>selectTab(b));
+ const bottom=$('adminBottomNav');
+ if(bottom){
+  const shorts={overview:'Tổng quan',residents:'Căn hộ',regulations:'Quy chế',qa:'Góp ý'};
+  bottom.innerHTML=['overview','residents','regulations','qa'].map(id=>allowed.find(x=>x[0]===id)).filter(Boolean).map(([id,icon])=>'<button type="button" class="admin-bottom-item '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="admin-bottom-icon" aria-hidden="true">'+icon+'</span><span>'+shorts[id]+'</span></button>').join('')+'<button type="button" class="admin-bottom-item" id="adminMore" aria-label="Menu đầy đủ" aria-controls="sidebar" aria-expanded="false"><span class="admin-bottom-icon" aria-hidden="true">☰</span><span>Menu</span></button>';
+  bottom.querySelectorAll('button[data-tab]').forEach(b=>b.onclick=()=>selectTab(b));
+  const more=$('adminMore');if(more)more.onclick=()=>$('menuToggle').click();
+ }
  renderContent();
 }
 function renderContent(){({overview,meeting,branding,questions,regulations,residents,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
@@ -552,3 +562,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-acti
 
 // Public branding appears on the login page without a privileged request.
 api('branding_public').then(r=>{if(!model)window.applySiteBrand?.(r.siteBrand)}).catch(()=>{});
+
+function decorateResponsiveTables(root){
+ if(!root)return;
+ root.querySelectorAll('table.table').forEach(table=>{
+  if(table.closest('.import-preview'))return;
+  const head=table.tHead?.rows[0];if(!head||head.cells.length<2)return;
+  const labels=Array.from(head.cells,c=>c.textContent.trim());
+  for(const section of table.tBodies)for(const row of section.rows){
+   if(row.cells.length===1&&row.cells[0].colSpan>1){row.classList.add('mobile-empty');continue}
+   if(row.cells.length!==labels.length)continue;
+   Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=labels[i]);
+  }
+  table.classList.add('responsive-table');
+ });
+}
+if(typeof MutationObserver!=='undefined'){
+ const observer=new MutationObserver(()=>{decorateResponsiveTables($('content'));decorateResponsiveTables($('dialogBody'))});
+ for(const id of ['content','dialogBody'])if($(id))observer.observe($(id),{childList:true,subtree:true});
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)closeMenu()});
