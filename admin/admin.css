@@ -71,3 +71,77 @@ input:not([type=checkbox]),textarea,select{border-radius:10px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media print{#adminBottomNav{display:none!important}.app{padding:0!important}.responsive-table{display:table!important}.responsive-table thead{position:static;width:auto;height:auto;clip-path:none;display:table-header-group}.responsive-table tbody{display:table-row-group}.responsive-table tr{display:table-row!important}.responsive-table td{display:table-cell!important}.responsive-table td::before{display:none!important}}
+
+/* V2.6.3 theme editor */
+.theme-editor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.85fr);gap:24px;align-items:start}
+.theme-settings,.theme-preview-col{min-width:0}
+.theme-schedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.theme-schedule select{width:100%;min-width:0}
+.theme-note{font-size:12px;line-height:1.5}
+.theme-preview{border:1px solid #dce7e2;border-radius:15px;overflow:hidden;background:var(--eco-theme-surface);box-shadow:0 4px 12px #143c3010}
+.theme-preview-bar{border-top:3px solid var(--eco-theme-accent);padding:12px;background:white;display:flex;align-items:center;gap:9px;color:#172c35}
+.theme-preview-logo{display:grid;place-items:center;color:white;background:var(--eco-theme-accent);width:32px;height:32px;border-radius:8px;font-weight:800}
+.theme-preview-body{padding:12px}
+.theme-preview-hero{background:linear-gradient(120deg,var(--eco-theme-deep),var(--eco-theme-end));border-radius:11px;color:#fff;padding:18px;overflow-wrap:anywhere}
+.theme-preview-hero small{color:#fff;font-weight:650}
+.theme-preview-hero h3{font-size:18px;line-height:1.35;margin:8px 0}
+.theme-preview-hero p{font-size:12px;line-height:1.5;border-left:2px solid #ffffffbb;padding-left:8px;margin:10px 0 0}
+.theme-preview-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.theme-preview-links span{background:white;color:#526660;padding:8px;border-radius:8px;font-size:12px}
+.theme-preview-links span:first-child{color:var(--eco-theme-accent);background:var(--eco-theme-soft);font-weight:700}
+.theme-swatches{display:flex;gap:5px;margin-top:12px}
+.theme-swatches span{height:25px;flex:1;border-radius:5px;border:1px solid #172c351a}
+.theme-editor .actions{margin-top:18px}
+@media(max-width:900px){.theme-editor-layout{grid-template-columns:1fr}.theme-schedule{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.theme-schedule{grid-template-columns:1fr}.theme-editor .actions button{width:100%}}
+
+/* V2.6.4 — consistent rendered 3D icons and refined admin surfaces */
+:root{--admin-surface:#f3f7f5;--admin-shadow:0 2px 5px #203f3210,0 10px 26px #203f3208;background:var(--admin-surface)}
+body{background:radial-gradient(ellipse at top right,#e7f1eb 0,transparent 45%),var(--admin-surface)}
+.eco-admin-icon,.eco-metric-icon,.eco-brand-fallback{display:block;object-fit:contain;flex:none;filter:drop-shadow(0 2px 2px #123b3022)}
+.brandmark:not(.has-brand-logo){background:linear-gradient(145deg,#fff,#d9f1e6);box-shadow:0 3px 10px #09392928}
+.brandmark .eco-brand-fallback{width:100%;height:100%;object-fit:contain}
+.sidebar{background:linear-gradient(158deg,#103c34 0%,#123a31 48%,#092c27 100%);box-shadow:5px 0 22px #163e3212}
+.sidebar .nav-btn{gap:9px;padding:5px 8px;min-height:47px;border-radius:11px;border:1px solid transparent}
+.nav-icon{display:grid;place-items:center;width:35px;height:35px;flex:none}
+.nav-icon .eco-admin-icon{width:35px;height:35px}
+.nav-btn.active{background:linear-gradient(135deg,#f0fcf5,#d6f0e2);border-color:#eef9f2;box-shadow:0 3px 10px #06282040;color:#12573e}
+.nav-btn:hover:not(.active){background:#ffffff13;border-color:#ffffff10}
+.sidebar .nav-label{color:#b1d4c5;letter-spacing:.07em}
+.topbar{background:#ffffffed;box-shadow:0 3px 18px #163e320c;border-bottom-color:#e0e9e3}
+.topbar h1{font-weight:800;letter-spacing:-.04em}
+.panel{border-radius:20px;box-shadow:var(--admin-shadow);border-color:#e1e9e4}
+.panel-head{background:linear-gradient(145deg,#fff,#fbfdfc)}
+.metric-card{border:1px solid #e0ebe3;border-radius:18px;box-shadow:var(--admin-shadow);background:linear-gradient(145deg,#fff 75%,#f6faf8)}
+.metric-label{display:flex;align-items:center;gap:7px;min-height:40px;line-height:1.45}
+.metric-label span{min-width:0;overflow-wrap:normal}
+.eco-metric-icon{width:42px;height:42px}
+.metric-number{font-weight:820;font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin-top:5px}
+.metric-note{color:#62776e}
+.primary{box-shadow:0 3px 8px #153a301d;border:1px solid #08765a}
+.secondary{box-shadow:0 1px 3px #153a300a}
+.login-brand{position:relative;overflow:hidden;background:radial-gradient(ellipse at 85% 72%,#5bbf8540,transparent 55%),linear-gradient(145deg,#103c33,#16664e)}
+.eco-login-art{width:min(240px,56%);height:auto;object-fit:contain;align-self:flex-end;margin-top:5px;filter:drop-shadow(0 12px 16px #06282050)}
+.login-caption{margin-top:10px}
+.login-main{background:radial-gradient(ellipse at top right,#dfefe4,transparent 60%),#f3f7f5}
+.login-form{box-shadow:0 15px 50px #183f321a;border-radius:23px}
+.menu-toggle .eco-admin-icon{width:30px;height:30px}
+@media(max-width:780px){
+ .app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .panel{border-radius:17px}
+ .metric-card{padding:11px;border-radius:15px}
+ .metric-label{min-height:34px;font-size:10px}
+ .eco-metric-icon{width:33px;height:33px}
+ #adminBottomNav{min-height:calc(76px + env(safe-area-inset-bottom))}
+ .admin-bottom-item{gap:2px;padding:3px 2px;border-radius:13px;min-height:61px}
+ .admin-bottom-icon{display:grid;place-items:center;width:38px;height:38px}
+ .admin-bottom-icon .eco-admin-icon{width:38px;height:38px}
+ .admin-bottom-item.active{box-shadow:inset 0 0 0 1px #cfe4d8}
+ #status:not(:empty){bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(max-width:350px){.admin-bottom-icon,.admin-bottom-icon .eco-admin-icon{width:32px;height:32px}.admin-bottom-item{font-size:9px}}
+.theme-preview-logo img{object-fit:contain;width:100%;height:100%}
+.theme-preview-art{float:right;width:88px;height:88px;object-fit:contain;margin:-7px -5px 0 5px}
+.theme-preview-links span{display:flex;align-items:center;gap:3px;padding:5px}
+.theme-preview-links .eco-admin-icon{width:26px;height:26px}
+.theme-preview-hero{display:flow-root}
