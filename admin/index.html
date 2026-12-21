@@ -1,32 +1,33 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#103d31"><title>Ecohome Nhơn Bình | Admin PRO V2.4.1</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103d31"><title>Ecohome Nhơn Bình | Admin PRO V2.6</title>
 <link id="siteFavicon" rel="icon" type="image/png" href="/assets/site-icon-default.png">
 <link id="siteAppleIcon" rel="apple-touch-icon" href="/assets/site-icon-default.png">
-<link rel="stylesheet" href="/admin/admin.css?v=2.4.1">
+<link rel="stylesheet" href="/admin/admin.css?v=2.6">
 </head>
 <body>
 <div id="login" class="login-screen">
-  <aside class="login-brand"><div class="brandmark" data-brand-logo><span data-brand-fallback>E</span></div><div class="eyebrow">ECOHOME NHƠN BÌNH</div><h1>Quản trị hội nghị<br>nhà chung cư</h1><p>Quản lý hội nghị, căn hộ, biểu quyết và tổng hợp báo cáo tại một nơi.</p><div class="login-caption">HNNCC · ADMIN PRO V2.4.1</div></aside>
+  <aside class="login-brand"><div class="brandmark" data-brand-logo><span data-brand-fallback>E</span></div><div class="eyebrow">ECOHOME NHƠN BÌNH</div><h1>Quản trị hội nghị<br>nhà chung cư</h1><p>Quản lý hội nghị, căn hộ, biểu quyết và tổng hợp báo cáo tại một nơi.</p><div class="login-caption">HNNCC · ADMIN PRO V2.6</div></aside>
   <main class="login-main"><form id="loginForm" class="login-form"><div class="mobile-brand"><div class="brandmark small" data-brand-logo><span data-brand-fallback>E</span></div> ECOHOME · ADMIN PRO</div><h2>Đăng nhập quản trị</h2><p class="muted">Sử dụng tài khoản quản trị đã được cấp quyền.</p><label for="email">Email</label><input id="email" type="email" autocomplete="username" required placeholder="Email quản trị"><label for="password">Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu"><button type="submit" class="primary wide" id="loginBtn">Đăng nhập</button><div class="notice"><span aria-hidden="true">🔒</span> Không chia sẻ mật khẩu hoặc khóa hệ thống.</div></form></main>
 </div>
 <div id="dashboard" class="app" hidden>
   <aside id="sidebar" class="sidebar">
     <div class="brand"><div class="brandmark small" data-brand-logo><span data-brand-fallback>E</span></div><div><strong>Ecohome</strong><small>NHƠN BÌNH · ADMIN PRO</small></div></div>
-    <div class="nav-label">QUẢN LÝ HỘI NGHỊ</div><nav id="tabs" aria-label="Menu quản trị"></nav>
-    <div class="sidebar-bottom"><a href="/" target="_blank" rel="noopener">↗ Cổng cư dân</a><div class="profile"><span class="profile-icon">QT</span><div><strong id="role"></strong><small>V2.4.1 · Phiên quản trị</small></div></div><button class="logout" id="logout">Đăng xuất</button></div>
+    <nav id="tabs" aria-label="Menu quản trị"></nav>
+    <div class="sidebar-bottom"><a href="/" target="_blank" rel="noopener">↗ Cổng cư dân</a><div class="profile"><span class="profile-icon">QT</span><div><strong id="role"></strong><small>V2.6 · Phiên quản trị</small></div></div><button class="logout" id="logout">Đăng xuất</button></div>
   </aside>
   <div id="overlay" class="overlay" hidden></div>
   <main class="main">
-    <header class="topbar"><button id="menuToggle" class="menu-toggle" aria-label="Mở menu" aria-expanded="false">☰</button><div><div id="meetingName" class="breadcrumb">Hội nghị nhà chung cư</div><h1 id="title">Tổng quan</h1></div><div class="top-actions"><span id="gateBadge" class="pill"></span><button id="refresh" class="secondary">↻ Cập nhật</button></div></header>
+    <header class="topbar"><button id="menuToggle" class="menu-toggle" aria-label="Mở menu" aria-controls="sidebar" aria-expanded="false">☰</button><div><div id="meetingName" class="breadcrumb">Hội nghị nhà chung cư</div><h1 id="title">Tổng quan</h1></div><div class="top-actions"><span id="gateBadge" class="pill"></span><button id="refresh" class="secondary">↻ Cập nhật</button></div></header>
     <div id="content" class="content" aria-live="polite"></div>
-    <footer class="foot">Ecohome Nhơn Bình · Hệ thống quản trị hội nghị V2.5</footer>
+    <footer class="foot">Ecohome Nhơn Bình · Hệ thống quản trị hội nghị V2.6</footer>
   </main>
+  <nav id="adminBottomNav" aria-label="Điều hướng quản trị điện thoại"></nav>
 </div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><form id="dialogForm"><header class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" id="dialogClose" class="icon-button" aria-label="Đóng">×</button></header><div id="dialogBody" class="dialog-body"></div><footer class="dialog-foot"><button type="button" class="secondary" id="dialogCancel">Hủy</button><button type="submit" class="primary" id="dialogSave">Lưu thay đổi</button></footer></form></dialog>
 <div id="status" role="status" aria-live="polite"></div>
 <script src="/assets/brand.js?v=2.4.1"></script>
-<script type="module" src="/admin/admin.js?v=2.5"></script>
+<script type="module" src="/admin/admin.js?v=2.6"></script>
 </body></html>
