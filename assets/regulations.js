@@ -2,6 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id);
  let rows=[],current='',target=null,loading=false,sending=false,verifying=false;
+ const expanded=new Map();
  const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  const selected=()=>rows.find(r=>r.id===current);
@@ -22,11 +23,19 @@
   $('regDocument').replaceChildren(node('h3','font-black text-lg sm:text-xl text-slate-900',d.title),node('p','text-xs text-slate-500 mt-1','Dự thảo · Phiên bản '+row.revision+' · '+d.clauses.length+' mục'),node('p','text-sm text-slate-600 mt-2',d.subtitle));
   const q=norm($('regSearch').value.trim());
   const visible=d.clauses.filter(c=>norm([c.chapter,c.code,c.title,c.content].join(' ')).includes(q));
-  $('regClauses').replaceChildren(...visible.map(c=>{
+  $('regClauses').replaceChildren(...visible.map((c,i)=>{
    const box=node('article','rounded-xl border border-slate-200 p-4 space-y-2 bg-slate-50');
    const btn=node('button','reg-comment-btn px-3 py-2 rounded-lg text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200','Góp ý điều khoản');btn.type='button';
    btn.onclick=()=>{target={docId:row.id,docTitle:d.shortTitle,revision:row.revision,clauseId:c.id,code:c.code,title:c.title};$('regFeedbackTarget').textContent=d.shortTitle+' · '+c.code+' · '+c.title;authUI();$('regFeedback').scrollIntoView({behavior:'smooth',block:'start'});};
-   box.append(node('p','text-xs font-bold text-emerald-700',c.chapter),node('h4','text-base font-extrabold',c.code+' — '+c.title),node('div','reg-clause-body text-sm text-slate-700',c.content),btn);
+   const key=row.id+':'+c.id;
+   const content=node('div','reg-clause-body text-sm text-slate-700',c.content);content.id='reg-body-'+row.id+'-'+c.id;
+   const toggle=node('button','reg-clause-toggle');toggle.type='button';toggle.setAttribute('aria-controls',content.id);
+   const indicator=node('span','reg-toggle-indicator');indicator.setAttribute('aria-hidden','true');
+   toggle.append(node('span','',c.code+' — '+c.title),indicator);
+   const setOpen=open=>{content.hidden=!open;toggle.setAttribute('aria-expanded',String(open));indicator.textContent=open?'−':'+'};
+   setOpen(expanded.has(key)?expanded.get(key):Boolean(q)||i===0);
+   toggle.onclick=()=>{const open=content.hidden;expanded.set(key,open);setOpen(open)};
+   box.append(node('p','text-xs font-bold text-emerald-700',c.chapter),toggle,content,btn);
    return box;
   }));
   $('regStatus').textContent=visible.length+'/'+d.clauses.length+' mục'+(visible.length?'':' · Không có kết quả phù hợp');
@@ -47,6 +56,10 @@
  }
  window.loadRegulationDrafts=load;
  $('regSearch').addEventListener('input',render);
+ const setAll=open=>{const row=selected();if(!row)return;for(const c of row.data.clauses)expanded.set(row.id+':'+c.id,open);render()};
+ $('regExpandAll').onclick=()=>setAll(true);
+ $('regCollapseAll').onclick=()=>setAll(false);
+
  $('regReload').onclick=load;
  $('regVerify').onclick=async()=>{
   if(verifying)return;verifying=true;$('regVerify').disabled=true;
