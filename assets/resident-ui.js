@@ -656,28 +656,28 @@
             const tbody = document.getElementById('homeParticipantTableBody');
             if (tbody) {
                 if (filtered.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">Chưa có phiếu đánh giá nào trong kỳ này. Mời Quý Cư dân tham gia đánh giá!</td></tr>`;
+                    tbody.innerHTML = `<tr class="participant-empty"><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">Chưa có phiếu đánh giá nào trong kỳ này. Mời Quý Cư dân tham gia đánh giá!</td></tr>`;
                 } else {
                     tbody.innerHTML = filtered.map((ev, idx) => {
                         const pct = Math.round(((Number(ev.avg) || 0) / 5) * 100);
                         const isNew = idx === 0 && (Date.now() - safeTimeMs(ev.updatedAt) < 120000);
                         return `
-                            <tr class="${isNew ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
-                                <td class="py-3 px-3 font-bold text-slate-500">${idx + 1}</td>
-                                <td class="py-3 px-3 font-black text-slate-900">
-                                    ${escapeHtml(ev.room || "Ẩn danh")}
-                                    ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">MỚI</span>' : ''}
+                            <tr class="participant-row ${isNew ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
+                                <td data-label="Phiếu số" class="participant-number py-3 px-3 font-bold text-slate-500"><div class="participant-value">${idx + 1}</div></td>
+                                <td data-label="Mã căn hộ" class="py-3 px-3 font-black text-slate-900">
+                                    <div class="participant-value">${escapeHtml(ev.room || "Ẩn danh")}
+                                    ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">MỚI</span>' : ''}</div>
                                 </td>
-                                <td class="py-3 px-3 font-semibold text-slate-700">${escapeHtml(ev.owner || 'Ẩn danh')}</td>
-                                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtml(ev.period)}</span></td>
-                                <td class="py-3 px-3">
-                                    <span class="font-black text-amber-600">${Number(ev.avg || 0).toFixed(1)} ★</span>
-                                    <span class="ml-1 text-[11px] font-bold ${pct >= 80 ? 'text-emerald-700' : 'text-rose-600'}">(${pct}%)</span>
+                                <td data-label="Chủ sở hữu" class="py-3 px-3 font-semibold text-slate-700"><div class="participant-value">${escapeHtml(ev.owner || 'Ẩn danh')}</div></td>
+                                <td data-label="Kỳ đánh giá" class="py-3 px-3"><div class="participant-value"><span class="participant-period px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtml(ev.period)}</span></div></td>
+                                <td data-label="Điểm TB / SLA" class="py-3 px-3">
+                                    <div class="participant-value participant-score"><span class="font-black text-amber-600">${Number(ev.avg || 0).toFixed(1)} ★</span>
+                                    <span class="ml-1 text-[11px] font-bold ${pct >= 80 ? 'text-emerald-700' : 'text-rose-600'}">(${pct}%)</span></div>
                                 </td>
-                                <td class="py-3 px-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(ev.comment)}">${escapeHtml(ev.comment || '—')}</td>
-                                <td class="py-3 px-3 text-[11px] text-slate-500 whitespace-nowrap">
-                                    <div>${formatDateTimeVN(ev.updatedAt || ev.createdAt)}</div>
-                                    <span class="text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-lock mr-0.5"></i>Đã ghi nhận</span>
+                                <td data-label="Ý kiến nhận xét" class="participant-comment py-3 px-3 text-slate-600" title="${escapeHtml(ev.comment)}"><div class="participant-value">${escapeHtml(ev.comment || '—')}</div></td>
+                                <td data-label="Thời gian ghi nhận" class="participant-time py-3 px-3 text-[11px] text-slate-500">
+                                    <div class="participant-value"><div>${formatDateTimeVN(ev.updatedAt || ev.createdAt)}</div>
+                                    <span class="participant-confirmed text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-lock mr-0.5"></i>Đã ghi nhận</span></div>
                                 </td>
                             </tr>
                         `;
