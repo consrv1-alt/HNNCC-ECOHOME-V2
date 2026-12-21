@@ -1,6 +1,6 @@
-import {createHmac,createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
+import {createHmac,createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {roomKey,codeHash,makeCode,signResident,readResident,txt,ident,safeUrl,configInput} from '../lib/security.js';
-const errors={IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
+const errors={INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>res.status(status).json(data);
@@ -16,7 +16,7 @@ export default async function handler(req,res){
  const action=(a,role='',actor='',room='',hash='',data={})=>rpc('hnn_action',{p_action:a,p_role:role,p_actor:actor,p_room:room,p_hash:hash,p_data:data});
  try{
   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
-  if(!b||typeof b!=='object'||JSON.stringify(b).length>2000000)return send(400,{error:'Yêu cầu quá lớn hoặc sai định dạng'});
+  if(!b||typeof b!=='object'||JSON.stringify(b).length>(b.action==='media_upload'?4300000:2000000))return send(400,{error:'Yêu cầu quá lớn hoặc sai định dạng'});
   const d=b.data||{};const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(b.action==='public')return send(200,await action('public'));
   if(b.action==='login'){
@@ -33,6 +33,10 @@ export default async function handler(req,res){
    const hash=codeHash(secret,room,d.code),resident=await action('verify','resident','',room,hash);
    return send(200,{resident,token:signResident(secret,room,hash)});
   }
+  if(['nomination_submit','nomination_state'].includes(b.action)){
+   const user=readResident(secret,token);if(!user)return send(401,{error:'Vui lòng xác thực lại căn hộ'});
+   return send(200,await rpc('hnn_nomination',{p_action:b.action==='nomination_submit'?'submit':'state',p_role:'resident',p_actor:'',p_room:user.room,p_hash:user.hash,p_data:b.action==='nomination_submit'?{id:ident(d.id),term:txt(d.term,30)}:{}}));
+  }
   if(['vote','evaluation','candidate','like','qa'].includes(b.action)){
    const user=readResident(secret,token);if(!user)return send(401,{error:'Vui lòng xác thực lại căn hộ'});
    let input;
@@ -47,7 +51,13 @@ export default async function handler(req,res){
   const auth=await http('/auth/v1/user','GET',undefined,anon,token);
   const rows=await http('/rest/v1/hnn_admins?user_id=eq.'+encodeURIComponent(auth.id)+'&select=role');
   const role=rows[0]?.role;if(!role)return send(403,{error:'Chưa được cấp quyền'});
-  if(b.action==='summary'||b.action==='backup')return send(200,await action(b.action,role,auth.id));
+  if(b.action==='summary')return send(200,await action('summary',role,auth.id));
+  if(b.action==='backup'){
+   if(role!=='super')return send(403,{error:'Chỉ Super Admin được sao lưu'});
+   const backup=await action('backup',role,auth.id);
+   backup.nominations=await rpc('hnn_nomination',{p_action:'backup',p_role:role,p_actor:auth.id,p_room:'',p_hash:'',p_data:{}});
+   return send(200,backup);
+  }
   if(!['super','bqt'].includes(role))return send(403,{error:'Chỉ có quyền xem'});
   // Private, durable import drafts. Only Super Admin can access originals.
   if(['import_list','import_save','import_get','import_preview','import_delete','import_sync'].includes(b.action)){
@@ -87,7 +97,25 @@ export default async function handler(req,res){
    const {written:ignored,...summary}=result;
    return send(200,{...summary,codes:codes.filter(c=>written.has(c.room))});
   }
-  if(b.action==='config')return send(200,await action('config',role,auth.id,'','',configInput(d)));
+  if(b.action==='media_upload'){
+   if(d.publicConfirmed!==true)throw Error('Xác nhận tài liệu hoặc ảnh được phép công khai');
+   const type=String(d.type||''),ext={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[type];
+   if(!ext||typeof d.base64!=='string'||d.base64.length>4200000||! /^[A-Za-z0-9+/]+={0,2}$/.test(d.base64))throw Error('Chỉ hỗ trợ PDF, JPG, PNG, WEBP');
+   const data=Buffer.from(d.base64,'base64'), max=type==='application/pdf'?3145728:1048576;
+   if(!data.length||data.length>max)throw Error('PDF tối đa 3 MB; ảnh tối đa 1 MB');
+   const sig=type==='application/pdf'?data.subarray(0,5).toString()==='%PDF-':type==='image/jpeg'?data.subarray(0,3).equals(Buffer.from([255,216,255])):type==='image/png'?data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP';
+   if(!sig)throw Error('Nội dung file không đúng định dạng');
+   if(type==='application/pdf'){
+    const current=await action('summary',role,auth.id);if(current.config.locked)throw Error('Nội dung hội nghị đã khóa');
+   }
+   const path=(type==='application/pdf'?'documents/':'portraits/')+randomUUID()+'.'+ext;
+   const base=url.replace(/\/$/,'');
+   const uploaded=await fetch(base+'/storage/v1/object/hnn-public-media/'+path,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':type,'x-upsert':'false'},body:data});
+   if(!uploaded.ok)return send(503,{error:'Không lưu được file. Kiểm tra bucket hnn-public-media trong Supabase Storage.'});
+   return send(200,{url:base+'/storage/v1/object/public/hnn-public-media/'+path,type});
+  }
+  if(b.action==='nomination_summary'||b.action==='nomination_candidate')return send(200,await rpc('hnn_nomination',{p_action:b.action==='nomination_summary'?'summary':'publish_candidate',p_role:role,p_actor:auth.id,p_room:'',p_hash:'',p_data:b.action==='nomination_candidate'?{id:ident(d.id)}:{}}));
+  if(b.action==='config')return send(200,await rpc('hnn_config_v24',{p_role:role,p_actor:auth.id,p_data:configInput(d)}));
   if(b.action==='resident'){
    if(!Array.isArray(d.rows)||d.rows.length<1||d.rows.length>150)throw Error('Nhập 1–150 căn hộ mỗi lần');
    const codes=[],data=d.rows.map(row=>{const room=roomKey(row.room);const area=Number(row.area),weight=Number(row.weight);if(!/^[A-Z0-9]{2,30}$/.test(room)||!Number.isFinite(area)||area<=0||!Number.isFinite(weight)||weight<=0)throw Error('Mã căn, diện tích hoặc trọng số không hợp lệ');const code=makeCode();codes.push({room,code});return {room,owner:txt(row.owner,120),area,weight,active:row.active!==false,code_hash:codeHash(secret,room,code)};});
