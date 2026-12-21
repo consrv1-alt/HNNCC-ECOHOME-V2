@@ -1,7 +1,8 @@
+import {parseCommand,newRequest,claimHash,isId,keyApproval,unseal} from '../lib/key-request.js';
 import '../assets/theme.js';
 import {createHmac,createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {roomKey,codeHash,makeCode,signResident,readResident,txt,ident,safeUrl,configInput} from '../lib/security.js';
-const errors={THEME_CHANGED:"Chủ đề đã thay đổi trên thiết bị khác. Cập nhật trang trước khi lưu.",THEME_INVALID:"Cấu hình chủ đề không hợp lệ.",UNLOCK_OPEN:"Cần đóng cổng biểu quyết trước khi mở khóa.",UNLOCK_HAS_BALLOTS:"Đã có phiếu chính thức. Không được thay đổi nội dung.",UNLOCK_ALREADY:"Nội dung đã được mở khóa. Hãy tải lại.",UNLOCK_INVALID:"Lý do mở khóa không hợp lệ.",UNLOCK_FORBIDDEN:"Chỉ Super Admin được mở khóa.",REGULATION_CHANGED:'Bản dự thảo đã được cập nhật bởi người khác. Tải lại trước khi lưu.',REGULATION_FORBIDDEN:'Không có quyền sửa quy chế.',REGULATION_INVALID:'Dự thảo không hợp lệ.',BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
+const errors={KEY_RATE:"Quá nhiều yêu cầu. Vui lòng thử lại sau.",KEY_INVALID:"Yêu cầu không hợp lệ.",KEY_NOT_FOUND:"Không tìm thấy yêu cầu hoặc sai mã tra cứu.",KEY_STATE:"Trạng thái đã thay đổi. Tải lại danh sách.",KEY_VERIFY:"Mã đối chiếu không đúng hoặc chưa xác minh.",KEY_MISMATCH:"KEY trong file không khớp mã đang hoạt động của căn hộ.",THEME_CHANGED:"Chủ đề đã thay đổi trên thiết bị khác. Cập nhật trang trước khi lưu.",THEME_INVALID:"Cấu hình chủ đề không hợp lệ.",UNLOCK_OPEN:"Cần đóng cổng biểu quyết trước khi mở khóa.",UNLOCK_HAS_BALLOTS:"Đã có phiếu chính thức. Không được thay đổi nội dung.",UNLOCK_ALREADY:"Nội dung đã được mở khóa. Hãy tải lại.",UNLOCK_INVALID:"Lý do mở khóa không hợp lệ.",UNLOCK_FORBIDDEN:"Chỉ Super Admin được mở khóa.",REGULATION_CHANGED:'Bản dự thảo đã được cập nhật bởi người khác. Tải lại trước khi lưu.',REGULATION_FORBIDDEN:'Không có quyền sửa quy chế.',REGULATION_INVALID:'Dự thảo không hợp lệ.',BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>res.status(status).json(data);
@@ -19,6 +20,20 @@ export default async function handler(req,res){
   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
   if(!b||typeof b!=='object'||JSON.stringify(b).length>(b.action==='media_upload'?4300000:2000000))return send(400,{error:'Yêu cầu quá lớn hoặc sai định dạng'});
   const d=b.data||{};const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+  const keyRpc=(a,actor,data)=>rpc('hnn_key_request_v27',{p_action:a,p_actor:actor,p_data:data});
+  if(b.action==='key_submit'){
+   const info=parseCommand(d.command),r=newRequest(secret);
+   const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+   if(!await rpc('hnn_attempt',{p_key:'key-request-ip:'+claimHash(secret,ip)}))return send(429,{error:'Quá nhiều yêu cầu. Thử lại sau 15 phút.'});
+   await keyRpc('submit',null,{...info,id:r.id,hash:r.hash,challenge:r.challenge});
+   return send(200,{id:r.id,token:r.token,challenge:r.challenge,state:'pending'});
+  }
+  if(['key_status','key_claim'].includes(b.action)){
+   if(!isId(d.id)||typeof d.token!=='string'||! /^[a-f0-9]{64}$/.test(d.token))throw Error('Mã tra cứu không hợp lệ.');
+   const result=await keyRpc(b.action==='key_status'?'status':'claim',null,{id:d.id,hash:claimHash(secret,d.token)});
+   if(result.cipher){const code=unseal(secret,d.id,result.cipher);return send(200,{state:'claimed',code});}
+   return send(200,result);
+  }
   if(b.action==='branding_public')return send(200,await rpc('hnn_brand_v241',{p_action:'get',p_role:'',p_actor:'',p_data:{}}));
   if(b.action==='public')return send(200,await action('public'));
   if(b.action==='regulations_list')return send(200,await http('/rest/v1/hnn_regulations?select=id,revision,data,updated_at'));
@@ -54,6 +69,16 @@ export default async function handler(req,res){
   const auth=await http('/auth/v1/user','GET',undefined,anon,token);
   const rows=await http('/rest/v1/hnn_admins?user_id=eq.'+encodeURIComponent(auth.id)+'&select=role');
   const role=rows[0]?.role;if(!role)return send(403,{error:'Chưa được cấp quyền'});
+  if(['key_list','key_approve','key_reject'].includes(b.action)){
+   if(role!=='super')return send(403,{error:'Chỉ Super Admin được cấp KEY.'});
+   if(b.action==='key_list')return send(200,await keyRpc('list',auth.id,{}));
+   if(!isId(d.id))throw Error('Yêu cầu không hợp lệ.');
+   if(b.action==='key_approve'){
+    if(!await rpc('hnn_attempt',{p_key:'key-approval:'+auth.id+':'+d.id}))return send(429,{error:'Quá nhiều lần đối chiếu. Thử lại sau 15 phút.'});
+    return send(200,await keyRpc('approve',auth.id,keyApproval(secret,d)));
+   }
+   return send(200,await keyRpc('reject',auth.id,{id:d.id}));
+  }
   if(b.action==='summary')return send(200,await action('summary',role,auth.id));
   if(b.action==='backup'){
    if(role!=='super')return send(403,{error:'Chỉ Super Admin được sao lưu'});
