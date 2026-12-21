@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#047857" />
     <link id="siteFavicon" rel="icon" type="image/png" href="/assets/site-icon-default.png">
     <link id="siteAppleIcon" rel="apple-touch-icon" href="/assets/site-icon-default.png">
@@ -90,6 +90,7 @@
             z-index: 9999;
         }
     </style>
+    <link rel="stylesheet" href="/assets/resident-app.css?v=2.6">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -99,9 +100,9 @@
     <!-- ================================================================== -->
     <!-- HEADER & NAVIGATION                                                -->
     <!-- ================================================================== -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <header id="appHeader" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-3 sm:px-6">
-            <div class="flex items-center justify-between h-16 gap-2">
+            <div class="app-topbar flex items-center justify-between h-16 gap-2">
                 <!-- Brand -->
                 <button type="button" onclick="goToDefaultHome()" class="flex items-center gap-2.5 text-left group min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0 site-brand-mark" data-brand-logo>
@@ -127,12 +128,12 @@
                     </button>
 
                     <button type="button" onclick="location.href='/admin/'"
-                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+                        class="app-admin-link flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition" aria-label="Đăng nhập quản trị">
                         <i class="fa-solid fa-shield-halved text-amber-400"></i>
                         <span>Ban Quản Trị</span>
                     </button>
 
-                    <button type="button" onclick="toggleMobileMenu()" aria-label="Menu"
+                    <button type="button" id="appHeaderMenu" onclick="toggleMobileMenu()" aria-label="Menu" aria-controls="mobileMenuDrawer" aria-expanded="false"
                         class="md:hidden w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100">
                         <i class="fa-solid fa-bars"></i>
                     </button>
@@ -141,7 +142,7 @@
         </div>
 
         <!-- Primary Navigation Strip -->
-        <nav class="bg-slate-900 text-slate-200 border-t border-slate-800">
+        <nav id="appDesktopNav" class="bg-slate-900 text-slate-200 border-t border-slate-800" aria-label="Điều hướng cổng cư dân">
             <div class="max-w-7xl mx-auto px-2 sm:px-6">
                 <div id="mainNavStrip" class="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar">
                     <button type="button" data-nav="home" onclick="switchTab('home')"
@@ -177,58 +178,68 @@
         </nav>
 
         <!-- Mobile Dropdown Menu -->
-        <div id="mobileMenuDrawer" class="hidden md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 shadow-lg">
-            <button type="button" onclick="switchTab('home'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-house text-emerald-600 w-5"></i> Trang Chủ</button>
-            <button type="button" onclick="switchTab('voting'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-check-to-slot text-emerald-600 w-5"></i> Nội Dung &amp; Biểu Quyết</button>
-            <button type="button" onclick="switchTab('evaluation'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-star text-amber-500 w-5"></i> Đánh Giá BQL Vận Hành</button>
-            <button type="button" onclick="switchTab('candidates'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-users-rectangle text-sky-600 w-5"></i> Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></button>
-            <button type="button" onclick="switchTab('regulations'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-file-signature text-emerald-600 w-5"></i> Soạn Thảo Quy Chế</button>
-            <button type="button" onclick="switchTab('qa'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-comments text-emerald-600 w-5"></i> Thảo Luận / Hỏi Đáp</button>
+        <div id="mobileMenuDrawer" class="hidden md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 shadow-lg" aria-label="Menu đầy đủ">
+            <div class="app-drawer-heading"><strong>Menu cư dân</strong><button type="button" onclick="toggleMobileMenu(false)" aria-label="Đóng menu">×</button></div>
+            <button type="button" data-nav="home" onclick="switchTab('home'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-house text-emerald-600 w-5"></i> Trang Chủ</button>
+            <button type="button" data-nav="voting" onclick="switchTab('voting'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-check-to-slot text-emerald-600 w-5"></i> Nội Dung &amp; Biểu Quyết</button>
+            <button type="button" data-nav="evaluation" onclick="switchTab('evaluation'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-star text-amber-500 w-5"></i> Đánh Giá BQL Vận Hành</button>
+            <button type="button" data-nav="candidates" onclick="switchTab('candidates'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-users-rectangle text-sky-600 w-5"></i> Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></button>
+            <button type="button" data-nav="regulations" onclick="switchTab('regulations'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-file-signature text-emerald-600 w-5"></i> Soạn Thảo Quy Chế</button>
+            <button type="button" data-nav="qa" onclick="switchTab('qa'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-comments text-emerald-600 w-5"></i> Thảo Luận / Hỏi Đáp</button>
             <button type="button" onclick="pullDataFromVercelBlob(false); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-cloud-arrow-down w-5"></i> Đồng Bộ Dữ Liệu Online</button>
+            <a href="/admin/" class="app-drawer-admin w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-shield-halved w-5"></i> Admin PRO</a>
         </div>
     </header>
+    <button id="appMenuOverlay" class="hidden" type="button" onclick="toggleMobileMenu(false)" aria-label="Đóng menu"></button>
+    <nav id="appBottomNav" aria-label="Điều hướng điện thoại">
+        <button type="button" data-nav="home" onclick="switchTab('home')" class="app-bottom-item active"><i class="fa-solid fa-house"></i><span>Trang chủ</span></button>
+        <button type="button" data-nav="voting" onclick="switchTab('voting')" class="app-bottom-item"><i class="fa-solid fa-check-to-slot"></i><span>Biểu quyết</span></button>
+        <button type="button" data-nav="evaluation" onclick="switchTab('evaluation')" class="app-bottom-item"><i class="fa-solid fa-star"></i><span>Đánh giá</span></button>
+        <button type="button" data-nav="regulations" onclick="switchTab('regulations')" class="app-bottom-item"><i class="fa-solid fa-file-signature"></i><span>Quy chế</span></button>
+        <button type="button" id="appBottomMore" onclick="toggleMobileMenu()" class="app-bottom-item" aria-controls="mobileMenuDrawer" aria-expanded="false"><i class="fa-solid fa-bars"></i><span>Menu</span></button>
+    </nav>
 
     <!-- ================================================================== -->
     <!-- MAIN CONTENT                                                       -->
     <!-- ================================================================== -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6">
+    <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6">
 
         <!-- ============================================================== -->
         <!-- TAB 1: TRANG CHỦ (HOME)                                        -->
         <!-- ============================================================== -->
         <section id="view-home" class="tab-view active space-y-6">
-            <!-- Hero Banner -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white p-6 sm:p-8 shadow-xl">
-                <div class="relative z-10 max-w-3xl space-y-3">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs font-bold">
-                        <i class="fa-solid fa-circle-check text-emerald-300"></i>
-                        <span>Cổng Thông Tin Điện Tử Chính Thức • Minh Bạch &amp; Đồng Bộ Online</span>
-                    </div>
-                    <h1 id="meetingTitle" class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                        Hội Nghị Nhà Chung Cư Ecohome Nhơn Bình 2026
-                    </h1>
-                    <p class="text-sm sm:text-base text-emerald-100 leading-relaxed">
-                        Hệ thống hỗ trợ Cư dân theo dõi tài liệu Hội nghị, thực hiện biểu quyết điện tử, đánh giá chất lượng Đơn vị Quản lý Vận hành (BQL) và tham gia Ứng cử / Đề cử Ban Quản Trị nhiệm kỳ <span data-candidate-term>2027 - 2030</span>.
-                    </p>
-                    <div class="flex flex-wrap gap-2.5 pt-2">
-                        <button type="button" onclick="switchTab('evaluation')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
-                            <i class="fa-solid fa-star"></i> Đánh Giá BQL Ngay
-                        </button>
-                        <button type="button" onclick="switchTab('voting')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm backdrop-blur border border-white/20 transition flex items-center gap-2">
-                            <i class="fa-solid fa-check-to-slot"></i> Nội Dung &amp; Biểu Quyết
-                        </button>
-                        <button type="button" onclick="switchTab('candidates')" class="px-4 py-2.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 text-white font-bold text-xs sm:text-sm backdrop-blur border border-sky-300/30 transition flex items-center gap-2">
-                            <i class="fa-solid fa-users-rectangle"></i> Ứng Cử BQT <span data-candidate-term>2027 - 2030</span>
-                        </button>
-                    </div>
+            <div class="app-hero">
+                <div class="app-hero-content">
+                    <span class="app-hero-badge"><i class="fa-solid fa-building"></i> ECOHOME NHƠN BÌNH · <span data-meeting-year>2026</span></span>
+                    <h1 id="meetingTitle">Hội nghị nhà chung cư Ecohome Nhơn Bình 2026</h1>
+                    <p>Tra cứu tài liệu, tham gia biểu quyết và gửi ý kiến trực tiếp tới Ban Quản Trị.</p>
                 </div>
-                <div class="hidden lg:block absolute -right-10 -bottom-10 opacity-10">
-                    <i class="fa-solid fa-city text-[220px]"></i>
-                </div>
+                <div class="app-hero-mark" aria-hidden="true"><i class="fa-solid fa-building"></i></div>
             </div>
+            <section aria-labelledby="appQuickHeading" class="app-quick-section">
+                <h2 id="appQuickHeading">Tiện ích cư dân</h2>
+                <div class="app-quick-grid">
+                    <button type="button" data-quick-nav="voting" onclick="switchTab('voting')" class="app-quick-card">
+                        <span class="app-quick-icon mint"><i class="fa-solid fa-check-to-slot"></i></span><span class="app-quick-text"><strong>Nội dung &amp; biểu quyết</strong><small>Tờ trình hội nghị</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
+                    </button>
+                    <button type="button" data-quick-nav="evaluation" onclick="switchTab('evaluation')" class="app-quick-card">
+                        <span class="app-quick-icon gold"><i class="fa-solid fa-star"></i></span><span class="app-quick-text"><strong>Đánh giá vận hành</strong><small>Chất lượng BQL</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
+                    </button>
+                    <button type="button" data-quick-nav="regulations" onclick="switchTab('regulations')" class="app-quick-card">
+                        <span class="app-quick-icon blue"><i class="fa-solid fa-file-signature"></i></span><span class="app-quick-text"><strong>Soạn thảo quy chế</strong><small>Đọc và góp ý dự thảo</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
+                    </button>
+                    <button type="button" data-quick-nav="candidates" onclick="switchTab('candidates')" class="app-quick-card">
+                        <span class="app-quick-icon violet"><i class="fa-solid fa-users-rectangle"></i></span><span class="app-quick-text"><strong>Ứng cử / đề cử BQT</strong><small>Hồ sơ &amp; đề cử</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
+                    </button>
+                    <button type="button" data-quick-nav="qa" onclick="switchTab('qa')" class="app-quick-card">
+                        <span class="app-quick-icon mint"><i class="fa-solid fa-comments"></i></span><span class="app-quick-text"><strong>Hỏi đáp / góp ý</strong><small>Gửi kiến nghị BQT</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
+                    </button>
+                </div>
+            </section>
+            <h2 class="app-section-title">Tổng quan hội nghị</h2>
 
             <!-- KPI Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="app-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-500">
                         <span>Tỷ Lệ Điểm Danh</span>
@@ -703,6 +714,7 @@
                     <button id="regReload" type="button" class="px-3 py-2 rounded-xl border text-sm font-bold">↻ Cập nhật</button>
                     <button id="regPrint" type="button" class="px-3 py-2 rounded-xl border text-sm font-bold"><i class="fa-solid fa-print"></i> In / lưu PDF</button>
                 </div>
+                <div class="app-reg-actions"><button type="button" id="regExpandAll">Mở tất cả</button><button type="button" id="regCollapseAll">Thu gọn</button></div>
                 <div id="regStatus" role="status" class="text-sm text-slate-500">Đang tải dự thảo...</div>
                 <div id="regDocument"></div>
                 <div id="regClauses" class="space-y-3"></div>
@@ -775,10 +787,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" onclick="switchTab('home')" class="hover:text-white">Trang Chủ</button>
-                <button type="button" onclick="switchTab('voting')" class="hover:text-white">Biểu Quyết</button>
-                <button type="button" onclick="switchTab('evaluation')" class="hover:text-white">Đánh Giá BQL</button>
-                <button type="button" onclick="switchTab('candidates')" class="hover:text-white">Ứng Cử BQT</button>
-                <button type="button" onclick="switchTab('regulations')" class="hover:text-white">Soạn Thảo Quy Chế</button>
+                <button type="button" onclick="switchTab('voting')" data-quick-nav="voting" class="hover:text-white">Biểu Quyết</button>
+                <button type="button" onclick="switchTab('evaluation')" data-quick-nav="evaluation" class="hover:text-white">Đánh Giá BQL</button>
+                <button type="button" onclick="switchTab('candidates')" data-quick-nav="candidates" class="hover:text-white">Ứng Cử BQT</button>
+                <button type="button" onclick="switchTab('regulations')" data-quick-nav="regulations" class="hover:text-white">Soạn Thảo Quy Chế</button>
             </div>
         </div>
     </footer>
@@ -847,9 +859,9 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js?v=2.5"></script>
+    <script src="/assets/resident-ui.js?v=2.6"></script>
     <script src="/assets/brand.js?v=2.4.1"></script>
-    <script src="/assets/resident-api.js?v=2.4.3"></script>
-    <script src="/assets/regulations.js?v=2.5"></script>
+    <script src="/assets/resident-api.js?v=2.6"></script>
+    <script src="/assets/regulations.js?v=2.6"></script>
 </body>
 </html>
