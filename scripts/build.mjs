@@ -2,18 +2,23 @@
 import { mkdirSync, cpSync, rmSync } from 'node:fs';
 
 rmSync('public', {
-    recursive: true,
-    force: true
+  recursive: true,
+  force: true
 });
 
 mkdirSync('public', {
-    recursive: true
+  recursive: true
 });
 
-for (const file of ['index.html', 'admin', 'assets']) {
-    cpSync(file, 'public/' + file, {
-        recursive: true
-    });
+for (const f of [
+  'index.html',
+  'key-request.html',
+  'admin',
+  'assets'
+]) {
+  cpSync(f, 'public/' + f, {
+    recursive: true
+  });
 }
 
-console.log('ECOHOME HNNCC V2.0 - Build successfully!');
+console.log('ECOHOME V2.7 Build Success');
