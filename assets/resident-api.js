@@ -1,5 +1,58 @@
 'use strict';
 let residentToken='',loadedRevision=null,refreshing=false;
+let selectedEvalPeriod='',evalPeriodYear=2026,evalPeriodExplicit=false;
+const yearPeriods=year=>['Cả Năm '+year,...['I','II','III','IV'].map(q=>'Quý '+q+' / '+year)];
+function validYear(value){const n=Number(value);return Number.isInteger(n)&&n>=2000&&n<=2099?n:null}
+function putPeriods(id,values,selected){
+ const el=document.getElementById(id);if(!el)return;
+ if(el.options.length!==values.length||values.some((v,i)=>el.options[i].value!==v||el.options[i].textContent!==(v==='ALL'?'Toàn Bộ Các Kỳ (Tất cả phiếu)':v))){
+  el.replaceChildren(...values.map(v=>{const o=document.createElement('option');o.value=v;o.textContent=v==='ALL'?'Toàn Bộ Các Kỳ (Tất cả phiếu)':v;return o}));
+ }
+ el.value=values.includes(selected)?selected:values[0];
+}
+function evaluationYears(){
+ return [...new Set([2026,evalPeriodYear,Math.max(2026,evalPeriodYear-1)])].sort((a,b)=>b-a);
+}
+function allowedEvaluationPeriods(){return evaluationYears().flatMap(yearPeriods)}
+function renderEvaluationPeriodPicker(years){
+ const host=document.getElementById('evalPeriodButtons');
+ const label=document.getElementById('evalPeriodCurrent');
+ if(label)label.textContent='Đang chọn: '+selectedEvalPeriod;
+ if(!host)return;
+ const periods=years.flatMap(yearPeriods);
+ let buttons=Array.from(host.querySelectorAll('button[data-eval-period]'));
+ if(buttons.length!==periods.length||buttons.some((b,i)=>b.dataset.evalPeriod!==periods[i])){
+  host.replaceChildren(...years.map(year=>{
+   const row=document.createElement('div');row.className='eval-period-row';
+   const heading=document.createElement('span');heading.className='eval-period-year';heading.textContent=String(year);
+   const choices=document.createElement('div');choices.className='eval-period-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Kỳ đánh giá năm '+year);
+   for(const [i,period] of yearPeriods(year).entries()){
+    const b=document.createElement('button');b.type='button';b.className='eval-period-choice';b.dataset.evalPeriod=period;
+    b.textContent=['Cả năm','Quý I','Quý II','Quý III','Quý IV'][i];
+    b.setAttribute('aria-label',period);b.addEventListener('click',()=>window.syncEvalPeriod(period));choices.appendChild(b);
+   }
+   row.append(heading,choices);return row;
+  }));
+  buttons=Array.from(host.querySelectorAll('button[data-eval-period]'));
+ }
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.evalPeriod===selectedEvalPeriod));
+}
+function syncEvaluationPeriods(year=evalPeriodYear){
+ evalPeriodYear=validYear(year)||2026;
+ const years=evaluationYears(),periods=years.flatMap(yearPeriods);
+ if(!evalPeriodExplicit||!periods.includes(selectedEvalPeriod)){
+  selectedEvalPeriod=yearPeriods(evalPeriodYear)[0];evalPeriodExplicit=false;
+ }
+ renderEvaluationPeriodPicker(years);
+ // Retain the existing statistics filter and historical values.
+ const historic=Array.isArray(state.evaluations)?state.evaluations.map(e=>e?.period).filter(v=>typeof v==='string'&&v.trim()&&v.length<=80&&v!=='ALL'):[];
+ const analytics=['ALL',...new Set([...periods,...historic])];
+ putPeriods('homePeriodFilter',analytics,val('homePeriodFilter')||'ALL');
+}
+window.syncEvalPeriod=function(period){
+ if(allowedEvaluationPeriods().includes(period)){selectedEvalPeriod=period;evalPeriodExplicit=true}
+ syncEvaluationPeriods();
+};
 const val=id=>document.getElementById(id)?.value||'';
 async function call(action,data={},authenticated=false){
  const response=await fetch('/api/hnncc',{method:'POST',headers:{'Content-Type':'application/json',...(authenticated?{Authorization:'Bearer '+residentToken}:{})},body:JSON.stringify({action,data})});
@@ -8,16 +61,10 @@ async function call(action,data={},authenticated=false){
 }
 function err(e){showToast(e.message||'Không thể kết nối. Chưa ghi nhận dữ liệu.','error')}
 function updateMeetingLabels(d){
- state.meetingYear=d.meetingYear||Number(String(d.meetingTitle||'').match(/20\d{2}/)?.[0]||2026);
+ state.meetingYear=validYear(d.meetingYear)||validYear(String(d.meetingTitle||'').match(/20\d{2}/)?.[0])||2026;
  state.candidateTerm=d.candidateTerm||'2027 - 2030';state.incumbentTerm=d.incumbentTerm||'2025 - 2027';
  for(const [attr,value] of [['meeting-year',state.meetingYear],['candidate-term',state.candidateTerm],['incumbent-term',state.incumbentTerm]])document.querySelectorAll('[data-'+attr+']').forEach(el=>el.textContent=value);
- // Keep historical evaluation periods; add current year and default to it on first load.
- for(const id of ['homePeriodFilter','evalPeriodInput','evalPeriodVerifiedSelect']){
-  const el=document.getElementById(id);if(!el||el.dataset.meetingYear===String(state.meetingYear))continue;
-  const prior=el.value,year=state.meetingYear,opts=['Cả Năm '+year,...['I','II','III','IV'].map(q=>'Quý '+q+' / '+year)];
-  for(const v of opts)if(!Array.from(el.options).some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}
-  if(id==='homePeriodFilter'&&Array.from(el.options).some(o=>o.value===prior))el.value=prior;else if(opts.includes(prior))el.value=prior;else el.value=opts[0];el.dataset.meetingYear=String(year);
- }
+ syncEvaluationPeriods(state.meetingYear);
 }
 async function refreshNominations(){
  const token=residentToken,term=state.candidateTerm;if(!token||!state.verifiedResident)return;
@@ -36,7 +83,7 @@ async function refresh(silent=true){
  try{
   const d=await call('public');if(loadedRevision!==d.revision){state.votingSelections={};loadedRevision=d.revision;}
   for(const k of ['votingItems','evalCriteria','incumbentBQT','navConfig','attendance','votingOpen','evaluations','candidates','qaList'])state[k]=d[k];
-  const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
+  window.applySiteBrand?.(d.siteBrand);const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
   if(d.meetingTitle){document.title=d.meetingTitle;const heading=document.getElementById('meetingTitle');if(heading)heading.textContent=d.meetingTitle;}
   renderAllViews();syncVerificationAcrossTabs();setOnlineSyncStatus('synced');
   if(!silent)showToast('Đã cập nhật dữ liệu máy chủ');
@@ -48,12 +95,12 @@ async function verify(room,code){
  try{
   const r=await call('verify',{room,code});residentToken=r.token;state.verifiedResident=r.resident;state.likedCandidateIds=new Set(r.resident.liked||[]);state.votingSelections={};state.currentRatings={};state.nominationIds=new Set();
   ['votePhoneInput','evalPhoneInput','candVerifyPhoneInput'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
-  syncVerificationAcrossTabs();renderVotingItems();renderEvalCriteriaForm();renderIncumbentBQT();await refreshNominations();showToast('Xác thực thành công căn '+r.resident.room);
- }catch(e){err(e)}
+  syncEvaluationPeriods();syncVerificationAcrossTabs();renderVotingItems();renderEvalCriteriaForm();renderIncumbentBQT();await refreshNominations();showToast('Xác thực thành công căn '+r.resident.room);return true;
+ }catch(e){err(e);return false}
 }
 window.handleVotingQuickVerify=()=>verify(val('voteRoomInput'),val('votePhoneInput'));
 window.handleCandidateQuickVerify=()=>verify(val('candVerifyRoomInput'),val('candVerifyPhoneInput'));
-window.handleEvaluationQuickVerify=async()=>{await verify(val('evalRoomInput'),val('evalPhoneInput'));document.getElementById('evalPeriodVerifiedSelect').value=val('evalPeriodInput')};
+window.handleEvaluationQuickVerify=async()=>{syncEvaluationPeriods();await verify(val('evalRoomInput'),val('evalPhoneInput'));};
 async function submitBusy(id,fn){
  const btn=document.getElementById(id);if(btn?.disabled)return;if(btn)btn.disabled=true;
  try{await fn()}catch(e){err(e)}finally{if(btn)btn.disabled=!state.verifiedResident}
@@ -67,9 +114,12 @@ window.handleSubmitVotingBallot=()=>submitBusy('btnSubmitVoting',async()=>{
  if(!r.duplicate){playSuccessChime();launchCelebrationConfetti();}
 });
 window.handleEvaluationSubmit=()=>submitBusy('btnSubmitEval',async()=>{
+ if(!residentToken||!state.verifiedResident)throw Error('Vui lòng xác thực căn hộ');
+ const period=selectedEvalPeriod;
+ if(!period||!allowedEvaluationPeriods().includes(period))throw Error('Vui lòng chọn kỳ đánh giá hợp lệ');
  const scores=Object.fromEntries(state.evalCriteria.map(c=>[c.id,state.currentRatings[c.id]||0]));
  if(Object.values(scores).some(x=>!x))throw Error('Vui lòng chấm điểm tất cả tiêu chí');
- const r=await call('evaluation',{period:val('evalPeriodVerifiedSelect')||val('evalPeriodInput'),scores,comment:val('evalCommentInput')},true);
+ const r=await call('evaluation',{period,scores,comment:val('evalCommentInput')},true);
  showEvaluationSuccessModal(r);playSuccessChime();launchCelebrationConfetti();document.getElementById('evalCommentInput').value='';await refresh();
 });
 window.handleCandidateSubmit=async e=>{
@@ -89,7 +139,7 @@ window.handleQASubmit=async e=>{
  e.preventDefault();try{if(!residentToken)throw Error('Vui lòng xác thực tại tab Biểu quyết, Đánh giá hoặc Ứng cử trước khi gửi câu hỏi');await call('qa',{content:val('qaContentInput')},true);e.target.reset();showToast('Đã gửi câu hỏi tới BQT. Chỉ công khai sau khi BQT phản hồi.');await refresh()}catch(x){err(x)}
 };
 document.addEventListener('DOMContentLoaded',async()=>{
- setOnlineSyncStatus('syncing');renderAllViews();syncVerificationAcrossTabs();
+ setOnlineSyncStatus('syncing');syncEvaluationPeriods();renderAllViews();syncVerificationAcrossTabs();
  await refresh(false);const hash=location.hash.slice(1);switchTab(hash||state.navConfig.defaultHome);
  setInterval(()=>{if(document.visibilityState==='visible')refresh()},30000);
  window.addEventListener('online',()=>refresh());
