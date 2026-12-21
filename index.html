@@ -19,6 +19,10 @@
 
 
     <style>
+        .reg-clause-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+        .reg-doc-button[aria-pressed="true"]{background:#047857;color:white;border-color:#047857}
+        @media print{body.reg-print header,body.reg-print footer,body.reg-print #regTabs,body.reg-print #regSearch,body.reg-print #regReload,body.reg-print #regPrint,body.reg-print #regFeedback,body.reg-print .reg-comment-btn{display:none!important}body.reg-print #view-regulations{display:block!important}body.reg-print #regClauses article{break-inside:avoid}}
+
         .eval-period-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
         .eval-period-year{font-size:13px;font-weight:800;color:#334155;min-width:44px}
         .eval-period-choices{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
@@ -160,6 +164,9 @@
                         <i class="fa-solid fa-users-rectangle text-sky-400"></i>
                         <span>Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></span>
                     </button>
+                    <button type="button" data-nav="regulations" onclick="switchTab('regulations')" class="nav-pill flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition hover:bg-slate-800">
+                        <i class="fa-solid fa-file-signature text-amber-400"></i><span>Soạn Thảo Quy Chế</span>
+                    </button>
                     <button type="button" data-nav="qa" onclick="switchTab('qa')"
                         class="nav-pill flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition hover:bg-slate-800">
                         <i class="fa-solid fa-comments text-emerald-400"></i>
@@ -175,6 +182,7 @@
             <button type="button" onclick="switchTab('voting'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-check-to-slot text-emerald-600 w-5"></i> Nội Dung &amp; Biểu Quyết</button>
             <button type="button" onclick="switchTab('evaluation'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-star text-amber-500 w-5"></i> Đánh Giá BQL Vận Hành</button>
             <button type="button" onclick="switchTab('candidates'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-users-rectangle text-sky-600 w-5"></i> Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></button>
+            <button type="button" onclick="switchTab('regulations'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-file-signature text-emerald-600 w-5"></i> Soạn Thảo Quy Chế</button>
             <button type="button" onclick="switchTab('qa'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-comments text-emerald-600 w-5"></i> Thảo Luận / Hỏi Đáp</button>
             <button type="button" onclick="pullDataFromVercelBlob(false); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-cloud-arrow-down w-5"></i> Đồng Bộ Dữ Liệu Online</button>
         </div>
@@ -680,6 +688,43 @@
         <!-- ============================================================== -->
         <!-- TAB 5: THẢO LUẬN / HỎI ĐÁP (QA)                                -->
         <!-- ============================================================== -->
+        <section id="view-regulations" class="tab-view space-y-5">
+            <div class="rounded-3xl bg-gradient-to-br from-emerald-900 to-slate-900 text-white p-5 sm:p-7">
+                <div class="text-emerald-200 text-xs font-bold mb-2">ECOHOME NHƠN BÌNH · HNNCC <span data-meeting-year>2026</span></div>
+                <h2 class="text-2xl sm:text-3xl font-black">Soạn thảo &amp; góp ý quy chế</h2>
+                <p class="mt-2 text-sm text-emerald-50">Đọc dự thảo, tìm điều khoản và gửi đề xuất tới Ban Quản Trị.</p>
+                <p class="mt-3 text-xs text-amber-200 font-bold">DỰ THẢO LẤY Ý KIẾN — Không phải văn bản đã được thông qua.</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+                <div id="regTabs" class="flex flex-wrap gap-2" role="group" aria-label="Danh mục quy chế"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label for="regSearch" class="text-sm font-bold">Tìm điều khoản</label>
+                    <input id="regSearch" type="search" placeholder="Nhập từ khóa..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <button id="regReload" type="button" class="px-3 py-2 rounded-xl border text-sm font-bold">↻ Cập nhật</button>
+                    <button id="regPrint" type="button" class="px-3 py-2 rounded-xl border text-sm font-bold"><i class="fa-solid fa-print"></i> In / lưu PDF</button>
+                </div>
+                <div id="regStatus" role="status" class="text-sm text-slate-500">Đang tải dự thảo...</div>
+                <div id="regDocument"></div>
+                <div id="regClauses" class="space-y-3"></div>
+            </div>
+            <div id="regFeedback" class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-3">
+                <h3 class="font-black text-lg">Gửi ý kiến cho BQT</h3>
+                <p id="regFeedbackTarget" class="text-sm font-bold text-emerald-800">Chọn một điều khoản cần góp ý.</p>
+                <div id="regVerifyForm" class="space-y-2">
+                    <div class="grid sm:grid-cols-2 gap-2">
+                        <div><label for="regRoom" class="text-xs font-bold">Mã căn hộ</label><input id="regRoom" autocomplete="off" class="block w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+                        <div><label for="regCode" class="text-xs font-bold">Mã xác thực căn hộ</label><input id="regCode" type="password" inputmode="numeric" autocomplete="off" class="block w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+                    </div>
+                    <button id="regVerify" type="button" class="px-4 py-2.5 rounded-xl bg-amber-600 text-white font-bold text-sm">Xác thực</button>
+                </div>
+                <p id="regAuthStatus" class="text-sm text-emerald-800"></p>
+                <label for="regComment" class="block text-sm font-bold">Nội dung góp ý / câu chữ đề xuất</label>
+                <textarea id="regComment" maxlength="2200" rows="5" class="w-full border border-slate-300 rounded-xl p-3 text-sm" placeholder="Nhập đề xuất sửa đổi hoặc bổ sung..."></textarea>
+                <button id="regSend" type="button" class="px-4 py-3 bg-emerald-700 text-white rounded-xl font-bold text-sm">Gửi góp ý</button>
+                <p class="text-xs text-slate-500">BQT tiếp nhận trong mục Hỏi đáp / kiến nghị. Góp ý không tự sửa văn bản và không phải phiếu biểu quyết.</p>
+            </div>
+        </section>
+
         <section id="view-qa" class="tab-view space-y-6">
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
                 <div class="border-b border-slate-100 pb-4">
@@ -733,6 +778,7 @@
                 <button type="button" onclick="switchTab('voting')" class="hover:text-white">Biểu Quyết</button>
                 <button type="button" onclick="switchTab('evaluation')" class="hover:text-white">Đánh Giá BQL</button>
                 <button type="button" onclick="switchTab('candidates')" class="hover:text-white">Ứng Cử BQT</button>
+                <button type="button" onclick="switchTab('regulations')" class="hover:text-white">Soạn Thảo Quy Chế</button>
             </div>
         </div>
     </footer>
@@ -801,8 +847,9 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js?v=2.4"></script>
+    <script src="/assets/resident-ui.js?v=2.5"></script>
     <script src="/assets/brand.js?v=2.4.1"></script>
     <script src="/assets/resident-api.js?v=2.4.3"></script>
+    <script src="/assets/regulations.js?v=2.5"></script>
 </body>
 </html>
