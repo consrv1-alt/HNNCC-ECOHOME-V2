@@ -256,13 +256,13 @@
 
 
         window.resetAllVerifications = function() {
-            residentToken = ''; state.votingSelections = {}; state.verifiedResident = null; state.currentRatings={}; state.likedCandidateIds=new Set();
+            residentToken = ''; state.votingSelections = {}; state.verifiedResident = null; state.currentRatings={}; state.likedCandidateIds=new Set(); state.nominationIds=new Set();
             ["candRoomInput","candPhoneInput"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
             ['voteRoomInput', 'votePhoneInput', 'evalRoomInput', 'evalPhoneInput', 'candVerifyRoomInput', 'candVerifyPhoneInput'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
-            syncVerificationAcrossTabs();
+            syncVerificationAcrossTabs();renderIncumbentBQT();
             showToast('Đã đặt lại trạng thái xác thực. Mời nhập thông tin căn hộ khác.', 'info');
         };
 
@@ -402,7 +402,7 @@
             const tabBtn = document.getElementById('docPreviewNewTabBtn');
             const body = document.getElementById('docPreviewBody');
 
-            const name = item.attachmentName || 'Tai_lieu_HNNCC_2026';
+            const name = item.attachmentName || 'Tai_lieu_HNNCC_'+(state.meetingYear||2026);
             const url = item.attachmentUrl;
             const lower = `${name} ${item.attachmentType || ''} ${url}`.toLowerCase();
 
@@ -414,7 +414,7 @@
                 if (lower.includes('image') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(lower) || url.startsWith('data:image/')) {
                     body.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" class="max-w-full max-h-[72vh] rounded-2xl shadow-md object-contain" />`;
                 } else if (lower.includes('pdf') || url.startsWith('data:application/pdf')) {
-                    body.innerHTML = `<iframe src="${escapeHtml(url)}" class="w-full h-[72vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
+                    body.innerHTML = `<iframe src="${escapeHtml(url)}" sandbox="allow-same-origin" referrerpolicy="no-referrer" class="w-full h-[72vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
                 } else {
                     const iconCls = getAttachmentIconClass(name, item.attachmentType);
                     body.innerHTML = `
@@ -733,9 +733,11 @@
                                 <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(m.name)}</div>
                                 <div class="text-[11px] font-bold text-amber-800">${escapeHtml(m.position)} • Căn ${escapeHtml(m.room)}</div>
                                 <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(m.bio || '')}</p>
+                                ${m.nominationOpen ? `<button type="button" data-nominate="${escapeHtml(m.id)}" ${state.nominationIds?.has(m.id)?'disabled':''} class="mt-3 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold disabled:opacity-50">${state.nominationIds?.has(m.id)?'Đã đề cử':state.verifiedResident?'Đề cử tái nhiệm':'Xác thực để đề cử'}</button>` : '<span class="block mt-2 text-xs text-slate-500">Chưa mở đề cử</span>'}
                             </div>
                         </div>
                     `).join('');
+                    pubGrid.querySelectorAll('[data-nominate]').forEach(b=>b.onclick=()=>window.nominateIncumbent(b.dataset.nominate,b));
                 }
             }
 
@@ -777,7 +779,7 @@
 
 
         window.renderCandidates = function() {
-            const approved = state.candidates.filter(c => (c.status || 'approved') === 'approved');
+            const approved = state.candidates.filter(c => (c.status || 'approved') === 'approved' && (!c.nominationTerm || c.nominationTerm === state.candidateTerm));
             const kpiEl = document.getElementById('kpiApprovedCands');
             if (kpiEl) kpiEl.textContent = String(approved.length);
 
