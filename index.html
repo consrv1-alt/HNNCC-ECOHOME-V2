@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta name="google-site-verification" content="MA-XAC-MINH-CUA-ANH" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#047857" />
@@ -96,7 +95,7 @@
                     <div class="min-w-0">
                         <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Ecohome Nhơn Bình</div>
                         <div class="flex items-center gap-1.5 mt-0.5">
-                            <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">2026</span>
+                            <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold"><span data-meeting-year>2026</span></span>
                             <span id="headerAttendancePill" class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
                                 <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1"></span>0%
                             </span>
@@ -148,7 +147,7 @@
                     <button type="button" data-nav="candidates" onclick="switchTab('candidates')"
                         class="nav-pill flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition hover:bg-slate-800">
                         <i class="fa-solid fa-users-rectangle text-sky-400"></i>
-                        <span>Ứng Cử / Đề Cử BQT 2027-2030</span>
+                        <span>Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></span>
                     </button>
                     <button type="button" data-nav="qa" onclick="switchTab('qa')"
                         class="nav-pill flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition hover:bg-slate-800">
@@ -164,7 +163,7 @@
             <button type="button" onclick="switchTab('home'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-house text-emerald-600 w-5"></i> Trang Chủ</button>
             <button type="button" onclick="switchTab('voting'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-check-to-slot text-emerald-600 w-5"></i> Nội Dung &amp; Biểu Quyết</button>
             <button type="button" onclick="switchTab('evaluation'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-star text-amber-500 w-5"></i> Đánh Giá BQL Vận Hành</button>
-            <button type="button" onclick="switchTab('candidates'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-users-rectangle text-sky-600 w-5"></i> Ứng Cử / Đề Cử BQT 2027-2030</button>
+            <button type="button" onclick="switchTab('candidates'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-users-rectangle text-sky-600 w-5"></i> Ứng Cử / Đề Cử BQT <span data-candidate-term>2027 - 2030</span></button>
             <button type="button" onclick="switchTab('qa'); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-comments text-emerald-600 w-5"></i> Thảo Luận / Hỏi Đáp</button>
             <button type="button" onclick="pullDataFromVercelBlob(false); toggleMobileMenu(false)" class="w-full text-left px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-sm flex items-center gap-2.5"><i class="fa-solid fa-cloud-arrow-down w-5"></i> Đồng Bộ Dữ Liệu Online</button>
         </div>
@@ -190,7 +189,7 @@
                         Hội Nghị Nhà Chung Cư Ecohome Nhơn Bình 2026
                     </h1>
                     <p class="text-sm sm:text-base text-emerald-100 leading-relaxed">
-                        Hệ thống hỗ trợ Cư dân theo dõi tài liệu Hội nghị, thực hiện biểu quyết điện tử, đánh giá chất lượng Đơn vị Quản lý Vận hành (BQL) và tham gia Ứng cử / Đề cử Ban Quản Trị nhiệm kỳ 2027 - 2030.
+                        Hệ thống hỗ trợ Cư dân theo dõi tài liệu Hội nghị, thực hiện biểu quyết điện tử, đánh giá chất lượng Đơn vị Quản lý Vận hành (BQL) và tham gia Ứng cử / Đề cử Ban Quản Trị nhiệm kỳ <span data-candidate-term>2027 - 2030</span>.
                     </p>
                     <div class="flex flex-wrap gap-2.5 pt-2">
                         <button type="button" onclick="switchTab('evaluation')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
@@ -200,7 +199,7 @@
                             <i class="fa-solid fa-check-to-slot"></i> Nội Dung &amp; Biểu Quyết
                         </button>
                         <button type="button" onclick="switchTab('candidates')" class="px-4 py-2.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 text-white font-bold text-xs sm:text-sm backdrop-blur border border-sky-300/30 transition flex items-center gap-2">
-                            <i class="fa-solid fa-users-rectangle"></i> Ứng Cử BQT 2027-2030
+                            <i class="fa-solid fa-users-rectangle"></i> Ứng Cử BQT <span data-candidate-term>2027 - 2030</span>
                         </button>
                     </div>
                 </div>
@@ -240,7 +239,7 @@
 
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-                        <span>Ứng Viên BQT 2027-2030</span>
+                        <span>Ứng Viên BQT <span data-candidate-term>2027 - 2030</span></span>
                         <i class="fa-solid fa-users text-sky-600 text-base"></i>
                     </div>
                     <div id="kpiApprovedCands" class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">0</div>
@@ -322,7 +321,7 @@
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-check-to-slot text-emerald-600"></i>
-                            Nội Dung &amp; Biểu Quyết Hội Nghị 2026
+                            Nội Dung &amp; Biểu Quyết Hội Nghị <span data-meeting-year>2026</span>
                         </h2>
                         <p id="votingSubtitleText" class="text-xs sm:text-sm text-slate-500 mt-1">Gồm 11 nội dung tờ trình quan trọng. Yêu cầu xác thực thông tin cư dân và cổng biểu quyết đang mở.</p>
                     </div>
@@ -532,7 +531,7 @@
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-users-rectangle text-sky-600"></i>
-                            Ứng Cử / Đề Cử Thành Viên BQT Nhiệm Kỳ 2027 - 2030
+                            Ứng Cử / Đề Cử Thành Viên BQT Nhiệm Kỳ <span data-candidate-term>2027 - 2030</span>
                         </h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">Cư dân xác thực căn hộ để nhấn Thích / Tín nhiệm tham khảo và gửi hồ sơ Ứng cử / Đề cử (chờ BQT kiểm duyệt trước khi hiển thị công khai).</p>
                     </div>
@@ -575,9 +574,9 @@
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-medal text-amber-500"></i>
-                            Danh Sách Ban Quản Trị Đương Nhiệm (2025 - 2027)
+                            Danh Sách Ban Quản Trị Đương Nhiệm (<span data-incumbent-term>2025 - 2027</span>)
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Thông tin tham khảo các thành viên BQT đương nhiệm.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Thông tin các thành viên BQT đương nhiệm. Cư dân đã xác thực có thể đề cử từng thành viên nếu BQT mở đề cử. Một căn chỉ đề cử một lần cho mỗi thành viên trong nhiệm kỳ.</p>
                     </div>
                     <span id="incumbentCountBadge" class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-extrabold">0 thành viên</span>
                 </div>
@@ -592,7 +591,7 @@
                     <div>
                         <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-thumbs-up text-emerald-600"></i>
-                            Bảng Thông Tin Ứng Viên BQT 2027 - 2030 (Đã Kiểm Duyệt)
+                            Bảng Thông Tin Ứng Viên BQT <span data-candidate-term>2027 - 2030</span> (Đã Kiểm Duyệt)
                         </h3>
                         <p id="candidateTotalLikesSummary" class="text-xs sm:text-sm text-slate-500 mt-0.5">Tổng lượt tín nhiệm tham khảo: 0 lượt</p>
                     </div>
@@ -614,7 +613,7 @@
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
                         <i class="fa-solid fa-user-plus text-sky-600"></i>
-                        Đăng Ký Hồ Sơ Ứng Cử / Đề Cử BQT Nhiệm Kỳ 2027 - 2030
+                        Đăng Ký Hồ Sơ Ứng Cử / Đề Cử BQT Nhiệm Kỳ <span data-candidate-term>2027 - 2030</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">Hồ sơ gửi lên sẽ ở trạng thái <strong>Chờ BQT duyệt</strong> trước khi hiển thị công khai. Chỉ Ban Quản Trị mới có quyền chỉnh sửa sau khi gửi.</p>
                 </div>
@@ -725,7 +724,7 @@
     <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 py-6 mt-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div class="font-bold text-slate-300">
-                © 2026 Ban Quản Trị Chung Cư Ecohome Nhơn Bình • Hệ Thống Điện Tử Minh Bạch
+                © <span data-meeting-year>2026</span> Ban Quản Trị Chung Cư Ecohome Nhơn Bình • Hệ Thống Điện Tử Minh Bạch
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" onclick="switchTab('home')" class="hover:text-white">Trang Chủ</button>
@@ -773,7 +772,7 @@
         <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-slate-50">
                 <div class="min-w-0">
-                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Tài Liệu Tờ Trình Hội Nghị 2026</div>
+                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Tài Liệu Tờ Trình Hội Nghị <span data-meeting-year>2026</span></div>
                     <h3 id="docPreviewTitle" class="text-sm sm:text-base font-black text-slate-900 truncate">Xem Tài Liệu</h3>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -800,7 +799,7 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js"></script>
-    <script src="/assets/resident-api.js"></script>
+    <script src="/assets/resident-ui.js?v=2.4"></script>
+    <script src="/assets/resident-api.js?v=2.4"></script>
 </body>
 </html>
