@@ -1,6 +1,6 @@
 import {createHmac,createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {roomKey,codeHash,makeCode,signResident,readResident,txt,ident,safeUrl,configInput} from '../lib/security.js';
-const errors={INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
+const errors={BRAND_CHANGED:'Nhận diện website đã thay đổi. Tải lại để chỉnh sửa.',INVALID_CONFIG:'Cấu hình hội nghị không hợp lệ.',NOMINATION_CHANGED:'Nhiệm kỳ đã thay đổi. Tải lại trang.',NOMINATION_CLOSED:'Chưa mở đề cử thành viên này.',NO_NOMINATIONS:'Chưa có lượt đề cử.',IMPORT_CONFLICT:'Hồ sơ hoặc danh sách đã thay đổi. Mở lại hồ sơ để đối chiếu.',IMPORT_NOT_FOUND:'Không tìm thấy hồ sơ nhập.',INVALID_IMPORT:'Dữ liệu hồ sơ nhập không hợp lệ.',EMPTY_ROSTER:'Chưa có căn hộ đủ điều kiện.',NOT_VERIFIED:'Xác thực không hợp lệ hoặc đã bị thu hồi.',VOTING_CLOSED:'Cổng biểu quyết đã đóng.',STALE_QUESTIONS:'Nội dung đã thay đổi. Tải lại trước khi biểu quyết.',INVALID_VOTE:'Cần chọn đầy đủ nội dung hợp lệ.',INVALID_EVAL:'Điểm đánh giá không hợp lệ.',FORBIDDEN:'Không có quyền thực hiện.',STALE_CONFIG:'Dữ liệu đã thay đổi. Tải lại trước khi lưu.',QUESTIONS_LOCKED:'Nội dung đã khóa sau lần mở đầu tiên.',ROSTER_LOCKED:'Danh sách và trọng số đã khóa sau lần mở đầu tiên.',INVALID_CANDIDATE:'Ứng viên không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>res.status(status).json(data);
@@ -18,6 +18,7 @@ export default async function handler(req,res){
   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
   if(!b||typeof b!=='object'||JSON.stringify(b).length>(b.action==='media_upload'?4300000:2000000))return send(400,{error:'Yêu cầu quá lớn hoặc sai định dạng'});
   const d=b.data||{};const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+  if(b.action==='branding_public')return send(200,await rpc('hnn_brand_v241',{p_action:'get',p_role:'',p_actor:'',p_data:{}}));
   if(b.action==='public')return send(200,await action('public'));
   if(b.action==='login'){
    const email=txt(d.email,254).toLowerCase(),password=txt(d.password,256);
@@ -96,6 +97,15 @@ export default async function handler(req,res){
    const written=new Set(result.written||[]);
    const {written:ignored,...summary}=result;
    return send(200,{...summary,codes:codes.filter(c=>written.has(c.room))});
+  }
+  if(b.action==='brand_update'){
+   if(role!=='super')return send(403,{error:'Chỉ Super Admin được thay đổi nhận diện website'});
+   const prefix=url.replace(/\/$/,'')+'/storage/v1/object/public/hnn-public-media/portraits/';
+   const brandUrl=v=>{if(v==='')return '';if(typeof v!=='string'||!v.startsWith(prefix)||! /^[a-f0-9-]{36}\.png$/.test(v.slice(prefix.length)))throw Error('Ảnh phải được tải lên từ mục Nhận diện website');return v};
+   if(!d.brand||!d.expected)throw Error('Dữ liệu nhận diện không hợp lệ');
+   const brand={logo:brandUrl(d.brand.logo),icon:brandUrl(d.brand.icon)};
+   const expected={logo:brandUrl(d.expected.logo),icon:brandUrl(d.expected.icon)};
+   return send(200,await rpc('hnn_brand_v241',{p_action:'update',p_role:role,p_actor:auth.id,p_data:{brand,expected}}));
   }
   if(b.action==='media_upload'){
    if(d.publicConfirmed!==true)throw Error('Xác nhận tài liệu hoặc ảnh được phép công khai');
