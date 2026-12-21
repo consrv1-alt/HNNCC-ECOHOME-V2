@@ -112,3 +112,39 @@ button:focus-visible,a:focus-visible{outline:3px solid #c5922a;outline-offset:3p
 @media(max-width:350px){.app-hero h1{font-size:21px}.app-bottom-item span{font-size:9px}.app-quick-text strong{font-size:12px}.app-quick-card{padding:10px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media print{body{padding:0!important;background:white}#appDesktopNav,#appBottomNav,#appMenuOverlay,#mobileMenuDrawer,#appHeader,body>footer,.app-reg-actions{display:none!important}#appMain{margin:0!important;width:100%!important;padding:0!important}body.reg-print .reg-clause-body{display:block!important}body.reg-print .reg-toggle-indicator{display:none!important}}
+
+/* V2.6.1 — public evaluation list: readable cards on phones/tablets,
+   full seven-column table with its own horizontal scroller on desktop. */
+.participant-table-wrap{min-width:0;max-width:100%;overflow-x:auto}
+.participant-table{min-width:850px;table-layout:auto;overflow-wrap:normal;word-break:normal}
+.participant-table th{white-space:normal;word-break:normal;overflow-wrap:normal;line-height:1.5}
+.participant-table .participant-value{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.participant-table .participant-period,.participant-table .participant-score{white-space:nowrap}
+.participant-table .participant-comment{min-width:150px;max-width:280px;white-space:normal}
+.participant-table .participant-time{white-space:nowrap}
+@media screen and (max-width:900px){
+ .participant-table-wrap{border:0!important;border-radius:0!important;background:transparent;overflow:visible!important}
+ .participant-table{display:block;width:100%;min-width:0;max-width:100%;font-size:14px;overflow-wrap:normal;word-break:normal}
+ .participant-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .participant-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+ .participant-table tbody .participant-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;border:1px solid var(--app-line,#dce6e2)!important;border-radius:14px;padding:14px;background:white;box-shadow:0 2px 8px #173d3210;min-width:0;overflow:visible}
+ .participant-table .participant-row td{display:block;border:0;padding:0!important;min-width:0;max-width:none;white-space:normal!important;word-break:normal;overflow-wrap:normal;text-align:left;line-height:1.5}
+ .participant-table .participant-row td::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;line-height:1.4;color:#64766e;margin-bottom:5px}
+ .participant-table .participant-row .participant-number{grid-column:1/-1;display:flex;align-items:center;gap:7px;border-bottom:1px solid #e7efeb;padding-bottom:9px!important}
+ .participant-table .participant-number::before{margin:0}.participant-table .participant-number .participant-value{font-weight:800;color:#08765a}
+ .participant-table .participant-period{display:inline-block;max-width:100%;white-space:normal;line-height:1.4}
+ .participant-table .participant-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px;white-space:normal}
+ .participant-table .participant-score span{font-size:14px;margin-left:0}
+ .participant-table .participant-comment,.participant-table .participant-time{grid-column:1/-1;min-width:0;max-width:none}
+ .participant-table .participant-comment .participant-value{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+ .participant-table .participant-time{border-top:1px solid #e7efeb;padding-top:10px!important}
+ .participant-table .participant-time .participant-value{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+ .participant-table .participant-confirmed{font-size:11px;white-space:nowrap}
+ .participant-table .participant-empty{display:block;border:1px dashed #cddbd5;border-radius:12px}
+ .participant-table .participant-empty td{display:block;padding:24px 12px!important;white-space:normal;overflow-wrap:normal}
+}
+@media screen and (max-width:350px){
+ .participant-table tbody .participant-row{padding:12px;gap:11px 10px}
+ .participant-table .participant-row td::before{font-size:10px}
+}
+@media print{.participant-table{min-width:0}.participant-table-wrap{overflow:visible}}
