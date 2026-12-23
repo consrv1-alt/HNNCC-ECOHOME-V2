@@ -1,4 +1,4 @@
-import {settings} from './cloud.js?v=3.9';
+import {settings} from './cloud.js?v=4.0';
 // Âm thanh tự tạo bằng Web Audio, không cần file.
 let ctx,on=true;
 try{on=localStorage.getItem('anlac-sfx')!=='0'}catch{}

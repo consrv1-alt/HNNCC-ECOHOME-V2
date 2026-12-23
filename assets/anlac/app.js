@@ -1,10 +1,10 @@
-import {initBgm,syncBgm} from './bgm.js?v=3.9';
+import {initBgm,syncBgm} from './bgm.js?v=4.0';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.9';
-import {openHall,syncHall} from './hall.js?v=3.9';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.9';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.9';
-import {initCommunity,communityState} from './community.js?v=3.9';
+import * as game from './map-game.js?v=4.0';
+import {openHall,syncHall} from './hall.js?v=4.0';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.0';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.0';
+import {initCommunity,communityState} from './community.js?v=4.0';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -21,7 +21,11 @@ let place='temple',draftAvatar=data.profile.avatar,day=vnDay(),lastUpdate='';
 function save(){try{localStorage.setItem(key,JSON.stringify(data));persisted=true}catch{persisted=false}}
 function refreshFromStorage(){try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved?.profile&&Array.isArray(saved.days)&&Array.isArray(saved.journal))data=saved}}catch{}}
 function markDay(){const d=vnDay();if(!data.days.includes(d)){data.days.push(d);save()}}
-function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})},n=dailyRemaining(p);$('avatar').textContent=p.avatar;$('player').textContent=p.name;$('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());$('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
+function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})},n=dailyRemaining(p);
+ $('avatar').textContent=p.avatar;$('player').textContent=p.name;
+ $('hud-avatar').textContent=p.avatar;$('hud-player').textContent=p.name;$('hud-remaining').textContent=n+'/'+DAILY_LIMIT;
+ $('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());
+ $('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
  $('dots').replaceChildren(...Array.from({length:DAILY_LIMIT},(_,i)=>{let el=document.createElement('i');if(i<n)el.className='available';return el}));
  drawPlace();game.setPlayer(p.avatar,p.name);
  if(!persisted)$('message').textContent='Trình duyệt không cho phép lưu dữ liệu. Tiến độ có thể mất khi đóng trang.';
@@ -42,17 +46,38 @@ function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>
 $('hall-enter').onclick=enterHall;
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
-function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();syncHall();syncBgm();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;render()}
-// Cả hai bảng nổi nằm trong game và chỉ mở một bảng mỗi lần.
-function showPanel(which){for(const [id,button] of [['location-panel','locations-toggle'],['interaction-panel','interaction-toggle'],['chat-panel','chat-toggle']]){const on=id===which;$(id).hidden=!on;$(button).setAttribute('aria-expanded',String(on));}}
+function applySettings(){
+ const st=cloudStatus(),isApproved=st==='approved';
+ communityState({enabled:settings.google_login&&settings.chat_enabled,approved:isApproved,status:st});
+ game.setPresence(request,settings.google_login&&isApproved,total=>{
+  const pill=$('hud-online-pill');
+  if(pill)pill.textContent=isApproved?('🟢 '+total+' online'):'Khách';
+ });
+ const pill=$('hud-online-pill');
+ if(pill&&!isApproved){pill.textContent=({pending:'Chờ duyệt',unregistered:'Chưa ĐK',blocked:'Đã khóa'}[st]||'Khách')}
+ const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');
+ if(!enabled('hall')&&$('hall')?.open)$('hall').close();
+ syncHall();syncBgm();
+ if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}
+ $('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;
+ render();
+}
+// Các bảng nổi đều nằm trong màn hình game và chỉ mở một bảng mỗi lần.
+function showPanel(which){
+ for(const [id,button] of [['account-panel','account-toggle'],['location-panel','locations-toggle'],['interaction-panel','interaction-toggle'],['chat-panel','chat-toggle']]){
+  const on=id===which;$(id).hidden=!on;$(button).setAttribute('aria-expanded',String(on));
+ }
+}
+$('account-toggle').onclick=()=>showPanel($('account-panel').hidden?'account-panel':'');
+$('account-close').onclick=()=>{showPanel('');$('account-toggle').focus({preventScroll:true})};
 $('locations-toggle').onclick=()=>showPanel($('location-panel').hidden?'location-panel':'');
 $('interaction-toggle').onclick=()=>showPanel($('interaction-panel').hidden?'interaction-panel':'');
 $('chat-toggle').onclick=()=>{const open=$('chat-panel').hidden;showPanel(open?'chat-panel':'');if(open){game.releaseControls();$('chat-list').scrollTop=$('chat-list').scrollHeight;}};
 $('chat-close').onclick=()=>{showPanel('');$('chat-toggle').focus({preventScroll:true})};
 $('interaction-close').onclick=()=>{showPanel('');$('interaction-toggle').focus({preventScroll:true})};
 $('cv').addEventListener('pointerdown',()=>showPanel(''));
-$('dpad').addEventListener('pointerdown',()=>showPanel(''));
-$('stage').addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('interaction-panel').hidden||!$('location-panel').hidden||!$('chat-panel').hidden)){e.stopPropagation();showPanel('')}});
+$('joystick').addEventListener('pointerdown',()=>showPanel(''));
+$('stage').addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('account-panel').hidden||!$('interaction-panel').hidden||!$('location-panel').hidden||!$('chat-panel').hidden)){e.stopPropagation();showPanel('')}});
 let feedbackTimer;
 new MutationObserver(()=>{const t=$('message').textContent;clearTimeout(feedbackTimer);$('action-feedback').textContent=t;$('action-feedback').hidden=!t||!$('interaction-panel').hidden;if(t)feedbackTimer=setTimeout(()=>$('action-feedback').hidden=true,4500)}).observe($('message'),{childList:true,characterData:true,subtree:true});
 initBgm();initCommunity(request,updateCommunityProfile);initCloud(applySettings);
