@@ -1,0 +1,21 @@
+// Khu trò chuyện chung; mọi nội dung do cư dân nhập được hiển thị bằng textContent.
+const $=id=>document.getElementById(id);
+export const CHAT_LIMIT=15;
+export const PREVIEW_MS=0;
+export function recentMessages(messages){return Array.isArray(messages)?messages.slice(-CHAT_LIMIT):[]}
+let api,active=false,epoch=0,polling=false,pollTimer,profileCallback,signature='',sending=false,retry=null,latestId=null,previewTimer;
+const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+const time=x=>new Date(x).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
+function clearPreview(){clearTimeout(previewTimer);$('chat-preview').classList.add('visible');$('chat-preview').textContent='Chưa có tin nhắn';}
+function showPreview(m){clearPreview();$('chat-preview').textContent=m?m.avatar+' '+m.name+': '+m.body:'Chưa có tin nhắn';$('chat-preview').classList.add('visible')}
+function render(j){
+ const messages=recentMessages(j.messages),list=$('chat-list'),atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<64,first=!signature;
+ const next=JSON.stringify(messages);if(next!==signature){signature=next;list.replaceChildren();for(const m of messages){const row=node('article','','al-msg'+(m.mine?' mine':''));const top=node('div','','al-msg-meta');top.append(node('span',m.avatar,'al-chat-avatar'),node('strong',m.name),node('small','#'+m.tag),node('time',time(m.created_at)));row.append(top,node('p',m.body));list.append(row)}if(!messages.length)list.append(node('p','Chưa có lời chào nào.','al-empty'));if(atBottom||first)list.scrollTop=list.scrollHeight}
+ const last=messages.at(-1);if(last?.id!==latestId){latestId=last?.id;showPreview(last)}
+ $('online-count').textContent=j.online+' online';const members=$('online-members');members.replaceChildren(...j.members.map(m=>{const b=node('button',m.avatar+' '+m.name,'quiet');b.type='button';b.title='Chào '+m.name+' #'+m.tag;b.onclick=()=>{$('chat-input').value='Chào '+m.name+' 👋';$('chat-input').focus()};return b}));profileCallback?.(j.profile);
+}
+function clearMessages(){signature='';latestId=null;clearPreview();$('chat-list').replaceChildren();$('online-members').replaceChildren();$('online-count').textContent='';}
+async function poll(){if(!active||document.hidden||polling)return;const e=epoch;polling=true;try{const j=await api('community_poll');if(e!==epoch||!active)return;render(j);$('chat-state').textContent=''}catch(err){if(e!==epoch)return;$('chat-state').textContent=err.message||'Không tải được trò chuyện.';if(err.status===403||err.status===401){active=false;epoch++;retry=null;$('chat-input').value='';$('chat-compose').hidden=true;$('chat-quick').hidden=true;clearMessages();}}finally{polling=false;if(e!==epoch&&active)queueMicrotask(poll)}}
+async function send(){if(!active||sending)return;const input=$('chat-input'),body=input.value.trim();if(!body)return;sending=true;$('chat-send').disabled=true;const e=epoch;if(!retry||retry.body!==body)retry={id:crypto.randomUUID(),body};try{await api('community_send',retry);if(e!==epoch)return;if(input.value.trim()===body)input.value='';retry=null;await poll()}catch(err){if(e===epoch)$('chat-state').textContent=err.message}finally{sending=false;$('chat-send').disabled=false}}
+export function initCommunity(request,onProfile){api=request;profileCallback=onProfile;$('chat-compose').onsubmit=e=>{e.preventDefault();send()};document.querySelectorAll('[data-greeting]').forEach(b=>b.onclick=()=>{$('chat-input').value=b.dataset.greeting;$('chat-input').focus()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});pollTimer=setInterval(poll,5000)}
+export function communityState({enabled,approved,status}){const next=enabled&&approved;const box=$('community');box.hidden=!enabled;$('stage').classList.toggle('has-chat',enabled);if(!enabled){$('chat-panel').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false')}$('chat-compose').hidden=!next;$('chat-quick').hidden=!next;if(!next){if(active||signature){epoch++;retry=null;$('chat-input').value=''}active=false;clearMessages();$('chat-state').textContent=status==='blocked'?'Tài khoản đang bị khóa.':status==='pending'?'Tài khoản đang chờ duyệt.':'Đăng nhập Google ở phía trên để trò chuyện.';return}if(!active){epoch++;active=true;signature='';poll()}}
