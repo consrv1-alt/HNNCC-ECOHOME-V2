@@ -9,11 +9,11 @@ const SITES={temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,d
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Đứng ngắm hồ',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Ngắm hoa',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Vẫy chào',type:'heart',done:'Chào hàng xóm!'}};
 const PEOPLE={'Thiếu nữ':['#4a2f27','#6f9f90',1,1],'Chàng trai':['#2f2623','#5a7fa8',0,1],'Bé gái':['#4a2f27','#e58fa0',1,.84],'Bé trai':['#35271f','#e0a34e',0,.82],'Ông':['#d5d5d2','#8a7258',0,.97],'Bà':['#cfcfd0','#8e6c97',1,.93]};
-const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
-let save={day:'',used:0,got:[],who:'Thiếu nữ'};try{Object.assign(save,JSON.parse(localStorage.getItem('anlac-map-v4')))}catch{}
-if(!PEOPLE[save.who])save.who='Thiếu nữ';
-const store=()=>{try{localStorage.setItem('anlac-map-v4',JSON.stringify(save))}catch{}};
-function quota(){if(save.day!==day()){save.day=day();save.used=0;save.got=[]}$('#quota').textContent=`Còn ${3-save.used}/3 lượt · 🪷 ${save.got.length}/5`}
+import {vnDay} from './logic.js';
+let save={day:'',got:[]},me_who='Chàng trai',host={},nick='';
+try{const x=JSON.parse(localStorage.getItem('anlac-lotus-v1'));if(Array.isArray(x?.got))save=x}catch{}
+const store=()=>{try{localStorage.setItem('anlac-lotus-v1',JSON.stringify(save))}catch{}};
+function quota(){if(save.day!==vnDay()){save.day=vnDay();save.got=[]}}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Điểm gần nhất trên mạng đường, dùng cho cả chạm và phím.
 function snap(p){let best;for(const [u,v] of E){const a=N[u],b=N[v],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy))),q=[a[0]+dx*t,a[1]+dy*t],d=dist(p,q);if(!best||d<best.d)best={q,d,u,v}}return best}
@@ -24,7 +24,7 @@ function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)re
  while(open.size){let k=[...open].reduce((a,b)=>cost[a]<cost[b]?a:b);open.delete(k);if(k==='T')break;for(const n of adj[k]){const c=cost[k]+dist(P[k],P[n]);if(c<(cost[n]??1e9)){cost[n]=c;prev[n]=k;open.add(n)}}}
  const out=[];for(let k='T';k&&k!=='S';k=prev[k])out.unshift(P[k]);return out}
 const actor=(at,who,speed)=>({p:[...N[at]],path:[],who,speed,face:'front',flip:1,step:0,pose:'',until:0,wait:0});
-const me=actor('plaza',save.who,135);
+const me=actor('plaza',me_who,135);
 const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE)[i+1],38+i*4));
 function move(a,dt){const t=a.path[0];if(!t)return false;const dx=t[0]-a.p[0],dy=t[1]-a.p[1],d=Math.hypot(dx,dy),s=a.speed*dt;
  if(d>.5){a.face=Math.abs(dx)>Math.abs(dy)*.9?'side':dy<0?'back':'front';if(Math.abs(dx)>1)a.flip=Math.sign(dx)}
@@ -80,21 +80,21 @@ function life(t){for(let i=0;i<9;i++){const d=i%2?1:-1,u=t*(.16+i*.012)*d+i*2.1,
 // Mỗi ngày nhặt đủ 5 đóa sen quanh khu.
 const LOTUS=['b','e','r3','s1','bell1'];
 function lotus(t){for(const k of LOTUS){if(save.got.includes(k))continue;const [x,y]=N[k],yy=y-14+Math.sin(t*3+x)*4;oval(x,y,11,4,'#0003');for(const [dx,r] of [[-8,-.8],[8,.8],[-4,-.3],[4,.3],[0,0]])oval(x+dx,yy,5,11,'#ff8fbe',r);oval(x,yy+4,5,3,'#ffe27a');
-  if(dist(me.p,N[k])<22){save.got.push(k);store();quota();chime([660,880]);for(let i=0;i<8;i++)fx.push({type:'heart',x:x+(Math.random()-.5)*40,y:y-40,age:-i*.08,v:0});say(save.got.length===5?'Bạn đã gom đủ 5 đóa sen hôm nay! 🎉':`Nhặt được một đóa sen (${save.got.length}/5).`)}}}
+  if(dist(me.p,N[k])<22){save.got.push(k);store();chime([660,880]);for(let i=0;i<8;i++)fx.push({type:'heart',x:x+(Math.random()-.5)*40,y:y-40,age:-i*.08,v:0});say(save.got.length===5?'Bạn đã gom đủ 5 đóa sen hôm nay! 🎉':`Nhặt được một đóa sen (${save.got.length}/5).`)}}}
 let audio;
 function chime(notes){try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{const o=audio.createOscillator(),v=audio.createGain(),at=audio.currentTime+i*.14;o.frequency.value=f;v.gain.setValueAtTime(.16,at);v.gain.exponentialRampToValueAtTime(.001,at+1.8);o.connect(v).connect(audio.destination);o.start(at);o.stop(at+1.8)})}catch{}}
 const TALK=['A Di Đà Phật 🙏','Trời mát ghê!','Sen nở đẹp quá 🪷','Đi dạo không nè?','Chào hàng xóm 👋','Meo meo~'];
 let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[505,700],fx=[],pending='',keys=new Set(),base=1;
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;base=Math.max(W/1672,H/941);zoom||=Math.max(base,W<700?.9:1.25)}
 new ResizeObserver(size).observe(cv);
+const PLACE={plaza:'home',temple:'temple',dock:'fish',garden:'garden',br:'bridge',bell:'bell'};
 const say=t=>$('#msg').textContent=t;
 function near(){return Object.keys(SITES).find(k=>dist(me.p,N[k])<34)}
 function walkTo(p,site=''){pending=site;me.pose='';me.path=route(me.p,p)}
-function act(){const k=near();if(!k||me.pose)return;const s=SITES[k];quota();
- if(s.paid){if(save.used>=3)return say('Hôm nay đã dùng đủ 3 lượt. Mai mình ghé lại nhé.');save.used++;store();quota()}
- me.pose=s.type;if(s.type==='bell')chime([220,330,440]);me.face='front';me.path=[];me.until=performance.now()/1000+2.6;say(s.done);
- const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:[940,160],petal:[x,y-30],heart:[x,y-80]}[s.type];
- for(let i=0;i<14;i++)fx.push({type:s.type,x:o[0]+(Math.random()-.5)*50,y:o[1],age:-i*.12,v:Math.random()-.5})}
+function animate(type,k){me.pose=type;me.face='front';me.path=[];me.until=performance.now()/1000+2.6;
+ const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:[940,160],petal:[x,y-30],heart:[x,y-80]}[type];
+ for(let i=0;i<14;i++)fx.push({type,x:o[0]+(Math.random()-.5)*50,y:o[1],age:-i*.12,v:Math.random()-.5})}
+function act(){const k=near();if(!k||me.pose)return;if(PLACE[k])host.act(PLACE[k]);else{animate('petal',k);say(SITES[k].done)}}
 function effects(dt,t){fx=fx.filter(f=>(f.age+=dt)<2.2);for(const f of fx){if(f.age<0)continue;const a=f.age;g.globalAlpha=1-a/2.2;
  if(f.type==='incense')oval(f.x+Math.sin(a*4+f.v*9)*8,f.y-a*40,4+a*5,4+a*5,'#f4efe6');
  else if(f.type==='fish'){const x=f.x+f.v*90*a,y=f.y+Math.abs(f.v)*30-Math.sin(Math.min(a,1)*Math.PI)*45;oval(x,y,10,4.5,'#ff8a2a',f.v);oval(x-Math.sign(f.v)*11,y,4,6,'#ffd9a0');if(a>1){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.ellipse(x,y+4,(a-1)*26,(a-1)*9,0,0,7);g.stroke()}}
@@ -108,7 +108,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   if(dx||dy){const q=snap([me.p[0]+dx*14,me.p[1]+dy*14]).q;if(dist(q,me.p)>1){me.path=[q];walking=move(me,dt);me.path=[]}}}
  else walking=move(me,dt);
  if(me.pose&&t>me.until)me.pose='';
- if(pending&&!me.path.length&&near()===pending){pending='';act()}
+ if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){animate(pending.type,pending.k);pending=''}
  for(const n of npcs){if(!move(n,dt)&&t>n.wait){const ks=Object.keys(N);n.path=route(n.p,N[ks[Math.random()*ks.length|0]]);n.wait=t+2+Math.random()*4}}
  const z=overview?Math.min(W/1672,H/941):Math.max(zoom,base),vw=W/z,vh=H/z;
  const clamp=(v,view,max)=>view>=max?max/2:Math.max(view/2,Math.min(max-view/2,v));
@@ -123,16 +123,25 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  [me,...npcs].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.path.length>0,a===me));
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
+ if(nick){g.font='bold 13px system-ui';const w=g.measureText(nick).width+12,[x,y]=me.p;g.fillStyle='#123d34cc';g.beginPath();g.roundRect(x-w/2,y+9,w,19,9);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(nick,x,y+19)}
  const k=near(),b=$('#act');b.hidden=!k||!!me.pose;if(k)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 cv.onpointerdown=e=>{cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
  const friend=npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];me.until=performance.now()/1000+1.5;chime([523,659]);return}
- const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);walkTo(site?N[site]:p,site);overview=false};
+ const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);walkTo(site?N[site]:p);overview=false;if(PLACE[site])host.select(PLACE[site])};
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
-addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(KEY[e.code]){keys.add(KEY[e.code]);e.preventDefault()}if(e.code==='KeyE')act()});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)&&!e.target.closest('#stage')||document.querySelector('dialog[open]'))return;if(KEY[e.code]){keys.add(KEY[e.code]);e.preventDefault()}if(e.code==='KeyE')act()});
 addEventListener('keyup',e=>keys.delete(KEY[e.code]));addEventListener('blur',()=>keys.clear());
 $('#act').onclick=act;$('#in').onclick=()=>{overview=false;zoom=Math.min(2.4,zoom*1.2)};$('#out').onclick=()=>{overview=false;zoom=Math.max(base,zoom/1.2)};$('#all').onclick=()=>overview=!overview;
-for(const [k,s] of Object.entries(SITES)){const b=document.createElement('button');b.textContent=s.n;b.onclick=()=>{overview=false;walkTo(N[k],k);say('Đang đi tới '+s.n)};$('#places').append(b)}
-for(const n of Object.keys(PEOPLE))$('#who').add(new Option(n,n));
-$('#who').value=me.who;$('#who').onchange=e=>{me.who=save.who=e.target.value;store()};
+const WHO={'👨':'Chàng trai','👩':'Thiếu nữ','👦':'Bé trai','👧':'Bé gái','👴':'Ông','👵':'Bà'};
+const siteOf=place=>Object.keys(PLACE).find(k=>PLACE[k]===place);
+export function connect(h){host=h}
+export function setPlayer(avatar,name){me.who=WHO[avatar]||'Chàng trai';nick=name}
+export function goTo(place){overview=false;walkTo(N[siteOf(place)])}
+export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];overview=false;
+ if(dist(me.p,N[k])<34)animate(type,k);else{walkTo(N[k],{k,type})}}
+const panel=$('#stage');
+const setFull=on=>{panel.classList.toggle('full',on);document.documentElement.classList.toggle('lock',on);$('#full').textContent=on?'✕':'⛶';zoom=0;size()};
+$('#full').onclick=()=>{const on=!panel.classList.contains('full');setFull(on);if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
 quota();requestAnimationFrame(frame);
