@@ -1,10 +1,10 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=4.3';
-import {settings} from './cloud.js?v=4.3';
+import {sfxOn} from './sfx.js?v=4.4';
+import {settings} from './cloud.js?v=4.4';
 import {vnDay} from './logic.js';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.3';
-import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=4.3';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.4';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=4.4';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';
@@ -31,7 +31,7 @@ function syncTimePill(){
   :'☀️ Ban ngày';
  b.textContent=tag;
  b.title=lightMode==='auto'
-  ?`Tự động theo giờ Việt Nam (${lightState.hhmm} · ${lightState.label}). Chạm để xem thử.`
+  ?`Tự động theo mặt trời Quy Nhơn (${lightState.hhmm} · ${lightState.label} · Bật đèn ~${lightState.sunsetText}, tắt ~${lightState.sunriseText}). Chạm để xem thử.`
   :`Đang xem thử: ${lightState.label}. Chạm để chuyển về Tự động.`;
  b.classList.toggle('is-night',lightState.lights>0.25);
 }
@@ -57,7 +57,7 @@ function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)re
  while(open.size){let k=[...open].reduce((a,b)=>cost[a]<cost[b]?a:b);open.delete(k);if(k==='T')break;for(const n of adj[k]){const c=cost[k]+dist(P[k],P[n]);if(c<(cost[n]??1e9)){cost[n]=c;prev[n]=k;open.add(n)}}}
  const out=[];for(let k='T';k&&k!=='S';k=prev[k])out.unshift(P[k]);return out}
 const actor=(at,who,speed)=>({p:[...N[at]],path:[],who,speed,face:'front',flip:1,step:0,pose:'',until:0,wait:0});
-const me=actor('plaza',me_who,135);
+const me={...actor('plaza',me_who,135),look:null};
 const guardState={inside:null,last:{}},guards=GUARDS.map(x=>({...actor('plaza','Bảo vệ',0),p:[x.p[0]+24,x.p[1]-12],guard:x}));
 let guardTimer,guardTalk=null,guardTalkUntil=0;
 function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent='Bảo vệ · '+item.name;notice.hidden=false;guardTalk=item.id;guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
@@ -117,7 +117,14 @@ function oval(x,y,rx,ry,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,r
 function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(p[0],p[1]);p.length>4?g.quadraticCurveTo(p[2],p[3],p[4],p[5]):g.lineTo(p[2],p[3]);g.stroke()}
 const INK='#5a352b';
 function blob(x,y,rx,ry,c,r=0){oval(x,y,rx,ry,c,r);g.strokeStyle=INK;g.lineWidth=1.4;g.stroke()}
-function chibi(a,t,walking,isMe){const [hair,robe,female,size]=PEOPLE[a.who]||PEOPLE['Chàng trai'],side=a.face==='side',back=a.face==='back',pray=a.pose==='incense'||a.pose==='bell',joy=a.pose==='heart'||a.pose==='petal'||a.pose==='fish';
+function chibi(a,t,walking,isMe){const [baseHair,baseRobe,baseFemale,size]=PEOPLE[a.who]||PEOPLE['Chàng trai'];
+ const lk=a.look||{};
+ const hair=(lk.hairColor&&lk.hairColor!=='auto')?lk.hairColor:baseHair;
+ const robe=(lk.robeColor&&lk.robeColor!=='auto')?lk.robeColor:baseRobe;
+ const hStyle=lk.hairStyle||'default';
+ const female=hStyle==='default'?baseFemale:(hStyle==='bun'||hStyle==='long'||hStyle==='bob');
+ const acc=lk.accessory||'none';
+ const side=a.face==='side',back=a.face==='back',pray=a.pose==='incense'||a.pose==='bell',joy=a.pose==='heart'||a.pose==='petal'||a.pose==='fish';
  const sw=walking?Math.sin(a.step):0,bob=walking?Math.abs(sw)*4:joy?Math.abs(Math.sin(t*9))*9:Math.sin(t*2.4)*.8,skin='#ffdcc2';
  g.save();g.translate(...a.p);const k=size*(isMe?1.02:a.isRemote?.94:.8)*(.78+a.p[1]/2400);g.scale(k*(side?a.flip:1),k);
  oval(0,0,19,6,'#0004');
@@ -148,7 +155,15 @@ function chibi(a,t,walking,isMe){const [hair,robe,female,size]=PEOPLE[a.who]||PE
    oval(x+d*4,y+9,5,2.8,'#ff8f8a88')}
   if(joy)blob(o,hy+15,4.5,4,'#c9484f');else line(INK,1.8,o-4,hy+13,o,hy+18,o+4,hy+13);
   if(a.who==='Ông'){g.strokeStyle=INK;g.lineWidth=1.3;for(const x of [o-11,o+11]){g.beginPath();g.arc(x,hy+5,8,0,7);g.stroke()}line('#eee',4,o-7,hy+19,o,hy+27,o+7,hy+19)}}
- if(a.who==='Bà'){g.fillStyle='#f2d99a';g.beginPath();g.moveTo(-30,hy-13);g.lineTo(0,hy-38);g.lineTo(30,hy-13);g.quadraticCurveTo(0,hy-7,-30,hy-13);g.fill();g.strokeStyle=INK;g.stroke()}
+ if(a.who==='Bà'&&acc!=='hat'){g.fillStyle='#f2d99a';g.beginPath();g.moveTo(-30,hy-13);g.lineTo(0,hy-38);g.lineTo(30,hy-13);g.quadraticCurveTo(0,hy-7,-30,hy-13);g.fill();g.strokeStyle=INK;g.stroke()}
+ if(hStyle==='long'&&!back){blob(-21,hy+18,7,18,hair);blob(21,hy+18,7,18,hair)}
+ else if(hStyle==='curly'){for(const [cx,cy] of [[-24,hy-2],[24,hy-2],[-22,hy+10],[22,hy+10]])blob(cx,cy,6.5,6.5,hair)}
+ else if(hStyle==='bob'&&!back){blob(-22,hy+8,6.5,11,hair);blob(22,hy+8,6.5,11,hair)}
+ if(acc==='lotus'){for(let i=0;i<5;i++)oval(17+Math.cos(i*1.26)*4.5,hy-18+Math.sin(i*1.26)*4.5,3.8,3.8,'#ff94be');oval(17,hy-18,2.8,2.8,'#ffe37d')}
+ else if(acc==='hat'){g.fillStyle='#f2d99a';g.beginPath();g.moveTo(-33,hy-12);g.lineTo(0,hy-40);g.lineTo(33,hy-12);g.quadraticCurveTo(0,hy-5,-33,hy-12);g.fill();g.strokeStyle=INK;g.lineWidth=1.4;g.stroke()}
+ else if(acc==='glasses'&&!back){const o=side?8:0;g.strokeStyle='#2b201c';g.lineWidth=1.7;for(const x of side?[o+11]:[o-11,o+11]){g.beginPath();g.arc(x,hy+5,8.2,0,7);g.stroke()}if(!side){g.beginPath();g.moveTo(o-2.8,hy+5);g.lineTo(o+2.8,hy+5);g.stroke()}}
+ else if(acc==='beads'&&!back){for(let i=-3;i<=3;i++)blob(i*4.2,-24+Math.abs(i)*1.2,2.2,2.2,'#8d4c24')}
+ else if(acc==='scarf'){g.fillStyle='#e86f68';g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.roundRect(-14,-31,28,8,4);g.fill();g.stroke();if(!back){g.beginPath();g.roundRect(6,-25,6,14,3);g.fill();g.stroke()}}
  g.restore()}
 function bubble(a,text){g.font='bold 14px system-ui';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(text).width+16,x=a.p[0],y=a.p[1]-112;g.fillStyle='#fffffff0';g.beginPath();g.roundRect(x-w/2,y-13,w,26,13);g.moveTo(x-5,y+12);g.lineTo(x,y+20);g.lineTo(x+5,y+12);g.fill();g.fillStyle='#3a2a22';g.fillText(text,x,y)}
 const cat={p:[470,785],flip:1};
@@ -231,10 +246,10 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  const c=[clamp(cam[0],vw,1672),clamp(cam[1],vh,941)];
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
  g.setTransform(dpr*z,0,0,dpr*z,dpr*(W/2-c[0]*z),dpr*(H/2-c[1]*z));
- if(ms-lastLightCheck>15000||!lastLightCheck){lastLightCheck=ms;lightState=resolveLighting(lightMode);syncTimePill()}
+ if(ms-lastLightCheck>10000||!lastLightCheck){lastLightCheck=ms;lightState=resolveLighting(lightMode);syncTimePill()}
  if(map.complete&&map.naturalWidth)g.drawImage(map,0,0,1672,941);
  for(let i=0;i<18;i++){g.globalAlpha=.25+.25*Math.sin(t*2+i);oval(1080+(i*137)%430,470+(i*71)%220,10,1.6,'#fff')}g.globalAlpha=1;
- drawStreetPosts(g,lightState.lights,t);
+ drawStreetPosts(g,lightState.streetLights??lightState.lights,t);
  life(t);quota();lotus(t);pet(t,dt);
  [me,...remotes,...npcs,...guards].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
  drawAtmosphereAndLights(g,lightState,t,getActiveLedStrips(ledEditor));
@@ -286,7 +301,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput(
 $('#act').onclick=act;$('#in').onclick=()=>{setOverview(false);zoom=Math.max(base,Math.min(2.4,zoom*1.2))};$('#out').onclick=()=>{setOverview(false);zoom=Math.max(base,zoom/1.2)};$('#all').onclick=()=>setOverview(!overview);
 const siteOf=place=>Object.keys(PLACE).find(k=>PLACE[k]===place);
 export function connect(h){host=h}
-export function setPlayer(avatar,name){me.who=WHO[avatar]||'Chàng trai';myAvatarEmoji=avatar||'👨';nick=name}
+export function setPlayer(avatar,name,look=null){me.who=WHO[avatar]||'Chàng trai';myAvatarEmoji=avatar||'👨';nick=name;if(look!==undefined)me.look=look}
 export function goToHall(arrival){resetInput();setOverview(false);walkTo(N.temple,{k:'temple',arrival});say('Đang đi tới chính điện…');}
 export function goTo(place){resetInput();setOverview(false);walkTo(N[siteOf(place)])}
 export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];resetInput();setOverview(false);
@@ -301,7 +316,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dia
 quota();size();requestAnimationFrame(frame);
 
 // Chibi trong Chính Điện có hào quang thiền định khi ngồi vào bồ đoàn.
-export function drawHallAvatar(canvas,avatar,praying=false,sitting=false){
+export function drawHallAvatar(canvas,avatar,praying=false,sitting=false,look=null){
  const prev=g;g=canvas.getContext('2d');
  try{
   g.clearRect(0,0,canvas.width,canvas.height);
@@ -312,7 +327,22 @@ export function drawHallAvatar(canvas,avatar,praying=false,sitting=false){
   }
   g.save();
   if(sitting){g.translate(0,11);g.scale(1.04,.82)}
-  chibi({who:WHO[avatar]||'Chàng trai',p:[canvas.width/2,canvas.height-6],face:'front',flip:1,step:0,pose:praying||sitting?'incense':''},1,false,false);
+  chibi({who:WHO[avatar]||'Chàng trai',look:look||me.look,p:[canvas.width/2,canvas.height-6],face:'front',flip:1,step:0,pose:praying||sitting?'incense':''},1,false,false);
+  g.restore();
+ }finally{g=prev}
+}
+export function drawCharacterPreview(canvas,avatar,look,opts={}){
+ const prev=g;g=canvas.getContext('2d');
+ try{
+  const w=canvas.width,h=canvas.height,t=(opts.t??performance.now()/1000);
+  g.clearRect(0,0,w,h);
+  const bg=g.createRadialGradient(w/2,h*0.42,10,w/2,h*0.5,w*0.65);
+  bg.addColorStop(0,'#fff8e6');bg.addColorStop(1,'#dceee4');
+  g.fillStyle=bg;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(20,68,54,0.12)';g.beginPath();g.ellipse(w/2,h-24,46,12,0,0,7);g.fill();
+  g.save();
+  g.translate(w/2,h-26);g.scale(1.72,1.72);
+  chibi({who:WHO[avatar]||'Chàng trai',look,p:[0,0],face:opts.face||'front',flip:1,step:0,pose:opts.pose||''},t,false,true);
   g.restore();
  }finally{g=prev}
 }

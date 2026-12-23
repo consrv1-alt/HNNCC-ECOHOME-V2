@@ -1,8 +1,8 @@
-import {drawHallAvatar} from './map-game.js?v=4.3';
-import {createSeating} from './hall-seats.js?v=4.3';
-import {setHallMusicMode} from './bgm.js?v=4.3';
-import {sfx,sfxOn} from './sfx.js?v=4.3';
-import {settings,request,cloudStatus} from './cloud.js?v=4.3';
+import {drawHallAvatar} from './map-game.js?v=4.4';
+import {createSeating} from './hall-seats.js?v=4.4';
+import {setHallMusicMode} from './bgm.js?v=4.4';
+import {sfx,sfxOn} from './sfx.js?v=4.4';
+import {settings,request,cloudStatus} from './cloud.js?v=4.4';
 
 let hallEpoch=0,seating,box,ctx,timer,song,run=0,mediaKey="",musicWanted=false;
 const AVATAR_STYLE={
@@ -90,8 +90,14 @@ function drawSceneCushion(g,x,y,scale,isOwn,isOccupied,isTarget,isSeatedMe,seatN
 
 // Vẽ nhân vật chibi quay mặt về hướng Tượng Phật (góc nhìn từ sau lưng) với hoạt ảnh ngồi & lạy 3 vái chân thực
 function drawHallWorshipper(g,x,y,scale,avatarEmoji,t,opts){
- const {isMe=false,sitting=true,bowAmt=0,label=''}=opts;
- const st=AVATAR_STYLE[avatarEmoji]||AVATAR_STYLE['👨'];
+ const {isMe=false,sitting=true,bowAmt=0,label='',look=null}=opts;
+ const baseSt=AVATAR_STYLE[avatarEmoji]||AVATAR_STYLE['👨'];
+ const st={
+  hair:(look?.hairColor&&look.hairColor!=='auto')?look.hairColor:baseSt.hair,
+  robe:(look?.robeColor&&look.robeColor!=='auto')?look.robeColor:baseSt.robe,
+  female:look?.hairStyle&&look.hairStyle!=='default'?(look.hairStyle==='bun'||look.hairStyle==='long'||look.hairStyle==='bob'):baseSt.female,
+  hat:look?.accessory==='hat'?'scarf':look?.accessory==='lotus'?'flower':baseSt.hat
+ };
  const breathe=Math.sin(t*2.2)*(sitting?1.4:0.8);
  // bowAmt: 0 (ngồi thẳng/chắp tay) -> 1 (cúi lạy sâu xuống bồ đoàn)
  const leanY=bowAmt*34;
@@ -191,7 +197,7 @@ function drawHallWorshipper(g,x,y,scale,avatarEmoji,t,opts){
  g.restore();
 }
 
-let seatState={active:false,seat:1,cursor:1,area:0,cap:10,occupied:[1],avatar:'👨',playerName:'Cư dân',seated:true,praying:false};
+let seatState={active:false,seat:1,cursor:1,area:0,cap:10,occupied:[1],avatar:'👨',playerName:'Cư dân',seated:true,praying:false},hallLook=null;
 let prayStart=-1e9;
 let walkerPos=null;
 
@@ -264,7 +270,7 @@ function drawProceduralHall(g,t){
  g.strokeStyle='rgba(242,202,102,.6)';g.lineWidth=4;g.stroke();
 }
 
-export function openHall(offer,avatar,playerName='Cư dân'){if(!box)build();
+export function openHall(offer,avatar,playerName='Cư dân',look=null){hallLook=look;if(!box)build();
  walkerPos=null;prayStart=-1e9;
  box.querySelectorAll('.door').forEach(d=>d.replaceWith(d.cloneNode()));box.showModal();setHallMusicMode(true);box.append(document.getElementById('community'));seating.start(avatar,playerName);box.querySelector('.view').scrollTop=0;loadHallImage();mediaKey=JSON.stringify([settings.hall_url,settings.music_url,settings.features.music]);box.querySelector('p').className='';const v=box.querySelector('.view');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;
  const say=t=>box.querySelector('p').textContent=t,mb=box.querySelector('[data-k=music]');say('Chọn bồ đoàn bên dưới để hiện nhân vật trên Chính điện và bấm 🙏 Lễ Phật.');music(settings.features.music&&sfxOn());bowl();for(const [key,feature] of [['offer','incense'],['bell','bell'],['mo','mo'],['music','music']])box.querySelector('[data-k='+key+']').hidden=!settings.features[feature];
@@ -374,7 +380,8 @@ export function openHall(offer,avatar,playerName='Cư dân'){if(!box)build();
      isMe:true,
      sitting:isSeatedNow,
      bowAmt:isSeatedNow?bowAmt:0,
-     label:tag
+     label:tag,
+     look:hallLook
     });
    }
   }

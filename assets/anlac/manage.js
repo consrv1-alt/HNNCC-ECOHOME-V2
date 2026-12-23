@@ -1,5 +1,5 @@
-import {uploadMedia,testMedia,mergeSettings} from './media.js?v=4.3';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=4.3';
+import {uploadMedia,testMedia,mergeSettings} from './media.js?v=4.4';
+import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=4.4';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);

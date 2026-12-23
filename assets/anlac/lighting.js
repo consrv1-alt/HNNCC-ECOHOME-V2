@@ -1,4 +1,5 @@
-// V4.3: Hệ thống chiếu sáng thời gian thực, LED viền chung cư chính xác theo polyline & đèn đường tự động bật chiều tối.
+// V4.4: Hệ thống chiếu sáng ban đêm chính xác theo lịch mặt trời Quy Nhơn / Việt Nam (UTC+7),
+// tách riêng lịch bật đèn đường & LED viền chung cư (tự giảm công suất eco-dim sau 22:30).
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const smooth = (a, b, x) => {
   const t = clamp01((x - a) / (b - a));
@@ -8,61 +9,103 @@ const smooth = (a, b, x) => {
 export function vnClock(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false
   }).formatToParts(now);
   const get = t => Number(parts.find(p => p.type === t)?.value || 0);
+  const year = get('year'), month = get('month'), day = get('day');
   const hour = get('hour') % 24, minute = get('minute'), second = get('second');
   const fractional = hour + minute / 60 + second / 3600;
   const hhmm = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
-  return { hour, minute, second, fractional, hhmm };
+  const startOfYear = Date.UTC(year, 0, 1);
+  const todayUtc = Date.UTC(year, month - 1, day);
+  const dayOfYear = Math.max(1, Math.min(366, Math.floor((todayUtc - startOfYear) / 86400000) + 1));
+  return { year, month, day, dayOfYear, hour, minute, second, fractional, hhmm };
 }
 
-export function computeLighting(h) {
-  let night = 0, sunset = 0, dawn = 0, lights = 0, phase = 'day', label = 'Ban ngày', icon = '☀️';
-  if (h >= 5.0 && h < 6.5) {
+// Tính giờ bình minh & hoàng hôn thực tế tại Quy Nhơn (13.78°N, 109.22°E, UTC+7)
+export function solarTimesVN(dayOfYear = 355) {
+  // Mùa đông (T12): mọc ~06:06, lặn ~17:22 | Mùa hè (T6): mọc ~05:18, lặn ~18:16
+  const rad = ((dayOfYear - 172) / 365) * Math.PI * 2;
+  const season = Math.cos(rad); // +1 gần hạ chí (21/6), -1 gần đông chí (21/12)
+  const sunrise = 5.70 - 0.40 * season; // ~5.30 (05:18) đến ~6.10 (06:06)
+  const sunset = 17.82 + 0.45 * season; // ~17.37 (17:22) đến ~18.27 (18:16)
+  const fmt = h => {
+    const hh = Math.floor(h);
+    const mm = Math.round((h - hh) * 60);
+    return String(hh + Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+  };
+  return { sunrise, sunset, sunriseText: fmt(sunrise), sunsetText: fmt(sunset) };
+}
+
+export function computeLighting(h, dayOfYear = 355) {
+  const solar = solarTimesVN(dayOfYear);
+  const sr = solar.sunrise, ss = solar.sunset;
+  let night = 0, sunset = 0, dawn = 0, streetLights = 0, ledLights = 0, stars = 0;
+  let phase = 'day', label = 'Ban ngày', icon = '☀️';
+
+  if (h >= sr - 0.75 && h < sr + 0.55) {
     phase = 'dawn'; label = 'Bình minh'; icon = '🌅';
-    dawn = Math.sin(((h - 5.0) / 1.5) * Math.PI) * 0.34;
-    night = (1 - smooth(5.0, 6.4, h)) * 0.56;
-    lights = 1 - smooth(5.3, 6.15, h);
-  } else if (h >= 6.5 && h < 16.75) {
+    dawn = Math.sin(clamp01((h - (sr - 0.75)) / 1.3) * Math.PI) * 0.36;
+    night = (1 - smooth(sr - 0.75, sr + 0.45, h)) * 0.62;
+    streetLights = 1 - smooth(sr - 0.25, sr + 0.15, h);
+    ledLights = (1 - smooth(sr - 0.35, sr + 0.05, h)) * 0.72;
+    stars = (1 - smooth(sr - 0.75, sr - 0.1, h)) * 0.6;
+  } else if (h >= sr + 0.55 && h < ss - 0.65) {
     phase = 'day'; label = 'Ban ngày'; icon = '☀️';
-  } else if (h >= 16.75 && h < 18.25) {
+  } else if (h >= ss - 0.65 && h < ss + 0.65) {
     phase = 'dusk'; label = 'Chiều tối'; icon = '🌇';
-    sunset = Math.sin(((h - 16.75) / 1.5) * Math.PI) * 0.42;
-    night = smooth(17.0, 18.25, h) * 0.58;
-    lights = smooth(17.0, 17.95, h);
+    sunset = Math.sin(clamp01((h - (ss - 0.65)) / 1.3) * Math.PI) * 0.44;
+    night = smooth(ss - 0.35, ss + 0.65, h) * 0.62;
+    // Đèn đường bật trước hoàng hôn 15 phút, LED chung cư bật đồng bộ ngay sau đó
+    streetLights = smooth(ss - 0.25, ss + 0.30, h);
+    ledLights = smooth(ss - 0.15, ss + 0.25, h);
+    stars = smooth(ss + 0.15, ss + 0.65, h) * 0.65;
   } else {
-    phase = 'night'; label = 'Buổi tối'; icon = '🌙';
-    night = 0.58;
-    lights = 1.0;
+    const isLateNight = h >= 22.5 || h < 4.75;
+    phase = 'night';
+    label = isLateNight ? 'Đêm khuya' : 'Buổi tối';
+    icon = isLateNight ? '🌌' : '🌙';
+    night = isLateNight ? 0.64 : 0.58;
+    streetLights = 1.0;
+    // Chung cư giảm nhẹ độ sáng LED sau 22:30 (eco-dim 72%) giống vận hành thực tế
+    ledLights = isLateNight ? 0.72 : 1.0;
+    stars = isLateNight ? 0.95 : 0.75;
   }
-  return { phase, label, icon, night, sunset, dawn, lights };
+
+  const lights = Math.max(streetLights, ledLights);
+  return {
+    phase, label, icon, night, sunset, dawn,
+    lights, streetLights, ledLights, stars,
+    sunriseText: solar.sunriseText, sunsetText: solar.sunsetText
+  };
 }
 
 export const LIGHTING_MODES = ['auto', 'dusk', 'night', 'day'];
 
 export function resolveLighting(mode = 'auto', now = new Date()) {
   const clk = vnClock(now);
-  const sampleHour = mode === 'dusk' ? 17.55 : mode === 'night' ? 20.5 : mode === 'day' ? 11.0 : clk.fractional;
-  return { ...computeLighting(sampleHour), mode, hhmm: clk.hhmm };
+  const solar = solarTimesVN(clk.dayOfYear);
+  const sampleHour = mode === 'dusk' ? solar.sunset + 0.05
+    : mode === 'night' ? 20.5
+    : mode === 'day' ? 11.0
+    : clk.fractional;
+  return { ...computeLighting(sampleHour, clk.dayOfYear), mode, hhmm: clk.hhmm };
 }
 
-// Dải LED viền chung cư mặc định theo phối cảnh isometric (có thể căn chỉnh chính xác từng pixel bằng ?led_edit=1)
+// Dải LED viền chung cư mặc định theo phối cảnh isometric (có thể căn chỉnh chuẩn pixel bằng ?led_edit=1)
 export const DEFAULT_LED_STRIPS = [
-  // Khối tòa chính Ecohome (viền mái + 2 cạnh đứng)
   { color: '#ffe082', width: 3.0, chase: true, points: [[230, 520], [230, 148], [326, 118], [430, 144], [430, 528]] },
-  // Đường nhấn mặt đứng ngang giữa tòa chính
   { color: '#7ef2d4', width: 2.2, chase: false, points: [[234, 336], [326, 314], [426, 334]] },
-  // Khối tòa trái
   { color: '#ffd875', width: 2.8, chase: true, points: [[64, 510], [64, 182], [148, 158], [218, 176], [218, 514]] },
-  // Khối tòa phải
   { color: '#ffd875', width: 2.6, chase: true, points: [[444, 522], [444, 214], [508, 196], [568, 216], [568, 520]] }
 ];
 
-// Hệ thống 25 đèn đường bố trí dọc lối đi nội khu, quảng trường, đường lên chùa và ven hồ cá
 export const STREET_LAMPS = [
   [432, 686, 1], [526, 666, -1], [562, 760, -1], [628, 692, 1],
   [704, 622, 1], [790, 560, 1], [882, 526, 1], [958, 484, 1],
@@ -103,7 +146,6 @@ export function pointAtDistance(metrics, dist) {
   return null;
 }
 
-// Vẽ dải LED viền kiến trúc 3 lớp quang học (bloom + neon body + lõi sáng) kèm chấm bóng LED & tia sáng chạy dọc viền
 export function drawLedPolyline(g, strip, alpha, t, index = 0) {
   const pts = strip?.points;
   if (!Array.isArray(pts) || pts.length < 2 || alpha <= 0.01) return;
@@ -121,25 +163,20 @@ export function drawLedPolyline(g, strip, alpha, t, index = 0) {
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
-
-  // Lớp 1: Quầng sáng bloom rộng mềm
   g.strokeStyle = color;
   g.globalAlpha = a * 0.22;
   g.lineWidth = w * 5.2;
   trace(); g.stroke();
 
-  // Lớp 2: Quầng màu LED trung gian
   g.globalAlpha = a * 0.56;
   g.lineWidth = w * 2.3;
   trace(); g.stroke();
 
-  // Lớp 3: Lõi dây LED trắng-vàng sắc nét
   g.strokeStyle = '#fffdf0';
   g.globalAlpha = a * 0.96;
   g.lineWidth = Math.max(1.2, w * 0.82);
   trace(); g.stroke();
 
-  // Các điểm mắt LED (diode) li ti đều nhau dọc theo viền + tia sáng chạy (chase)
   const metrics = polylineMetrics(pts);
   if (metrics.total > 12) {
     const step = 18;
@@ -154,7 +191,7 @@ export function drawLedPolyline(g, strip, alpha, t, index = 0) {
     }
 
     if (strip.chase !== false) {
-      const speed = 135; // pixel/giây
+      const speed = 135;
       for (const offset of [0, metrics.total * 0.5]) {
         const p = pointAtDistance(metrics, t * speed + index * 73 + offset);
         if (!p) continue;
@@ -168,15 +205,15 @@ export function drawLedPolyline(g, strip, alpha, t, index = 0) {
       }
     }
   }
-
   g.restore();
 }
 
-// Vẽ cột đèn đường (hiện cả ban ngày để khung cảnh đồng bộ, ban đêm phát sáng rực rỡ)
-export function drawStreetPosts(g, lights, t) {
+export function drawStreetPosts(g, streetLights, t) {
   for (let i = 0; i < STREET_LAMPS.length; i++) {
     const [x, y, dir] = STREET_LAMPS[i];
     const arm = dir * 10;
+    // Hiệu ứng bật đèn theo cụm relay tự nhiên khi chuyển hoàng hôn
+    const relay = clamp01((streetLights - (i % 4) * 0.06) / 0.76);
     g.save();
     g.fillStyle = 'rgba(10, 24, 20, 0.28)';
     g.beginPath(); g.ellipse(x, y + 2, 7, 2.5, 0, 0, 7); g.fill();
@@ -192,113 +229,131 @@ export function drawStreetPosts(g, lights, t) {
     g.fillStyle = '#1b2b28';
     g.beginPath(); g.ellipse(lx, ly - 3, 6.5, 2.6, 0, 0, 7); g.fill();
     const pulse = 0.92 + Math.sin(t * 2.6 + i * 1.3) * 0.08;
-    g.fillStyle = lights > 0.05
-      ? `rgba(255, 238, 168, ${Math.min(1, 0.45 + lights * 0.55 * pulse)})`
+    g.fillStyle = relay > 0.05
+      ? `rgba(255, 238, 168, ${Math.min(1, 0.45 + relay * 0.55 * pulse)})`
       : '#e7efe9';
     g.beginPath(); g.arc(lx, ly, 3.6, 0, 7); g.fill();
     g.restore();
   }
 }
 
-// Vẽ lớp khí quyển theo thời gian thực + LED viền chung cư chính xác + đèn đường + đèn lồng + đom đóm
 export function drawAtmosphereAndLights(g, state, t, customStrips = null) {
-  const { night, sunset, dawn, lights } = state;
+  const { night, sunset, dawn, streetLights = state.lights, ledLights = state.lights, stars = 0 } = state;
 
   if (night > 0.01) {
     const sky = g.createLinearGradient(0, 0, 0, 941);
-    sky.addColorStop(0, `rgba(10, 20, 48, ${night * 0.92})`);
-    sky.addColorStop(0.55, `rgba(14, 28, 56, ${night * 0.78})`);
-    sky.addColorStop(1, `rgba(12, 24, 42, ${night * 0.68})`);
+    sky.addColorStop(0, `rgba(9, 18, 44, ${night * 0.92})`);
+    sky.addColorStop(0.55, `rgba(14, 28, 56, ${night * 0.76})`);
+    sky.addColorStop(1, `rgba(12, 24, 42, ${night * 0.64})`);
     g.fillStyle = sky;
     g.fillRect(0, 0, 1672, 941);
   }
   if (sunset > 0.01) {
     const dusk = g.createLinearGradient(0, 0, 0, 941);
-    dusk.addColorStop(0, `rgba(240, 112, 54, ${sunset * 0.75})`);
-    dusk.addColorStop(0.45, `rgba(194, 78, 92, ${sunset * 0.48})`);
-    dusk.addColorStop(1, `rgba(48, 34, 78, ${sunset * 0.42})`);
+    dusk.addColorStop(0, `rgba(242, 114, 52, ${sunset * 0.76})`);
+    dusk.addColorStop(0.45, `rgba(196, 78, 92, ${sunset * 0.46})`);
+    dusk.addColorStop(1, `rgba(48, 34, 78, ${sunset * 0.40})`);
     g.fillStyle = dusk;
     g.fillRect(0, 0, 1672, 941);
   }
   if (dawn > 0.01) {
     const morn = g.createLinearGradient(0, 0, 0, 941);
-    morn.addColorStop(0, `rgba(255, 196, 132, ${dawn * 0.65})`);
+    morn.addColorStop(0, `rgba(255, 198, 134, ${dawn * 0.66})`);
     morn.addColorStop(1, `rgba(120, 168, 220, ${dawn * 0.28})`);
     g.fillStyle = morn;
     g.fillRect(0, 0, 1672, 941);
   }
 
-  if (lights <= 0.02) return;
+  // Sao lấp lánh nhẹ trên nền trời trên cao khi về đêm
+  if (stars > 0.05) {
+    g.save();
+    for (let i = 0; i < 28; i++) {
+      const sx = (i * 193 + 67) % 1620 + 24;
+      const sy = (i * 47 + 18) % 130 + 12;
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + i * 2.1));
+      g.fillStyle = `rgba(255, 250, 224, ${stars * tw * 0.85})`;
+      g.beginPath(); g.arc(sx, sy, (i % 3 === 0) ? 1.8 : 1.2, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+
+  if (streetLights <= 0.02 && ledLights <= 0.02) return;
 
   g.save();
   g.globalCompositeOperation = 'lighter';
 
-  // 1. LED viền chung cư chính xác theo danh sách polyline
-  const strips = Array.isArray(customStrips) && customStrips.length ? customStrips : DEFAULT_LED_STRIPS;
-  for (let i = 0; i < strips.length; i++) {
-    drawLedPolyline(g, strips[i], lights, t, i);
+  // 1. LED viền chung cư chính xác (theo ledLights, tự eco-dim sau 22:30)
+  if (ledLights > 0.02) {
+    const strips = Array.isArray(customStrips) && customStrips.length ? customStrips : DEFAULT_LED_STRIPS;
+    for (let i = 0; i < strips.length; i++) {
+      drawLedPolyline(g, strips[i], ledLights, t, i);
+    }
   }
 
-  // 2. Quầng sáng đèn đường & vệt chiếu xuống mặt đường
-  for (let i = 0; i < STREET_LAMPS.length; i++) {
-    const [x, y, dir] = STREET_LAMPS[i];
-    const lx = x + dir * 10, ly = y - 37;
-    const flick = 0.94 + Math.sin(t * 3.1 + i * 2.1) * 0.06;
-    const a = lights * flick;
+  // 2. Quầng sáng đèn đường theo cụm relay
+  if (streetLights > 0.02) {
+    for (let i = 0; i < STREET_LAMPS.length; i++) {
+      const [x, y, dir] = STREET_LAMPS[i];
+      const relay = clamp01((streetLights - (i % 4) * 0.06) / 0.76);
+      if (relay <= 0.01) continue;
+      const lx = x + dir * 10, ly = y - 37;
+      const flick = 0.94 + Math.sin(t * 3.1 + i * 2.1) * 0.06;
+      const a = relay * flick;
 
-    const cone = g.createLinearGradient(lx, ly, lx, y + 18);
-    cone.addColorStop(0, `rgba(255, 232, 150, ${a * 0.42})`);
-    cone.addColorStop(1, 'rgba(255, 210, 100, 0)');
-    g.fillStyle = cone;
-    g.beginPath();
-    g.moveTo(lx - 4, ly + 2);
-    g.lineTo(lx + 4, ly + 2);
-    g.lineTo(lx + 36, y + 18);
-    g.lineTo(lx - 36, y + 18);
-    g.closePath();
-    g.fill();
+      const cone = g.createLinearGradient(lx, ly, lx, y + 18);
+      cone.addColorStop(0, `rgba(255, 232, 150, ${a * 0.44})`);
+      cone.addColorStop(1, 'rgba(255, 210, 100, 0)');
+      g.fillStyle = cone;
+      g.beginPath();
+      g.moveTo(lx - 4, ly + 2);
+      g.lineTo(lx + 4, ly + 2);
+      g.lineTo(lx + 38, y + 18);
+      g.lineTo(lx - 38, y + 18);
+      g.closePath();
+      g.fill();
 
-    const bulb = g.createRadialGradient(lx, ly, 1, lx, ly, 26);
-    bulb.addColorStop(0, `rgba(255, 250, 218, ${a * 0.95})`);
-    bulb.addColorStop(0.4, `rgba(255, 216, 114, ${a * 0.5})`);
-    bulb.addColorStop(1, 'rgba(255, 190, 70, 0)');
-    g.fillStyle = bulb;
-    g.beginPath(); g.arc(lx, ly, 26, 0, 7); g.fill();
+      const bulb = g.createRadialGradient(lx, ly, 1, lx, ly, 26);
+      bulb.addColorStop(0, `rgba(255, 250, 218, ${a * 0.96})`);
+      bulb.addColorStop(0.4, `rgba(255, 216, 114, ${a * 0.52})`);
+      bulb.addColorStop(1, 'rgba(255, 190, 70, 0)');
+      g.fillStyle = bulb;
+      g.beginPath(); g.arc(lx, ly, 26, 0, 7); g.fill();
 
-    const pool = g.createRadialGradient(lx, y + 2, 2, lx, y + 2, 54);
-    pool.addColorStop(0, `rgba(255, 224, 134, ${a * 0.36})`);
-    pool.addColorStop(0.55, `rgba(255, 196, 92, ${a * 0.14})`);
-    pool.addColorStop(1, 'rgba(255, 180, 60, 0)');
-    g.fillStyle = pool;
-    g.beginPath(); g.ellipse(lx, y + 2, 54, 24, 0, 0, 7); g.fill();
-  }
+      const pool = g.createRadialGradient(lx, y + 2, 2, lx, y + 2, 56);
+      pool.addColorStop(0, `rgba(255, 224, 134, ${a * 0.38})`);
+      pool.addColorStop(0.55, `rgba(255, 196, 92, ${a * 0.14})`);
+      pool.addColorStop(1, 'rgba(255, 180, 60, 0)');
+      g.fillStyle = pool;
+      g.beginPath(); g.ellipse(lx, y + 2, 56, 24, 0, 0, 7); g.fill();
+    }
 
-  // 3. Đèn lồng Chùa An Lạc, Gác chuông & Cầu đá
-  for (let i = 0; i < TEMPLE_LANTERNS.length; i++) {
-    const [lx, ly] = TEMPLE_LANTERNS[i];
-    const rad = 52 + Math.sin(t * 2.2 + i) * 5;
-    const lan = g.createRadialGradient(lx, ly, 2, lx, ly, rad);
-    lan.addColorStop(0, `rgba(255, 214, 120, ${lights * 0.72})`);
-    lan.addColorStop(0.5, `rgba(255, 142, 68, ${lights * 0.28})`);
-    lan.addColorStop(1, 'rgba(255, 120, 40, 0)');
-    g.fillStyle = lan;
-    g.beginPath(); g.arc(lx, ly, rad, 0, 7); g.fill();
-  }
+    // 3. Đèn lồng Chùa An Lạc, Gác chuông & Cầu đá
+    for (let i = 0; i < TEMPLE_LANTERNS.length; i++) {
+      const [lx, ly] = TEMPLE_LANTERNS[i];
+      const rad = 52 + Math.sin(t * 2.2 + i) * 5;
+      const lan = g.createRadialGradient(lx, ly, 2, lx, ly, rad);
+      lan.addColorStop(0, `rgba(255, 214, 120, ${streetLights * 0.74})`);
+      lan.addColorStop(0.5, `rgba(255, 142, 68, ${streetLights * 0.28})`);
+      lan.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      g.fillStyle = lan;
+      g.beginPath(); g.arc(lx, ly, rad, 0, 7); g.fill();
+    }
 
-  // 4. Phản chiếu mặt hồ & đom đóm
-  for (let i = 0; i < 16; i++) {
-    const rx = 1105 + (i * 127) % 390;
-    const ry = 485 + (i * 67) % 195;
-    const ra = lights * (0.22 + 0.22 * Math.sin(t * 2.4 + i * 1.4));
-    g.fillStyle = `rgba(255, 224, 132, ${ra})`;
-    g.beginPath(); g.ellipse(rx, ry, 16 + (i % 3) * 5, 2.2, 0, 0, 7); g.fill();
-  }
-  for (let i = 0; i < 18; i++) {
-    const fx = 660 + (i * 157) % 860 + Math.sin(t * 0.8 + i) * 28;
-    const fy = 420 + (i * 93) % 390 + Math.cos(t * 1.1 + i * 1.7) * 18;
-    const fa = lights * (0.35 + 0.55 * Math.max(0, Math.sin(t * 3.2 + i * 2.3)));
-    g.fillStyle = `rgba(235, 255, 152, ${fa})`;
-    g.beginPath(); g.arc(fx, fy, 2.4, 0, 7); g.fill();
+    // 4. Phản chiếu mặt hồ & đom đóm
+    for (let i = 0; i < 16; i++) {
+      const rx = 1105 + (i * 127) % 390;
+      const ry = 485 + (i * 67) % 195;
+      const ra = streetLights * (0.22 + 0.22 * Math.sin(t * 2.4 + i * 1.4));
+      g.fillStyle = `rgba(255, 224, 132, ${ra})`;
+      g.beginPath(); g.ellipse(rx, ry, 16 + (i % 3) * 5, 2.2, 0, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 18; i++) {
+      const fx = 660 + (i * 157) % 860 + Math.sin(t * 0.8 + i) * 28;
+      const fy = 420 + (i * 93) % 390 + Math.cos(t * 1.1 + i * 1.7) * 18;
+      const fa = streetLights * (0.35 + 0.55 * Math.max(0, Math.sin(t * 3.2 + i * 2.3)));
+      g.fillStyle = `rgba(235, 255, 152, ${fa})`;
+      g.beginPath(); g.arc(fx, fy, 2.4, 0, 7); g.fill();
+    }
   }
 
   g.restore();

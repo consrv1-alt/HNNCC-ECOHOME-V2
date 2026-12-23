@@ -1,4 +1,4 @@
-import {settings} from './cloud.js?v=4.3';
+import {settings} from './cloud.js?v=4.4';
 let wanted=true,unlocked=false,inside=false,ctx,loop,audio,version=0,signature='';
 try{wanted=localStorage.getItem('anlac-bgm')!=='off'}catch{}
 const button=()=>document.getElementById('bgm');

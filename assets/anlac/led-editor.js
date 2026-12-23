@@ -1,6 +1,6 @@
 // V4.3: Công cụ căn chỉnh LED viền chung cư trực tiếp trên ảnh world.png (?led_edit=1 hoặc Shift+L)
-import {DEFAULT_LED_STRIPS} from './lighting.js?v=4.3';
-import {settings} from './cloud.js?v=4.3';
+import {DEFAULT_LED_STRIPS} from './lighting.js?v=4.4';
+import {settings} from './cloud.js?v=4.4';
 
 const LOCAL_KEY = 'anlac-led-draft-v43';
 const COLORS = [

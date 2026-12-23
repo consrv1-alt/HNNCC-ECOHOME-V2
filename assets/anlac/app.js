@@ -1,10 +1,11 @@
-import {initBgm,syncBgm} from './bgm.js?v=4.3';
+import {initBgm,syncBgm} from './bgm.js?v=4.4';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=4.3';
-import {openHall,syncHall} from './hall.js?v=4.3';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.3';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.3';
-import {initCommunity,communityState} from './community.js?v=4.3';
+import * as game from './map-game.js?v=4.4';
+import {openHall,syncHall} from './hall.js?v=4.4';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.4';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.4';
+import {initCommunity,communityState} from './community.js?v=4.4';
+import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=4.4';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -17,7 +18,7 @@ const activities={
  bridge:{copy:'Ngắm phong cảnh và dành một lời chúc tốt đẹp cho cộng đồng.',actions:[['wish','🌿 Gửi lời chúc bình an']]},
  bell:{copy:'Một khoảnh khắc thư giãn tại gác chuông.',actions:[['bell','🔔 Gõ chuông tượng trưng']]}
 };
-let place='temple',draftAvatar=data.profile.avatar,day=vnDay(),lastUpdate='';
+let place='temple',draftAvatar=data.profile.avatar,customLook=loadCharacter(),draftLook={...customLook},previewFace='front',previewPose='',previewRaf=0,day=vnDay(),lastUpdate='';
 function save(){try{localStorage.setItem(key,JSON.stringify(data));persisted=true}catch{persisted=false}}
 function refreshFromStorage(){try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved?.profile&&Array.isArray(saved.days)&&Array.isArray(saved.journal))data=saved}}catch{}}
 function markDay(){const d=vnDay();if(!data.days.includes(d)){data.days.push(d);save()}}
@@ -27,7 +28,7 @@ function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})
  $('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());
  $('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
  $('dots').replaceChildren(...Array.from({length:DAILY_LIMIT},(_,i)=>{let el=document.createElement('i');if(i<n)el.className='available';return el}));
- drawPlace();game.setPlayer(p.avatar,p.name);
+ drawPlace();game.setPlayer(p.avatar,p.name,customLook);
  if(!persisted)$('message').textContent='Trình duyệt không cho phép lưu dữ liệu. Tiến độ có thể mất khi đóng trang.';
 }
 const enabled=k=>settings.features[k]!==false;
@@ -42,7 +43,7 @@ function perform(kind,label){
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
 game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
-function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name)})}
+function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name,customLook)})}
 $('hall-enter').onclick=enterHall;
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
@@ -125,7 +126,39 @@ let feedbackTimer;
 new MutationObserver(()=>{const t=$('message').textContent;clearTimeout(feedbackTimer);$('action-feedback').textContent=t;$('action-feedback').hidden=!t||!$('interaction-panel').hidden;if(t)feedbackTimer=setTimeout(()=>$('action-feedback').hidden=true,4500)}).observe($('message'),{childList:true,characterData:true,subtree:true});
 initBgm();initCommunity(request,updateCommunityProfile);initCloud(applySettings);
 function drawAvatars(){$('avatars').replaceChildren(...AVATARS.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Nhân vật '+(AVATARS.indexOf(a)+1));b.setAttribute('aria-pressed',String(a===draftAvatar));b.onclick=()=>{draftAvatar=a;drawAvatars()};return b}))}
-$('edit').onclick=()=>{$('nickname').value=communityProfile?.name||data.profile.name;draftAvatar=communityProfile?.avatar||data.profile.avatar;$('profile-error').textContent='';drawAvatars();$('profile-dialog').showModal()};
-$('cancel').onclick=()=>$('profile-dialog').close();$('profile-form').onsubmit=async e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;const b=$('profile-save');b.disabled=true;try{if(cloudStatus()==='approved'){await saveCommunityProfile(name,draftAvatar)}else{refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render()}$('profile-dialog').close()}catch(err){$('profile-error').textContent=err.message}finally{b.disabled=false}};
+function drawStudioControls(){
+ drawAvatars();
+ const chip=(items,cur,onPick)=>items.map(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.label;b.setAttribute('aria-pressed',String(it.id===cur));b.onclick=()=>{onPick(it.id);drawStudioControls()};return b});
+ const swatch=(items,cur,onPick)=>items.map(it=>{const b=document.createElement('button');b.type='button';b.className='swatch-btn';b.title=it.label;b.setAttribute('aria-label',it.label);b.setAttribute('aria-pressed',String(it.id===cur));b.innerHTML=it.hex?`<i style="background:${it.hex}"></i><span>${it.label}</span>`:`<i class="auto-swatch">✦</i><span>${it.label}</span>`;b.onclick=()=>{onPick(it.id);drawStudioControls()};return b});
+ $('char-hair-styles').replaceChildren(...chip(HAIR_STYLES,draftLook.hairStyle,id=>{draftLook.hairStyle=id}));
+ $('char-hair-colors').replaceChildren(...swatch(HAIR_COLORS,draftLook.hairColor,id=>{draftLook.hairColor=id}));
+ $('char-robe-colors').replaceChildren(...swatch(ROBE_COLORS,draftLook.robeColor,id=>{draftLook.robeColor=id}));
+ $('char-accessories').replaceChildren(...chip(ACCESSORIES,draftLook.accessory,id=>{draftLook.accessory=id}));
+}
+function runStudioPreview(){
+ cancelAnimationFrame(previewRaf);
+ const cvPrev=$('char-preview');if(!cvPrev||!$('profile-dialog').open)return;
+ game.drawCharacterPreview(cvPrev,draftAvatar,draftLook,{face:previewFace,pose:previewPose,t:performance.now()/1000});
+ previewRaf=requestAnimationFrame(runStudioPreview);
+}
+document.querySelectorAll('[data-ctab]').forEach(btn=>btn.onclick=()=>{
+ const target=btn.dataset.ctab;
+ document.querySelectorAll('[data-ctab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ctab===target)));
+ document.querySelectorAll('[data-cpane]').forEach(p=>p.hidden=p.dataset.cpane!==target);
+});
+document.querySelectorAll('[data-pface]').forEach(btn=>btn.onclick=()=>{
+ previewFace=btn.dataset.pface;
+ document.querySelectorAll('[data-pface]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pface===previewFace)));
+});
+document.querySelectorAll('[data-ppose]').forEach(btn=>btn.onclick=()=>{
+ previewPose=btn.dataset.ppose;
+ document.querySelectorAll('[data-ppose]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ppose===previewPose)));
+});
+$('char-random').onclick=()=>{draftAvatar=AVATARS[Math.floor(Math.random()*AVATARS.length)];draftLook=randomCharacter();drawStudioControls()};
+$('char-reset').onclick=()=>{draftLook=defaultCharacter();drawStudioControls()};
+$('profile-dialog').addEventListener('close',()=>cancelAnimationFrame(previewRaf));
+$('edit').onclick=()=>{$('nickname').value=communityProfile?.name||data.profile.name;draftAvatar=communityProfile?.avatar||data.profile.avatar;draftLook={...customLook};previewFace='front';previewPose='';$('profile-error').textContent='';drawStudioControls();$('profile-dialog').showModal();runStudioPreview()};
+$('cancel').onclick=()=>$('profile-dialog').close();
+$('profile-form').onsubmit=async e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;const b=$('profile-save');b.disabled=true;try{customLook=saveCharacter(draftLook);if(cloudStatus()==='approved'){await saveCommunityProfile(name,draftAvatar)}else{refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render()}$('profile-dialog').close()}catch(err){$('profile-error').textContent=err.message}finally{b.disabled=false}};
 window.addEventListener('storage',e=>{if(e.key===key){if(e.newValue===null)data=fresh();else refreshFromStorage();render()}});
 function resume(){if(document.visibilityState==='visible'){refreshFromStorage();markDay();render()}}document.addEventListener('visibilitychange',resume);setInterval(()=>{if(vnDay()!==day)resume()},30000);markDay();render();
