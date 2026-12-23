@@ -1,10 +1,11 @@
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
-export let db=null,user=null;
+export let db=null,user=null,settings={};
 let list=[];
 export async function connect(){if(!SUPABASE_URL)return null;if(!db){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');db=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}user=(await db.auth.getSession()).data.session?.user||null;return db}
 export const login=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
 export const activitiesFor=place=>list.filter(x=>x.place===place);
 export async function initCloud(redraw){try{if(!await connect())return;
+ const s=await db.from('anlac_settings').select('data').eq('id',1).maybeSingle();settings=s.data?.data||{};redraw();
  const b=document.createElement('button');b.type='button';b.className='quiet';document.querySelector('.top').append(b);
  if(!user){b.textContent='Đăng nhập Google';b.onclick=login}
  else{let {data:me,error}=await db.from('anlac_residents').select('status').eq('user_id',user.id).maybeSingle();if(error)throw error;

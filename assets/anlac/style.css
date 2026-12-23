@@ -19,3 +19,12 @@ html.lock{overflow:hidden}#stage.full{position:fixed;inset:0;z-index:50;height:1
 
 #bless{position:fixed;z-index:60;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translate(-50%,-12px);width:min(92vw,460px);text-align:center;background:#fff6d8;color:#5a2a0c;border:2px solid #d9a842;border-radius:14px;padding:12px 16px;font:600 16px/1.5 Georgia,serif;box-shadow:0 8px 24px #0004;opacity:0;pointer-events:none;transition:.4s}#bless.show{opacity:1;transform:translate(-50%,0)}
 #hall .bar p.wish{width:min(100%,520px);background:#fff6d8;color:#5a2a0c;text-shadow:none;border:2px solid #d9a842;border-radius:14px;padding:10px 14px;font:600 17px/1.45 Georgia,serif}
+
+/* V3.3 bố cục gọn */
+.top{padding-top:8px;padding-bottom:8px;flex-wrap:wrap}main.v33{max-width:1500px;padding:10px}
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}.hero>img{width:56px;height:56px;object-fit:contain}.hero h1{font-size:24px}.hero .profile{background:none;border:0;padding:0;min-width:0;width:auto;gap:6px}.hero .profile span{font-size:20px}.hero .profile small{display:none}
+.chips{margin-left:auto;display:grid;grid-template-columns:repeat(4,auto);gap:6px}.chips>div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:5px 12px;text-align:center}.chips small{display:block;font-size:11px;color:#58736a}.chips strong{font-size:18px}
+#notice{background:#fff6d8;border:1px solid #d9a842;border-radius:12px;padding:8px 12px;margin:0 0 10px;color:#5a2a0c}
+.v33 .layout{grid-template-columns:minmax(0,1fr) 300px}.v33 .map-panel{padding:8px}.v33 .places{display:grid;grid-template-columns:repeat(6,1fr)}.v33 .action-panel h2{margin:0 0 8px;font-size:18px}
+.v33 #stage{height:max(420px,calc(100dvh - 230px))}.v33 #stage.full{height:100dvh}
+@media(max-width:800px){.v33 .layout{grid-template-columns:1fr}.chips{margin:0;width:100%;grid-template-columns:repeat(4,1fr)}.chips>div{padding:4px}.v33 .places{grid-template-columns:repeat(3,1fr)}.v33 #stage{height:58dvh}.v33 #stage.full{height:100dvh}}

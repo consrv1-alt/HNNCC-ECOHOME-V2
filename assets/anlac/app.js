@@ -1,8 +1,8 @@
-import {AVATARS,DAILY_LIMIT,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.2';
-import {openHall} from './hall.js?v=3.2';
-import {sfx,sfxOn,toggleSfx,blessing,toast} from './sfx.js?v=3.2';
-import {initCloud,activitiesFor} from './cloud.js?v=3.2';
+import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
+import * as game from './map-game.js?v=3.3';
+import {openHall} from './hall.js?v=3.3';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.3';
+import {initCloud,activitiesFor,settings} from './cloud.js?v=3.3';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -38,7 +38,8 @@ game.connect({select(id){place=id;lastUpdate='';$('message').textContent='';draw
 function enterHall(){sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
-initCloud(()=>drawPlace());
+function applySettings(){const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);if(s.title)$('title').textContent=s.title;$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('journal-box').hidden=!s.show_journal;$('limit-note').textContent=DAILY_LIMIT;render()}
+initCloud(applySettings);
 function drawAvatars(){$('avatars').replaceChildren(...AVATARS.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Nhân vật '+(AVATARS.indexOf(a)+1));b.setAttribute('aria-pressed',String(a===draftAvatar));b.onclick=()=>{draftAvatar=a;drawAvatars()};return b}))}
 $('edit').onclick=()=>{$('nickname').value=data.profile.name;draftAvatar=data.profile.avatar;drawAvatars();$('profile-dialog').showModal()};
 $('cancel').onclick=()=>$('profile-dialog').close();$('profile-form').onsubmit=e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render();$('profile-dialog').close()};

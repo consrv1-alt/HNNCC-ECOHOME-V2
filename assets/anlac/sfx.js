@@ -32,6 +32,8 @@ export function sfx(kind){if(!on)return;try{if(!ctx)setup();ctx.resume();if(!SOU
 setInterval(()=>{if(on&&ctx&&!document.hidden)SOUNDS.bird()},9000);
 const WISHES=['Chúc gia đình bạn thân tâm an lạc, vạn sự cát tường.','Chúc ông bà, cha mẹ nhiều sức khỏe, sống lâu vui vẻ.','Chúc nhà mình trên thuận dưới hòa, ấm êm hạnh phúc.','Chúc bạn công việc hanh thông, lòng luôn nhẹ nhàng.','Chúc các cháu chăm ngoan, học hành tiến tới.','Chúc cư dân Ecohome xóm giềng thuận hòa, bình an.','Mong bạn gieo điều lành, gặp nhiều duyên tốt.','Chúc một ngày bớt lo toan, thêm nụ cười.','Cầu cho mưa thuận gió hòa, quốc thái dân an.','Mong những người bạn thương luôn được bình an.'];
 let last=-1;
-export function blessing(){let i;do i=Math.random()*WISHES.length|0;while(i===last);last=i;return WISHES[i]}
+let custom=[];
+export function setWishes(w){custom=Array.isArray(w)?w.filter(Boolean):[]}
+export function blessing(){if(custom.length)return custom[Math.random()*custom.length|0];let i;do i=Math.random()*WISHES.length|0;while(i===last);last=i;return WISHES[i]}
 let timer;
 export function toast(text){let e=document.getElementById('bless');if(!e){e=Object.assign(document.createElement('div'),{id:'bless'});e.setAttribute('role','status');document.body.append(e)}e.textContent='🪷 '+text;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),6000)}
