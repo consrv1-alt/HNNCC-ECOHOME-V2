@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {checkinInput,adminInput,uuid} from '../lib/conference-v28.js';
-const messages={V28_CLOSED:'Cổng check-in chưa mở hoặc đã đóng.',V28_VERIFY:'Mã căn hoặc KEY không hợp lệ, hoặc căn chưa có trong danh sách hội nghị.',V28_FORBIDDEN:'Không có quyền thực hiện.',V28_NOT_FOUND:'Không tìm thấy hồ sơ.',V28_LOCKED:'Hội nghị đã công bố hoặc kết thúc; không được sửa nội dung đã chốt.',V28_ACTIVE:'Đóng phiên hội nghị trước khi công bố phiên mới.',V28_DENOMINATOR:'Danh sách căn hộ đang hoạt động trống hoặc lớn hơn số liệu chính thức. Kiểm tra lại.',V28_REVIEW:'Yêu cầu không còn chờ xử lý.',V28_INVALID:'Thông tin không hợp lệ.'};
+import {validateMenu} from '../assets/menu-v281.js';
+const messages={V281_MENU_CONFLICT:'Menu đã được thay đổi ở thiết bị khác. Tải lại trước khi lưu.',V28_CLOSED:'Cổng check-in chưa mở hoặc đã đóng.',V28_VERIFY:'Mã căn hoặc KEY không hợp lệ, hoặc căn chưa có trong danh sách hội nghị.',V28_FORBIDDEN:'Không có quyền thực hiện.',V28_NOT_FOUND:'Không tìm thấy hồ sơ.',V28_LOCKED:'Hội nghị đã công bố hoặc kết thúc; không được sửa nội dung đã chốt.',V28_ACTIVE:'Đóng phiên hội nghị trước khi công bố phiên mới.',V28_DENOMINATOR:'Danh sách căn hộ đang hoạt động trống hoặc lớn hơn số liệu chính thức. Kiểm tra lại.',V28_REVIEW:'Yêu cầu không còn chờ xử lý.',V28_INVALID:'Thông tin không hợp lệ.'};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(s,b)=>res.status(s).json(b);
@@ -22,6 +23,7 @@ export default async function handler(req,res){
  try{
   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!b||JSON.stringify(b).length>4300000)return send(400,{error:'Yêu cầu không hợp lệ'});
   const d=b.data||{};
+  if(b.action==='menu_get')return send(200,await http('/rest/v1/rpc/hnn_menu_rpc_v281',{p_action:'get',p_actor:null,p_data:{}}));
   if(b.action==='public')return send(200,await rpc('public',null,{}));
   if(b.action==='doc_open'){if(!uuid(d.id))throw Error('ID không hợp lệ');return send(200,await openDoc(await rpc('doc_open',null,{id:d.id})))}
   if(b.action==='checkin'){
@@ -31,6 +33,10 @@ export default async function handler(req,res){
   const token=String(req.headers.authorization||'').match(/^Bearer (\S+)$/)?.[1];if(!token)return send(401,{error:'Cần đăng nhập quản trị'});
   const user=await http('/auth/v1/user',undefined,anon,token),roles=await http('/rest/v1/hnn_admins?user_id=eq.'+encodeURIComponent(user.id)+'&select=role');
   if(roles[0]?.role!=='super')return send(403,{error:'Chỉ Super Admin được quản trị hội nghị và tài liệu'});
+  if(b.action==='menu_save'){
+   if(!Number.isInteger(d.revision)||d.revision<0)throw Error('Phiên bản menu không hợp lệ');
+   return send(200,await http('/rest/v1/rpc/hnn_menu_rpc_v281',{p_action:'save',p_actor:user.id,p_data:{revision:d.revision,items:validateMenu(d.items)}}));
+  }
   if(b.action==='upload'){
    const types={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'},ext=types[d.type];if(!ext||typeof d.base64!=='string'||d.base64.length>4194304||! /^[A-Za-z0-9+/]+={0,2}$/.test(d.base64))throw Error('Chỉ nhận PDF/JPG/PNG/WEBP tối đa 3 MB');
    const bytes=Buffer.from(d.base64,'base64'),signature=ext==='pdf'?bytes.subarray(0,5).toString()==='%PDF-':ext==='jpg'?bytes.subarray(0,3).equals(Buffer.from([255,216,255])):ext==='png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP';
