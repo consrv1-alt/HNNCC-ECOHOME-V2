@@ -90,7 +90,7 @@
             z-index: 9999;
         }
     </style>
-    <link rel="stylesheet" href="/assets/resident-app.css?v=2.8.4">
+    <link rel="stylesheet" href="/assets/resident-app.css?v=2.8.3">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -214,14 +214,13 @@
         <section id="view-home" class="tab-view active space-y-6">
             <div class="app-hero">
                 <div class="app-hero-content">
-                    <span class="app-hero-badge">Cổng cư dân · <span data-meeting-year>2026</span></span>
+                    <span class="app-hero-badge"><img class="eco-badge-icon" src="/assets/icons3d/building.png" alt="" width="22" height="22" aria-hidden="true" decoding="async" > ECOHOME NHƠN BÌNH · <span data-meeting-year>2026</span></span>
                     <h1 id="meetingTitle">Hội nghị nhà chung cư Ecohome Nhơn Bình 2026</h1>
-                    
+                    <p>Tra cứu tài liệu, tham gia biểu quyết và gửi ý kiến trực tiếp tới Ban Quản Trị.</p>
                     <p id="ecoThemeGreeting" hidden></p>
                 </div>
                 <div class="app-hero-art" aria-hidden="true"><img class="eco-community-art" src="/assets/icons3d/community.png" alt="" width="360" height="360" aria-hidden="true" decoding="async" ></div>
             </div>
-            <div class="home-overview-v284">
             <section id="liveAttendanceCard" class="live-attendance" aria-labelledby="liveHeading">
                 <div class="live-head"><div><h2 id="liveHeading">Điểm danh hội nghị</h2><p id="liveTitle">Đang tải phiên hội nghị...</p><p id="liveMeetingTime"></p></div><span id="liveState" class="live-state">Đang tải</span></div>
                 <div class="live-body"><div class="live-primary">
@@ -236,11 +235,6 @@
                 </div></div>
                 <div class="live-footer"><div><small id="liveUpdated" role="status">Đang kết nối...</small><small>Check-in chưa thay thế xác minh tư cách tham dự.</small></div><div class="live-actions"><button id="liveRefresh" type="button" class="live-secondary">Cập nhật</button><a class="live-cta" href="/utilities#checkin">Điểm danh ngay</a></div></div>
             </section>
-            <section class="home-info-grid" aria-label="Thông tin mới và lịch">
-                <article class="home-notices"><h2><img src="/assets/icons3d/chat.png" alt=""> Thông báo mới</h2><div id="liveNotices">Đang tải...</div><a href="/utilities#notices">Xem tất cả thông báo →</a></article>
-                <article class="home-date"><h2><img src="/assets/icons3d/calendar.png" alt=""> Hôm nay</h2><strong id="liveToday">—</strong><p id="liveLunar">—</p><a href="/utilities#calendar">Mở lịch âm dương →</a><div class="home-library-mini"><strong id="liveDocCount">—</strong><a href="/utilities#library">Xem thư viện hồ sơ →</a></div></article>
-            </section>
-            </div>
             <section aria-labelledby="appQuickHeading" class="app-quick-section">
                 <h2 id="appQuickHeading">Tiện ích cư dân</h2>
                 <div class="app-quick-grid" id="appHomeQuickGrid">
@@ -260,6 +254,10 @@
                         <span class="app-quick-icon mint"><img class="eco-icon" src="/assets/icons3d/chat.png" alt="" width="40" height="40" aria-hidden="true" decoding="async" ></span><span class="app-quick-text"><strong>Hỏi đáp / góp ý</strong><small>Gửi kiến nghị BQT</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
                     </button>
                 </div>
+            </section>
+            <section class="home-info-grid" aria-label="Thông tin mới và lịch">
+                <article class="home-notices"><h2><img src="/assets/icons3d/chat.png" alt=""> Thông báo mới</h2><div id="liveNotices">Đang tải...</div><a href="/utilities#notices">Xem tất cả thông báo →</a></article>
+                <article class="home-date"><h2><img src="/assets/icons3d/calendar.png" alt=""> Hôm nay</h2><strong id="liveToday">—</strong><p id="liveLunar">—</p><a href="/utilities#calendar">Mở lịch âm dương →</a><div class="home-library-mini"><strong id="liveDocCount">—</strong><a href="/utilities#library">Xem thư viện hồ sơ →</a></div></article>
             </section>
             <h2 class="app-section-title">Tổng quan hội nghị</h2>
 
@@ -293,7 +291,6 @@
                 </div>
             </div>
 
-            <details class="home-analysis-v284"><summary>Chi tiết đánh giá vận hành <span>6 tiêu chí · Danh sách phiếu</span></summary>
             <!-- SLA Criteria Breakdown -->
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -357,7 +354,6 @@
                     </table>
                 </div>
             </div>
-            </details>
         </section>
 
         <!-- ============================================================== -->
@@ -871,12 +867,12 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js?v=2.8.4"></script>
+    <script src="/assets/resident-ui.js?v=2.8.3"></script>
     <script src="/assets/brand.js?v=2.4.1"></script>
     <script src="/assets/theme.js?v=2.6.3"></script>
     <script src="/assets/resident-api.js?v=2.8.1"></script>
     <script src="/assets/regulations.js?v=2.6"></script>
-    <script type="module" src="/assets/resident-menu-v281.js?v=2.8.4"></script>
-    <script type="module" src="/assets/home-live-v282.js?v=2.8.4"></script>
+    <script type="module" src="/assets/resident-menu-v281.js?v=2.8.3"></script>
+    <script type="module" src="/assets/home-live-v282.js?v=2.8.3"></script>
 </body>
 </html>
