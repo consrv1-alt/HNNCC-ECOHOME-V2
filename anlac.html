@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=4.3">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=4.4">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -124,6 +124,58 @@
 </div></div></section></div>
 </main>
 
-<dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><p id="profile-error" role="status"></p><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div></form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=4.3"></script>
+<dialog id="profile-dialog" class="char-studio-dialog"><form id="profile-form" class="char-studio-form">
+  <div class="char-studio-head">
+    <h2>✨ Tùy chỉnh nhân vật</h2>
+    <div class="char-head-tools">
+      <button type="button" id="char-random" class="quiet btn-xs" title="Phối ngẫu nhiên">🎲 Phối nhanh</button>
+      <button type="button" id="char-reset" class="quiet btn-xs" title="Về mặc định">↺</button>
+    </div>
+  </div>
+  <div class="char-studio-body">
+    <div class="char-preview-col">
+      <div class="char-preview-stage">
+        <canvas id="char-preview" width="180" height="210" aria-label="Xem trước nhân vật"></canvas>
+      </div>
+      <div class="char-preview-controls">
+        <div class="char-seg" role="group" aria-label="Góc nhìn">
+          <button type="button" data-pface="front" aria-pressed="true">Trước</button>
+          <button type="button" data-pface="side" aria-pressed="false">Ngang</button>
+          <button type="button" data-pface="back" aria-pressed="false">Sau</button>
+        </div>
+        <div class="char-seg" role="group" aria-label="Động tác">
+          <button type="button" data-ppose="" aria-pressed="true">Đứng</button>
+          <button type="button" data-ppose="heart" aria-pressed="false">Chào</button>
+          <button type="button" data-ppose="incense" aria-pressed="false">Lễ</button>
+        </div>
+      </div>
+    </div>
+    <div class="char-options-col">
+      <label class="char-name-label" for="nickname">Tên hiển thị (biệt danh)</label>
+      <input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc">
+      <div class="char-tabs" role="tablist">
+        <button type="button" role="tab" data-ctab="base" aria-selected="true">Mẫu gốc</button>
+        <button type="button" role="tab" data-ctab="hair" aria-selected="false">Tóc</button>
+        <button type="button" role="tab" data-ctab="robe" aria-selected="false">Trang phục</button>
+        <button type="button" role="tab" data-ctab="acc" aria-selected="false">Phụ kiện</button>
+      </div>
+      <div class="char-pane" data-cpane="base">
+        <fieldset><legend>Chọn mẫu nhân vật</legend><div id="avatars"></div></fieldset>
+      </div>
+      <div class="char-pane" data-cpane="hair" hidden>
+        <fieldset><legend>Kiểu tóc</legend><div id="char-hair-styles" class="char-chip-grid"></div></fieldset>
+        <fieldset><legend>Màu tóc</legend><div id="char-hair-colors" class="char-swatch-grid"></div></fieldset>
+      </div>
+      <div class="char-pane" data-cpane="robe" hidden>
+        <fieldset><legend>Màu áo tràng / trang phục</legend><div id="char-robe-colors" class="char-swatch-grid"></div></fieldset>
+      </div>
+      <div class="char-pane" data-cpane="acc" hidden>
+        <fieldset><legend>Phụ kiện đặc trưng</legend><div id="char-accessories" class="char-chip-grid"></div></fieldset>
+      </div>
+    </div>
+  </div>
+  <p id="profile-error" role="status"></p>
+  <div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div>
+</form></dialog>
+<script type="module" src="/assets/anlac/app.js?v=4.4"></script>
 </body></html>
