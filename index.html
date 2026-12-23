@@ -90,7 +90,7 @@
             z-index: 9999;
         }
     </style>
-    <link rel="stylesheet" href="/assets/resident-app.css?v=2.6.4">
+    <link rel="stylesheet" href="/assets/resident-app.css?v=2.8.3">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -112,8 +112,8 @@
                         <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Ecohome Nhơn Bình</div>
                         <div class="flex items-center gap-1.5 mt-0.5">
                             <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold"><span data-meeting-year>2026</span></span>
-                            <span id="headerAttendancePill" class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                                <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1"></span>0%
+                            <span id="headerAttendancePill" aria-label="Tỷ lệ căn hộ đã check-in" class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                Check-in —
                             </span>
                         </div>
                     </div>
@@ -221,9 +221,23 @@
                 </div>
                 <div class="app-hero-art" aria-hidden="true"><img class="eco-community-art" src="/assets/icons3d/community.png" alt="" width="360" height="360" aria-hidden="true" decoding="async" ></div>
             </div>
+            <section id="liveAttendanceCard" class="live-attendance" aria-labelledby="liveHeading">
+                <div class="live-head"><div><h2 id="liveHeading">Điểm danh hội nghị</h2><p id="liveTitle">Đang tải phiên hội nghị...</p><p id="liveMeetingTime"></p></div><span id="liveState" class="live-state">Đang tải</span></div>
+                <div class="live-body"><div class="live-primary">
+                    <span class="live-label">Tỷ lệ căn hộ đã check-in</span>
+                    <strong id="kpiAttendancePct">—</strong><p id="kpiAttendanceSub">Đang tải số liệu</p>
+                    <div id="liveMeter" class="live-meter" role="progressbar" aria-label="Tỷ lệ căn đã check-in" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="liveBar"></span><span id="liveVerifiedBar"></span></div>
+                    <div class="live-legend"><span>Đã xác minh</span><span>Đã check-in (gồm chờ xác minh)</span></div>
+                </div><div class="live-details">
+                    <div><span>Đã xác minh</span><strong id="liveConfirmed">—</strong></div>
+                    <div><span>Chờ BQT xác minh</span><strong id="livePending">—</strong></div>
+                    <div><span>Diện tích đã xác minh</span><strong id="liveArea">—</strong></div>
+                </div></div>
+                <div class="live-footer"><div><small id="liveUpdated" role="status">Đang kết nối...</small><small>Check-in chưa thay thế xác minh tư cách tham dự.</small></div><div class="live-actions"><button id="liveRefresh" type="button" class="live-secondary">Cập nhật</button><a class="live-cta" href="/utilities#checkin">Điểm danh ngay</a></div></div>
+            </section>
             <section aria-labelledby="appQuickHeading" class="app-quick-section">
                 <h2 id="appQuickHeading">Tiện ích cư dân</h2>
-                <div class="app-quick-grid">
+                <div class="app-quick-grid" id="appHomeQuickGrid">
                     <button type="button" data-quick-nav="voting" onclick="switchTab('voting')" class="app-quick-card">
                         <span class="app-quick-icon mint"><img class="eco-icon" src="/assets/icons3d/vote.png" alt="" width="40" height="40" aria-hidden="true" decoding="async" ></span><span class="app-quick-text"><strong>Nội dung &amp; biểu quyết</strong><small>Tờ trình hội nghị</small></span><i class="fa-solid fa-chevron-right app-quick-arrow"></i>
                     </button>
@@ -241,19 +255,14 @@
                     </button>
                 </div>
             </section>
+            <section class="home-info-grid" aria-label="Thông tin mới và lịch">
+                <article class="home-notices"><h2><img src="/assets/icons3d/chat.png" alt=""> Thông báo mới</h2><div id="liveNotices">Đang tải...</div><a href="/utilities#notices">Xem tất cả thông báo →</a></article>
+                <article class="home-date"><h2><img src="/assets/icons3d/calendar.png" alt=""> Hôm nay</h2><strong id="liveToday">—</strong><p id="liveLunar">—</p><a href="/utilities#calendar">Mở lịch âm dương →</a><div class="home-library-mini"><strong id="liveDocCount">—</strong><a href="/utilities#library">Xem thư viện hồ sơ →</a></div></article>
+            </section>
             <h2 class="app-section-title">Tổng quan hội nghị</h2>
 
             <!-- KPI Cards -->
-            <div class="app-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-                        <span>Tỷ Lệ Điểm Danh</span>
-                        <img class="eco-kpi-icon" src="/assets/icons3d/people.png" alt="" width="46" height="46" aria-hidden="true" decoding="async" >
-                    </div>
-                    <div id="kpiAttendancePct" class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">0%</div>
-                    <div id="kpiAttendanceSub" class="text-xs text-slate-500 mt-1">0 / 0 căn hộ tham dự</div>
-                </div>
-
+            <div class="app-kpi-grid grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-500">
                         <span>Chỉ Số Hài Lòng BQL</span>
@@ -858,11 +867,12 @@
     <!-- ================================================================== -->
     <!-- MAIN APPLICATION SCRIPT                                            -->
     <!-- ================================================================== -->
-    <script src="/assets/resident-ui.js?v=2.6.3"></script>
+    <script src="/assets/resident-ui.js?v=2.8.3"></script>
     <script src="/assets/brand.js?v=2.4.1"></script>
     <script src="/assets/theme.js?v=2.6.3"></script>
     <script src="/assets/resident-api.js?v=2.8.1"></script>
     <script src="/assets/regulations.js?v=2.6"></script>
-    <script type="module" src="/assets/resident-menu-v281.js?v=2.8.1"></script>
+    <script type="module" src="/assets/resident-menu-v281.js?v=2.8.3"></script>
+    <script type="module" src="/assets/home-live-v282.js?v=2.8.3"></script>
 </body>
 </html>
