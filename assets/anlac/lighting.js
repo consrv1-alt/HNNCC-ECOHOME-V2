@@ -237,6 +237,101 @@ export function drawStreetPosts(g, streetLights, t) {
   }
 }
 
+// V4.5: Hiệu ứng thiên nhiên & chiếu sáng đồng bộ thời gian thực (mây trôi, tia nắng sớm, chim bay, trăng sao, đèn đường & LED)
+function drawSkyEffects(g, state, t) {
+  const { phase, night, sunset, dawn, stars = 0 } = state;
+
+  // 1. Mây mềm trôi nhẹ (ban ngày trắng trong, hoàng hôn ánh cam hồng, bình minh ánh vàng)
+  if (night < 0.48) {
+    g.save();
+    const cloudAlpha = (1 - night * 1.4) * 0.24;
+    const cloudColor = sunset > 0.1
+      ? `rgba(255, 198, 168, ${cloudAlpha})`
+      : dawn > 0.1
+      ? `rgba(255, 232, 196, ${cloudAlpha})`
+      : `rgba(255, 255, 255, ${cloudAlpha})`;
+    g.fillStyle = cloudColor;
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 340 + t * (9 + (i % 3) * 3)) % 1920) - 120;
+      const cy = 46 + (i % 3) * 44;
+      const s = 0.8 + (i % 3) * 0.25;
+      g.beginPath();
+      g.ellipse(cx, cy, 62 * s, 18 * s, 0, 0, 7);
+      g.ellipse(cx - 32 * s, cy + 5 * s, 38 * s, 14 * s, 0, 0, 7);
+      g.ellipse(cx + 34 * s, cy + 4 * s, 42 * s, 14 * s, 0, 0, 7);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  // 2. Tia nắng sớm (Bình minh) hoặc nắng chiều ấm (Hoàng hôn)
+  if (dawn > 0.05 || sunset > 0.05) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const rayAlpha = Math.max(dawn, sunset) * 0.22;
+    const isDawn = dawn >= sunset;
+    const originX = isDawn ? 1560 : 120;
+    const rayColor = isDawn ? `rgba(255, 232, 168, ${rayAlpha})` : `rgba(255, 168, 108, ${rayAlpha})`;
+    for (let i = 0; i < 4; i++) {
+      const spread = 160 + i * 240 + Math.sin(t * 0.4 + i) * 18;
+      const grad = g.createLinearGradient(originX, 0, isDawn ? originX - spread : originX + spread, 720);
+      grad.addColorStop(0, rayColor);
+      grad.addColorStop(1, 'rgba(255, 200, 120, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(originX, 0);
+      g.lineTo(isDawn ? originX - spread : originX + spread, 720);
+      g.lineTo(isDawn ? originX - spread - 120 : originX + spread + 120, 720);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+  }
+
+  // 3. Đàn chim bay lượn nhẹ lúc bình minh & chiều tối
+  if (phase === 'dawn' || phase === 'dusk') {
+    g.save();
+    g.strokeStyle = phase === 'dawn' ? 'rgba(62, 52, 46, 0.55)' : 'rgba(48, 28, 36, 0.55)';
+    g.lineWidth = 1.8;
+    g.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const bx = ((t * 26 + i * 190) % 1840) - 80;
+      const by = 92 + (i % 3) * 32 + Math.sin(t * 2 + i) * 8;
+      const flap = Math.sin(t * 8 + i * 1.3) * 4.5;
+      g.beginPath();
+      g.moveTo(bx - 8, by + flap);
+      g.quadraticCurveTo(bx - 3, by - 4, bx, by);
+      g.quadraticCurveTo(bx + 3, by - 4, bx + 8, by + flap);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // 4. Trăng lưỡi liềm & sao lấp lánh ban đêm
+  if (stars > 0.05) {
+    g.save();
+    for (let i = 0; i < 32; i++) {
+      const sx = (i * 193 + 67) % 1620 + 24;
+      const sy = (i * 47 + 18) % 135 + 12;
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + i * 2.1));
+      g.fillStyle = `rgba(255, 250, 224, ${stars * tw * 0.85})`;
+      g.beginPath(); g.arc(sx, sy, (i % 3 === 0) ? 1.8 : 1.2, 0, 7); g.fill();
+    }
+    // Vầng trăng dịu ở góc phải trên
+    const mx = 1480, my = 86;
+    const moonGlow = g.createRadialGradient(mx, my, 6, mx, my, 62);
+    moonGlow.addColorStop(0, `rgba(255, 246, 206, ${stars * 0.42})`);
+    moonGlow.addColorStop(1, 'rgba(255, 240, 190, 0)');
+    g.fillStyle = moonGlow;
+    g.beginPath(); g.arc(mx, my, 62, 0, 7); g.fill();
+    g.fillStyle = `rgba(255, 248, 214, ${stars * 0.92})`;
+    g.beginPath(); g.arc(mx, my, 18, 0, 7); g.fill();
+    g.fillStyle = 'rgba(12, 22, 48, 0.92)';
+    g.beginPath(); g.arc(mx + 7, my - 4, 15, 0, 7); g.fill();
+    g.restore();
+  }
+}
+
 export function drawAtmosphereAndLights(g, state, t, customStrips = null) {
   const { night, sunset, dawn, streetLights = state.lights, ledLights = state.lights, stars = 0 } = state;
 
@@ -264,18 +359,7 @@ export function drawAtmosphereAndLights(g, state, t, customStrips = null) {
     g.fillRect(0, 0, 1672, 941);
   }
 
-  // Sao lấp lánh nhẹ trên nền trời trên cao khi về đêm
-  if (stars > 0.05) {
-    g.save();
-    for (let i = 0; i < 28; i++) {
-      const sx = (i * 193 + 67) % 1620 + 24;
-      const sy = (i * 47 + 18) % 130 + 12;
-      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + i * 2.1));
-      g.fillStyle = `rgba(255, 250, 224, ${stars * tw * 0.85})`;
-      g.beginPath(); g.arc(sx, sy, (i % 3 === 0) ? 1.8 : 1.2, 0, 7); g.fill();
-    }
-    g.restore();
-  }
+  drawSkyEffects(g, state, t);
 
   if (streetLights <= 0.02 && ledLights <= 0.02) return;
 

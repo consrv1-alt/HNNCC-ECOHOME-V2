@@ -1,11 +1,12 @@
-import {initBgm,syncBgm} from './bgm.js?v=4.4';
+import {initBgm,syncBgm} from './bgm.js?v=4.6';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=4.4';
-import {openHall,syncHall} from './hall.js?v=4.4';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.4';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.4';
-import {initCommunity,communityState} from './community.js?v=4.4';
-import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=4.4';
+import * as game from './map-game.js?v=4.6';
+import {openHall,syncHall} from './hall.js?v=4.6';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.6';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.6';
+import {initCommunity,communityState} from './community.js?v=4.6';
+import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=4.6';
+import {loadMerit,levelFor,awardMerit} from './merit.js?v=4.6';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -18,13 +19,37 @@ const activities={
  bridge:{copy:'Ngắm phong cảnh và dành một lời chúc tốt đẹp cho cộng đồng.',actions:[['wish','🌿 Gửi lời chúc bình an']]},
  bell:{copy:'Một khoảnh khắc thư giãn tại gác chuông.',actions:[['bell','🔔 Gõ chuông tượng trưng']]}
 };
-let place='temple',draftAvatar=data.profile.avatar,customLook=loadCharacter(),draftLook={...customLook},previewFace='front',previewPose='',previewRaf=0,day=vnDay(),lastUpdate='';
+let place='temple',draftAvatar=data.profile.avatar,customLook=loadCharacter(),draftLook={...customLook},meritState=loadMerit(data),previewFace='front',previewPose='',previewRaf=0,day=vnDay(),lastUpdate='';
 function save(){try{localStorage.setItem(key,JSON.stringify(data));persisted=true}catch{persisted=false}}
 function refreshFromStorage(){try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved?.profile&&Array.isArray(saved.days)&&Array.isArray(saved.journal))data=saved}}catch{}}
 function markDay(){const d=vnDay();if(!data.days.includes(d)){data.days.push(d);save()}}
+function renderMeritUI(){
+ const lv=levelFor(meritState.points);
+ if($('hud-lv-pill'))$('hud-lv-pill').textContent='LV.'+lv.lv;
+ if($('hud-merit-pill'))$('hud-merit-pill').textContent='🪷 '+lv.points;
+ if($('merit-lv-title'))$('merit-lv-title').textContent=`${lv.icon} LV.${lv.lv} · ${lv.title}`;
+ if($('merit-points'))$('merit-points').textContent=`🪷 ${lv.points} Phước`;
+ const pct=Math.round(lv.progress*100);
+ if($('merit-bar-fill'))$('merit-bar-fill').style.width=pct+'%';
+ const bar=document.querySelector('.merit-bar');if(bar)bar.setAttribute('aria-valuenow',String(pct));
+ const todayPts=meritState.today===vnDay()?meritState.todayPoints:0;
+ if($('merit-next-note'))$('merit-next-note').textContent=`Còn ${lv.toNext} Phước để lên LV.${lv.lv+1} · Hôm nay: +${todayPts} Phước`;
+}
+function gainMerit(kind){
+ const res=awardMerit(meritState,kind,vnDay());
+ renderMeritUI();
+ game.showMeritFloat(`+${res.delta} Phước 🪷`,false);
+ if(res.leveledUp){
+  setTimeout(()=>{
+   game.showMeritFloat(`🎉 Lên cấp LV.${res.after.lv} · ${res.after.title}!`,true);
+   toast(`Chúc mừng! Bạn đã đạt LV.${res.after.lv} (${res.after.title}) với ${res.after.points} Phước 🪷`);
+  },650);
+ }
+}
+
 function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})},n=dailyRemaining(p);
  $('avatar').textContent=p.avatar;$('player').textContent=p.name;
- $('hud-avatar').textContent=p.avatar;$('hud-player').textContent=p.name;$('hud-remaining').textContent=n+'/'+DAILY_LIMIT;
+ $('hud-avatar').textContent=p.avatar;$('hud-player').textContent=p.name;renderMeritUI();
  $('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());
  $('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
  $('dots').replaceChildren(...Array.from({length:DAILY_LIMIT},(_,i)=>{let el=document.createElement('i');if(i<n)el.className='available';return el}));
@@ -38,15 +63,32 @@ function perform(kind,label){
  if(!enabled(kind)){$('message').textContent='Hoạt động đang tạm đóng.';return}
  refreshFromStorage();markDay();try{if(['wish','bell'].includes(kind)){/* free symbolic actions */}else{if(['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0)throw Error('Đã hết lượt miễn phí hôm nay.');data.profile=demoAction(data.profile,kind)}
  data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();lastUpdate=label;render();$('message').textContent=persisted?'Đã ghi nhận: '+label+'.':'Đã ghi nhận tạm thời; trình duyệt không lưu được.';
- game.play(place,kind);sfx(kind);if(kind==='incense'){const w=blessing();$('message').textContent=w;toast(w)}
+ game.play(place,kind);sfx(kind);gainMerit(kind);if(kind==='incense'){const w=blessing();$('message').textContent=w;toast(w)}
  }catch(e){render();$('message').textContent=e.message}
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
 game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
-function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name,customLook)})}
+function enterHall(){if(!enabled('hall'))return;showPanel('');if(game.isRidingBike()){game.toggleBike(false);syncBikeBtn()}game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name,customLook)})}
 $('hall-enter').onclick=enterHall;
+game.setMeritHandler(kind=>gainMerit(kind));
+let bikeAwardedDay='';
+const bikeBtn=$('bike-toggle');
+function syncBikeBtn(){
+ if(!bikeBtn)return;
+ const on=game.isRidingBike();
+ bikeBtn.setAttribute('aria-pressed',String(on));
+ bikeBtn.textContent=on?'🚲 Trả xe đạp':'🚲 Thuê xe đạp';
+ bikeBtn.classList.toggle('riding',on);
+}
+if(bikeBtn)bikeBtn.onclick=()=>{
+ showPanel('');
+ const on=game.toggleBike();
+ syncBikeBtn();
+ if(on&&bikeAwardedDay!==vnDay()){bikeAwardedDay=vnDay();gainMerit('bike')}
+};
+
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
-function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
+function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);gainMerit('custom');const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
 let welcomedKey='',welcomeTimer=null;
 function vnGreetingPrefix(){
  const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',hour12:false}).format(new Date()));

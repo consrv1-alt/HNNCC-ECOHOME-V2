@@ -455,3 +455,23 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
  .char-preview-controls{flex:1;min-width:0}
  .char-chip-grid,.char-swatch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* ===== V4.5: LV & Merit Badge, Merit Card & Bicycle Rental Button ===== */
+.hud-lv-badge{
+ display:inline-block;padding:1px 6px;border-radius:999px;
+ background:linear-gradient(135deg,#f6d365,#d49a2a);color:#2b1504;
+ font-weight:800;font-size:10px;letter-spacing:.02em;
+}
+.merit-card{
+ background:linear-gradient(135deg,#f4fbf6,#fdf8e7);
+ border:1.5px solid #d9e6d8;border-radius:14px;padding:10px 12px;margin-bottom:10px;
+}
+.merit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.merit-head strong{font-size:13px;color:#144438}
+.merit-pts{font-size:12px;font-weight:800;color:#8c5412;background:#fff1c4;padding:2px 8px;border-radius:999px}
+.merit-bar{height:8px;border-radius:999px;background:#dfe9e2;overflow:hidden;margin-bottom:5px}
+.merit-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1d8a68,#e4b44a);transition:width .4s ease}
+.merit-card small{display:block;font-size:11px;color:#4f6c61}
+#game-actions #bike-toggle{background:linear-gradient(135deg,#1d7a60,#145644);color:#fff}
+#game-actions #bike-toggle.riding{background:linear-gradient(135deg,#f3c65f,#d69526);color:#2d1604;box-shadow:0 0 14px rgba(243,198,95,.55)}
