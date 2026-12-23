@@ -91,7 +91,7 @@ const PLACE={plaza:'home',temple:'temple',dock:'fish',garden:'garden',br:'bridge
 const say=t=>$('#msg').textContent=t;
 function near(){return Object.keys(SITES).find(k=>dist(me.p,N[k])<34)}
 function walkTo(p,site=''){pending=site;me.pose='';me.path=route(me.p,p)}
-function animate(type,k){me.pose=type;me.face='front';me.path=[];me.until=performance.now()/1000+2.6;if(type==='bell')chime([220,330,440]);
+function animate(type,k){me.pose=type;me.face='front';me.path=[];me.until=performance.now()/1000+2.6;
  const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:[940,160],petal:[x,y-30],heart:[x,y-80]}[type];
  for(let i=0;i<14;i++)fx.push({type,x:o[0]+(Math.random()-.5)*50,y:o[1],age:-i*.12,v:Math.random()-.5})}
 function act(){const k=near();if(!k||me.pose)return;if(PLACE[k])host.act(PLACE[k]);else{animate('petal',k);say(SITES[k].done)}}
@@ -140,4 +140,8 @@ export function setPlayer(avatar,name){me.who=WHO[avatar]||'Chàng trai';nick=na
 export function goTo(place){overview=false;walkTo(N[siteOf(place)])}
 export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];overview=false;
  if(dist(me.p,N[k])<34)animate(type,k);else{walkTo(N[k],{k,type})}}
+const panel=$('#stage');
+const setFull=on=>{panel.classList.toggle('full',on);document.documentElement.classList.toggle('lock',on);$('#full').textContent=on?'✕':'⛶';zoom=0;size()};
+$('#full').onclick=()=>{const on=!panel.classList.contains('full');setFull(on);if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
 quota();requestAnimationFrame(frame);
