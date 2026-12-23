@@ -1,10 +1,10 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=4.6';
-import {settings} from './cloud.js?v=4.6';
+import {sfxOn} from './sfx.js?v=4.7';
+import {settings} from './cloud.js?v=4.7';
 import {vnDay} from './logic.js';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.6';
-import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=4.6';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.7';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=4.7';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';
@@ -26,8 +26,9 @@ try{const savedMode=localStorage.getItem('anlac-light-mode');if(LIGHTING_MODES.i
 function syncTimePill(){
  const b=$('#time-mode');if(!b)return;
  const tag=lightMode==='auto'?`${lightState.icon} ${lightState.hhmm}`
+  :lightMode==='dawn'?'🌅 Bình minh'
   :lightMode==='dusk'?'🌇 Hoàng hôn'
-  :lightMode==='night'?'🌙 Đêm LED'
+  :lightMode==='night'?'🌙 Đêm lung linh'
   :'☀️ Ban ngày';
  b.textContent=tag;
  b.title=lightMode==='auto'
