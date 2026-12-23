@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {buildWorld,character,sites} from './assets/anlac/space.js';
-function split(v){const pos=[],col=[];for(let i=0;i<v.length;i+=6){pos.push(...v.slice(i,i+3));col.push(...v.slice(i+3,i+6).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4))}return {pos,col}}
+function split(v){const pos=[],col=[];for(let i=0;i<v.length;i+=6){pos.push(...v.slice(i,i+3));col.push(...v.slice(i+3,i+6))}return {pos,col}}
 function glb(name,base,poses=[]){
  const {pos,col}=split(base),chunks=[],views=[],accessors=[];let size=0;
  function add(arr,type,bounds=false,target){let float=new Float32Array(arr),buf=Buffer.from(float.buffer);let offset=size;chunks.push(buf);size+=buf.length;views.push({buffer:0,byteOffset:offset,byteLength:buf.length,...(target?{target}:{})});
