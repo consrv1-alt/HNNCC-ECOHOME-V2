@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=4.2">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=4.1">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -30,8 +30,7 @@
   <div id="zoom">
     <button type="button" id="in" aria-label="Phóng to">+</button>
     <button type="button" id="out" aria-label="Thu nhỏ">−</button>
-    <button type="button" id="time-mode" aria-label="Chế độ thời gian thực" title="Đồng bộ thời gian thực (bấm để xem Sáng/Chiều/Tối)">🕒</button>
-    <button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="true" title="Toàn cảnh">▧</button>
+    <button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button>
     <button type="button" id="sound" aria-label="Âm thanh hoạt động">🔊</button>
     <button type="button" id="full" aria-label="Toàn màn hình" aria-pressed="false">⛶</button>
   </div>
@@ -47,14 +46,6 @@
     <small id="welcome-sub">Chúc bạn một ngày thân tâm an lạc tại Ecohome Nhơn Bình.</small>
   </div>
   <button type="button" id="welcome-close" class="welcome-close" aria-label="Đóng lời chào">×</button>
-</div>
-<div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-label="Xoay ngang màn hình" hidden>
-  <div class="rotate-card">
-    <div class="rotate-phone" aria-hidden="true">📱↻</div>
-    <strong>Xoay ngang điện thoại</strong>
-    <p>Xoay ngang màn hình để ngắm trọn toàn cảnh Khu An Lạc Ecohome Nhơn Bình lung linh nhất.</p>
-    <button type="button" id="rotate-dismiss" class="rotate-dismiss">Tiếp tục màn hình dọc</button>
-  </div>
 </div>
 
 <section id="account-panel" class="game-popover account-panel" hidden aria-label="Tài khoản và thông tin cá nhân">
@@ -132,35 +123,6 @@
 </div></div></section></div>
 </main>
 
-<dialog id="profile-dialog" class="profile-dialog-v42">
-  <form id="profile-form">
-    <div class="pf-head">
-      <h2>Tùy chỉnh nhân vật</h2>
-      <button type="button" id="style-random" class="quiet btn-sm" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
-    </div>
-    <div class="pf-top">
-      <div class="pf-preview-box">
-        <canvas id="avatar-preview" width="120" height="128" aria-label="Xem trước nhân vật"></canvas>
-      </div>
-      <div class="pf-name-col">
-        <label for="nickname">Tên hiển thị (biệt danh)</label>
-        <input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc">
-        <fieldset class="pf-mini-set"><legend>Dáng cơ bản</legend><div id="avatars"></div></fieldset>
-      </div>
-    </div>
-    <div class="pf-custom-grid">
-      <fieldset><legend>Kiểu tóc</legend><div id="hair-styles" class="pf-pills"></div></fieldset>
-      <fieldset><legend>Màu tóc</legend><div id="hair-colors" class="pf-swatches"></div></fieldset>
-      <fieldset><legend>Trang phục</legend><div id="outfit-styles" class="pf-pills"></div></fieldset>
-      <fieldset><legend>Màu trang phục</legend><div id="outfit-colors" class="pf-swatches"></div></fieldset>
-      <fieldset><legend>Phụ kiện</legend><div id="accessories" class="pf-pills"></div></fieldset>
-    </div>
-    <p id="profile-error" role="status"></p>
-    <div class="form-buttons">
-      <button type="button" class="quiet" id="cancel">Hủy</button>
-      <button id="profile-save" type="submit">Lưu nhân vật</button>
-    </div>
-  </form>
-</dialog>
-<script type="module" src="/assets/anlac/app.js?v=4.2"></script>
+<dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><p id="profile-error" role="status"></p><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div></form></dialog>
+<script type="module" src="/assets/anlac/app.js?v=4.1"></script>
 </body></html>
