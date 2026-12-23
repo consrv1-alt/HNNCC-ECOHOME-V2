@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16463e"><link rel="manifest" href="/assets/anlac/app.webmanifest"><link rel="icon" href="/assets/anlac/icon.webp"><link rel="apple-touch-icon" href="/assets/anlac/icon.webp"><meta name="apple-mobile-web-app-capable" content="yes"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=3.6"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16463e"><link rel="manifest" href="/assets/anlac/app.webmanifest"><link rel="icon" href="/assets/anlac/icon.webp"><link rel="apple-touch-icon" href="/assets/anlac/icon.webp"><meta name="apple-mobile-web-app-capable" content="yes"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=3.7"></head>
 <body>
 <header class="top"><a href="/" class="back">← Cổng cư dân</a><span> ECOHOME NHƠN BÌNH</span><button id="edit" type="button" class="quiet">Sửa tên / avatar</button></header>
 <main class="v33">
 <section class="hero"><img src="/assets/anlac/icon.webp" alt=""><div><h1 id="title">An Lạc mỗi ngày</h1><div class="profile"><span id="avatar">🌿</span><strong id="player">Khách ghé thăm</strong><small id="today"></small></div></div>
 <div class="chips" aria-label="Thống kê cá nhân"><div><small>Lượt hôm nay</small><strong id="remaining">10/10</strong><div class="dots" id="dots" hidden></div></div><div><small>Thắp hương</small><strong id="incense">0</strong></div><div><small>Thả cá</small><strong id="fish">0</strong></div><div><small>Ngày ghé</small><strong id="days">0</strong></div></div></section>
-<div id="cloud-auth"></div><a href="#community" id="community-jump" hidden>💬 Trò chuyện cộng đồng</a><small id="cloud-state" role="status">Đang đồng bộ cấu hình…</small><p id="notice" role="status" hidden></p>
+<div id="cloud-auth"></div><small id="cloud-state" role="status">Đang đồng bộ cấu hình…</small><p id="notice" role="status" hidden></p>
 <div class="layout"><section class="map-panel" aria-label="Khu An Lạc"><div class="world" id="world"><div id="stage">
 <canvas id="cv" tabindex="0" aria-label="Bản đồ khu An Lạc. Chạm đường để đi hoặc giữ nút mũi tên."></canvas>
 <div id="game-toolbar"><button type="button" id="locations-toggle" aria-expanded="false" aria-controls="location-panel">📍 Địa điểm</button><div id="zoom"><button type="button" id="in" aria-label="Phóng to">+</button><button type="button" id="out" aria-label="Thu nhỏ">−</button><button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button><button type="button" id="sound" aria-label="Âm thanh hoạt động">🔊</button><button type="button" id="full" aria-label="Toàn màn hình" aria-pressed="false">⛶</button></div></div>
@@ -15,18 +15,21 @@
 <div id="dpad" aria-label="Điều khiển di chuyển"><button type="button" data-dir="u" aria-label="Đi lên" aria-pressed="false">▲</button><button type="button" data-dir="l" aria-label="Đi trái" aria-pressed="false">◀</button><button type="button" data-dir="d" aria-label="Đi xuống" aria-pressed="false">▼</button><button type="button" data-dir="r" aria-label="Đi phải" aria-pressed="false">▶</button></div>
 <div id="game-actions"><button type="button" id="act" hidden></button><button type="button" id="interaction-toggle" aria-expanded="false" aria-controls="interaction-panel">✦ Tương tác</button></div>
 <p id="action-feedback" role="status" hidden></p><p id="msg" role="status">Giữ mũi tên để đi hoặc chạm đường trên bản đồ.</p>
-</div></div></section></div>
-<section class="al-community" id="community" hidden aria-labelledby="community-title">
-<header class="al-community-head"><div><h2 id="community-title">Góc kết nối An Lạc</h2><p>Gửi lời chào, chia sẻ điều tích cực với hàng xóm.</p></div><span id="online-count" class="al-online"></span></header>
+<section id="community" class="game-chat" hidden aria-label="Trò chuyện cộng đồng">
+<div id="chat-panel" hidden>
+<div class="chat-head"><h2>Góc kết nối</h2><span>15 tin gần nhất</span><button id="chat-close" type="button" aria-label="Thu gọn trò chuyện">×</button></div>
 <div id="online-members" class="al-members" aria-label="Thành viên đang online"></div>
-<div id="chat-list" class="al-chat-list" aria-label="Tin nhắn gần đây"></div>
+<div id="chat-list" class="al-chat-list" aria-label="Tin nhắn gần đây" role="log" aria-live="polite"></div>
 <p id="chat-state" role="status">Đăng nhập Google để trò chuyện.</p>
-<div id="chat-quick" class="al-quick" hidden><button type="button" data-greeting="Xin chào cả nhà 👋">👋 Xin chào</button><button type="button" data-greeting="Chúc mọi người một ngày bình an 🪷">🪷 Chúc bình an</button><button type="button" data-greeting="Cảm ơn bạn 💚">💚 Cảm ơn</button></div>
-<form id="chat-compose" class="al-compose" hidden><label for="chat-input" class="al-chat-label">Lời nhắn của bạn</label><div><input id="chat-input" type="text" maxlength="300" placeholder="Viết lời chào…" required autocomplete="off"><button id="chat-send" type="submit">Gửi</button></div></form>
-<small class="al-chat-note">Phòng chat chung dành cho thành viên Google được duyệt. Tên, avatar và tin nhắn hiển thị với thành viên khác. Không chia sẻ KEY, số điện thoại hoặc thông tin riêng tư. Ban quản trị có thể ẩn tin nhắn, khóa tài khoản.</small>
-</section><section class="journal" id="journal-box" hidden><h2>Nhật ký An Lạc</h2><ul id="journal"></ul></section>
+<div id="chat-quick" class="al-quick" hidden><button type="button" data-greeting="Xin chào cả nhà 👋">👋 Xin chào</button><button type="button" data-greeting="Chúc mọi người một ngày bình an 🪷">🪷 Bình an</button><button type="button" data-greeting="Cảm ơn bạn 💚">💚 Cảm ơn</button></div>
+<form id="chat-compose" class="al-compose" hidden><div><input id="chat-input" aria-label="Lời nhắn" type="text" maxlength="300" placeholder="Nhắn lời chào…" required autocomplete="off"><button id="chat-send" type="submit">Gửi</button></div></form>
+<small class="al-chat-note">Không chia sẻ KEY hoặc thông tin riêng tư.</small>
+</div>
+<button id="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel"><span class="chat-label">💬 Chat</span><span id="chat-preview" aria-live="polite"></span><span id="online-count" class="al-online"></span><span id="chat-chevron" aria-hidden="true">⌃</span></button>
+</section>
+</div></div></section></div>
 <footer>Trải nghiệm mô phỏng tự nguyện, không phải nghi lễ hay phóng sinh thật. Không liên quan đến KEY, check-in, biểu quyết hoặc quỹ của BQT.</footer>
 </main>
 <dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><p id="profile-error" role="status"></p><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div></form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=3.6"></script>
+<script type="module" src="/assets/anlac/app.js?v=3.7"></script>
 </body></html>
