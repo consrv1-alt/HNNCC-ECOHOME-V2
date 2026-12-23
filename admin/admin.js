@@ -1,5 +1,5 @@
 'use strict';
-import {mountAnlac} from '../assets/anlac/manage.js?v=3.4';
+import {mountAnlac} from '../assets/anlac/manage.js?v=3.5';
 import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
