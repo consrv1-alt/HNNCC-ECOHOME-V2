@@ -32,8 +32,19 @@ export default async function handler(req,res){
  if(b.action==='review'){if(!uuid(d.id)||!['approved','blocked','pending'].includes(d.status))throw fail('Trạng thái không hợp lệ');return send(200,await community(u,'admin_review',{id:d.id,status:d.status}))}
  if(b.action==='chat_admin')return send(200,await community(u,'admin_messages'));
  if(b.action==='chat_delete'){if(!uuid(d.id))throw fail('Tin nhắn không hợp lệ');return send(200,await community(u,'admin_delete',{id:d.id}))}
- if(b.action==='upload'){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','audio/mpeg':'mp3'}[d.type];if(!ext||typeof d.base64!=='string'||d.base64.length>4194304||!/^[A-Za-z0-9+/]+={0,2}$/.test(d.base64))throw fail('Tệp JPG/PNG/WEBP/MP3 tối đa 3 MB');const bytes=Buffer.from(d.base64,'base64');const ok=ext==='jpg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:ext==='png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):ext==='webp'?bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP':bytes.toString('ascii',0,3)==='ID3'||bytes[0]===255&&(bytes[1]&224)===224;if(!ok||bytes.length>3145728)throw fail('Tệp không hợp lệ');const path=randomUUID()+'.'+ext;const r=await fetch(base+'/storage/v1/object/hnn-anlac-v34/'+path,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':d.type,'x-upsert':'false'},body:bytes});if(!r.ok&&String(j?.message||'').startsWith('AL35_')){const errors={AL35_FORBIDDEN:['Tài khoản không có quyền hoặc đang bị khóa.',403],AL35_RATE:['Chờ vài giây trước khi gửi tiếp.',429],AL35_CHAT_OFF:['Admin đã tạm đóng trò chuyện.',403],AL35_INVALID:['Nội dung không hợp lệ.',400],AL35_CONFIG:['Chưa khởi tạo cấu hình An Lạc.',503]};const [m,code]=errors[j.message]||['Không thể xử lý cộng đồng.',400];throw fail(m,code)}
-  if(!r.ok)throw fail('Không tải được tệp. Kiểm tra bucket V3.4',503);return send(200,{url:base+'/storage/v1/object/public/hnn-anlac-v34/'+path})}
+ if(b.action==='upload_ticket'){
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','audio/mpeg':'mp3'}[d.type];
+  if(!ext||!Number.isInteger(d.size)||d.size<1||d.size>20*1024*1024)throw fail('Chỉ nhận JPG/PNG/WEBP/MP3 tối đa 20 MB');
+  const path=randomUUID()+'.'+ext,bucket='hnn-anlac-v34';
+  const r=await fetch(base+'/storage/v1/object/upload/sign/'+bucket+'/'+path,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json','x-upsert':'false'},body:'{}'});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw fail('Không tạo được phiên tải tệp (Storage HTTP '+r.status+'). Kiểm tra bucket hnn-anlac-v34 và SQL V3.8.',503);
+  let signed;try{signed=new URL(base+'/storage/v1'+j.url)}catch{throw fail('Storage không trả link tải tệp hợp lệ.',503)}
+  if(signed.origin!==new URL(base).origin||signed.pathname!=='/storage/v1/object/upload/sign/'+bucket+'/'+path||!signed.searchParams.get('token'))throw fail('Storage không trả link tải tệp hợp lệ.',503);
+  return send(200,{upload_url:signed.href,anon,url:base+'/storage/v1/object/public/'+bucket+'/'+path});
+ }
+ if(b.action==='upload'){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','audio/mpeg':'mp3'}[d.type];if(!ext||typeof d.base64!=='string'||d.base64.length>4194304||!/^[A-Za-z0-9+/]+={0,2}$/.test(d.base64))throw fail('Tệp JPG/PNG/WEBP/MP3 tối đa 3 MB');const bytes=Buffer.from(d.base64,'base64');const ok=ext==='jpg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:ext==='png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):ext==='webp'?bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP':bytes.toString('ascii',0,3)==='ID3'||bytes[0]===255&&(bytes[1]&224)===224;if(!ok||bytes.length>3145728)throw fail('Tệp không hợp lệ');const path=randomUUID()+'.'+ext;const r=await fetch(base+'/storage/v1/object/hnn-anlac-v34/'+path,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':d.type,'x-upsert':'false'},body:bytes});
+  if(!r.ok)throw fail('Không tải được tệp (Storage HTTP '+r.status+'). Kiểm tra bucket V3.4.',503);return send(200,{url:base+'/storage/v1/object/public/hnn-anlac-v34/'+path})}
+
  throw fail('Chức năng không hợp lệ');
  }catch(e){return send(e.status||400,{error:e.message||'Không xử lý được yêu cầu'})}
 }
