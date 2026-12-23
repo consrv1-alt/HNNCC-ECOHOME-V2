@@ -335,3 +335,46 @@ main.v40{max-width:none!important;width:100vw;height:100dvh;padding:0!important;
 @keyframes lotusRipple{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.38);opacity:0}}
 @keyframes sitFloatUp{0%{opacity:1;transform:translate(-50%,6px) scale(.8)}100%{opacity:0;transform:translate(-50%,-34px) scale(1.25)}}
 @media(prefers-reduced-motion:reduce){#hall .cushion.seated-me,#hall .cushion.seated-me::after,.sit-burst{animation:none}}
+
+
+/* ===== V4.1: Animated Welcome Greeting Banner & Live Hall Scene ===== */
+.welcome-banner{
+ position:absolute;z-index:12;
+ top:calc(62px + env(safe-area-inset-top,0px));
+ left:50%;transform:translate(-50%,-22px) scale(.94);
+ width:min(430px,calc(100% - 20px));
+ display:flex;align-items:center;gap:10px;
+ padding:11px 14px;border-radius:18px;
+ background:linear-gradient(135deg,rgba(19,66,52,.95),rgba(32,94,72,.92) 55%,rgba(148,108,34,.92));
+ color:#fffdf2;border:1.5px solid rgba(255,228,148,.85);
+ box-shadow:0 12px 32px rgba(8,28,22,.48),inset 0 1px 0 rgba(255,255,255,.35);
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ overflow:hidden;opacity:0;pointer-events:auto;
+ transition:opacity .38s ease,transform .45s cubic-bezier(.22,1.28,.36,1);
+}
+.welcome-banner::before{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(105deg,transparent 25%,rgba(255,244,196,.32) 50%,transparent 75%);
+ transform:translateX(-120%);pointer-events:none;
+}
+.welcome-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.welcome-banner.show::before{animation:welcomeShimmer 2.2s ease-in-out .35s 2}
+.welcome-banner.leaving{opacity:0;transform:translate(-50%,-18px) scale(.96);transition:opacity .32s ease,transform .32s ease}
+.welcome-petals{position:absolute;right:38px;top:-4px;font-size:20px;opacity:.35;pointer-events:none;animation:welcomeFloat 3.4s ease-in-out infinite}
+.welcome-av{
+ width:42px;height:42px;flex:none;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:24px;
+ background:rgba(255,248,220,.18);border:1.5px solid rgba(255,226,142,.75);
+ box-shadow:0 3px 10px rgba(0,0,0,.22);
+}
+.welcome-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.welcome-copy strong{font-size:14px;line-height:1.25;color:#fff6cc;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.welcome-copy small{font-size:12px;line-height:1.35;color:#eefaf2}
+.welcome-close{
+ width:32px;height:32px;min-height:32px;padding:0;flex:none;border-radius:50%;
+ background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;
+}
+@keyframes welcomeShimmer{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes welcomeFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(7px) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.welcome-banner,.welcome-banner::before,.welcome-petals{animation:none;transition:none}}
+#hall .hscene{max-height:54dvh}

@@ -1,7 +1,7 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=4.0';
-import {settings} from './cloud.js?v=4.0';
+import {sfxOn} from './sfx.js?v=4.1';
+import {settings} from './cloud.js?v=4.1';
 import {vnDay} from './logic.js';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');

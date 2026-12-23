@@ -1,10 +1,10 @@
-import {initBgm,syncBgm} from './bgm.js?v=4.0';
+import {initBgm,syncBgm} from './bgm.js?v=4.1';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=4.0';
-import {openHall,syncHall} from './hall.js?v=4.0';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.0';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.0';
-import {initCommunity,communityState} from './community.js?v=4.0';
+import * as game from './map-game.js?v=4.1';
+import {openHall,syncHall} from './hall.js?v=4.1';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.1';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.1';
+import {initCommunity,communityState} from './community.js?v=4.1';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -42,10 +42,45 @@ function perform(kind,label){
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
 game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
-function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar)})}
+function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name)})}
 $('hall-enter').onclick=enterHall;
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
+let welcomedKey='',welcomeTimer=null;
+function vnGreetingPrefix(){
+ const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',hour12:false}).format(new Date()));
+ return h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối';
+}
+const WELCOME_NOTES=[
+ 'Chào mừng cư dân trở lại Khu An Lạc Ecohome Nhơn Bình 🪷',
+ 'Chúc bạn một ngày thân tâm an lạc, gia đình bình an.',
+ 'Gửi ngàn lời chúc bình an đến ngôi nhà thân yêu của bạn.',
+ 'Rất vui được gặp bạn tại không gian An Lạc Ecohome Nhơn Bình!'
+];
+function showWelcomeBanner(name,avatar,status){
+ const el=$('welcome-banner');if(!el)return;
+ clearTimeout(welcomeTimer);
+ $('welcome-avatar').textContent=avatar||'🌿';
+ $('welcome-title').textContent=`${vnGreetingPrefix()}, ${name}!`;
+ const note=status==='pending'?'Tài khoản cư dân của bạn đang chờ duyệt · Chúc bạn dạo chơi an lạc!'
+  :status==='unregistered'?'Đăng nhập Google thành công · Hãy hoàn tất đăng ký căn hộ trong mục Tài khoản.'
+  :WELCOME_NOTES[Math.floor(Math.random()*WELCOME_NOTES.length)];
+ $('welcome-sub').textContent=note;
+ el.hidden=false;
+ el.classList.remove('show','leaving');
+ void el.offsetWidth;
+ el.classList.add('show');
+ sfx('visit');
+ welcomeTimer=setTimeout(()=>hideWelcomeBanner(),5800);
+}
+function hideWelcomeBanner(){
+ const el=$('welcome-banner');if(!el||el.hidden)return;
+ clearTimeout(welcomeTimer);
+ el.classList.add('leaving');
+ setTimeout(()=>{el.hidden=true;el.classList.remove('show','leaving')},360);
+}
+$('welcome-close')?.addEventListener('click',hideWelcomeBanner);
+
 function applySettings(){
  const st=cloudStatus(),isApproved=st==='approved';
  communityState({enabled:settings.google_login&&settings.chat_enabled,approved:isApproved,status:st});
@@ -61,6 +96,14 @@ function applySettings(){
  if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}
  $('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;
  render();
+ if(st!=='guest'&&st!=='blocked'){
+  const p={...data.profile,...(communityProfile||{})};
+  const keyNow=st+':'+(p.name||'');
+  if(welcomedKey!==keyNow&&(!welcomedKey||welcomedKey.startsWith('guest:'))){
+   welcomedKey=keyNow;
+   showWelcomeBanner(p.name||'Cư dân Ecohome',p.avatar||'🌿',st);
+  }
+ }else if(st==='guest'){welcomedKey='guest:';}
 }
 // Các bảng nổi đều nằm trong màn hình game và chỉ mở một bảng mỗi lần.
 function showPanel(which){
