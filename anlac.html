@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=4.4">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=4.6">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -22,7 +22,7 @@
       <span id="hud-avatar" class="hud-av">🌿</span>
       <span class="hud-meta">
         <strong id="hud-player">Khách ghé thăm</strong>
-        <small id="hud-status-line"><span id="hud-online-pill">Khách</span> · <span id="hud-remaining">10/10</span></small>
+        <small id="hud-status-line"><span id="hud-lv-pill" class="hud-lv-badge">LV.1</span> · <span id="hud-merit-pill">🪷 0</span> · <span id="hud-online-pill">Khách</span></small>
       </span>
     </button>
     <button type="button" id="locations-toggle" aria-expanded="false" aria-controls="location-panel">📍 Địa điểm</button>
@@ -67,6 +67,14 @@
     <button id="edit" type="button" class="quiet btn-sm">Sửa</button>
   </div>
   <div id="cloud-auth" class="account-auth-box"></div>
+  <div class="merit-card" aria-label="Cấp độ và Điểm Phước">
+    <div class="merit-head">
+      <strong id="merit-lv-title">🌿 LV.1 · Khách An Lạc</strong>
+      <span id="merit-points" class="merit-pts">🪷 0 Phước</span>
+    </div>
+    <div class="merit-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="merit-bar-fill" style="width:0%"></i></div>
+    <small id="merit-next-note">Còn 50 Phước để lên LV.2 · Hôm nay: +0 Phước</small>
+  </div>
   <div class="chips account-chips" aria-label="Thống kê cá nhân">
     <div><small>Lượt hôm nay</small><strong id="remaining">10/10</strong><div class="dots" id="dots" hidden></div></div>
     <div><small>Thắp hương</small><strong id="incense">0</strong></div>
@@ -100,6 +108,7 @@
 </div>
 
 <div id="game-actions">
+  <button type="button" id="bike-toggle" aria-pressed="false" title="Thuê xe đạp dạo quanh khu An Lạc">🚲 Thuê xe đạp</button>
   <button type="button" id="hall-enter" hidden>🚪 Chính điện</button>
   <button type="button" id="act" hidden></button>
   <button type="button" id="interaction-toggle" aria-expanded="false" aria-controls="interaction-panel">✦ Tương tác</button>
@@ -177,5 +186,5 @@
   <p id="profile-error" role="status"></p>
   <div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div>
 </form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=4.4"></script>
+<script type="module" src="/assets/anlac/app.js?v=4.6"></script>
 </body></html>
