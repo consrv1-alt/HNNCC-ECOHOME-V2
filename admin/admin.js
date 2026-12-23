@@ -1,4 +1,5 @@
 'use strict';
+import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>Number(x||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
@@ -12,7 +13,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['residentmenu','☷','Menu cư dân'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -42,15 +43,15 @@ const val=id=>$(id).value;
 const saveFile=(name,data,type='application/json')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
-const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',backup:'backup',menu:'menu'};
+const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',residentmenu:'menu',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',backup:'backup',menu:'menu'};
 const icon3d=(name,cls='eco-admin-icon')=>'<img class="'+cls+'" src="/assets/icons3d/'+(iconMap[name]||name||'chart')+'.png" width="40" height="40" alt="" aria-hidden="true" decoding="async">';
 function render(){
  window.applySiteBrand?.(model.config.siteBrand);
- const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference'].includes(x[0])||isSuper()));
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference','residentmenu'].includes(x[0])||isSuper()));
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
- const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','backup']]];
+ const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','residentmenu','backup']]];
  const navItem=([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon3d(id)+'</span>'+esc(label)+'</button>';
  $('tabs').innerHTML=groups.map(([label,ids])=>{const items=ids.map(id=>allowed.find(x=>x[0]===id)).filter(Boolean);return items.length?'<div class="admin-nav-group">'+(label?'<div class="nav-label">'+label+'</div>':'')+items.map(navItem).join('')+'</div>':''}).join('');
  const selectTab=b=>{if(!allowed.some(x=>x[0]===b.dataset.tab))return;tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})};
@@ -64,7 +65,7 @@ function render(){
  }
  renderContent();
 }
-function renderContent(){({overview,meeting,conference,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function renderContent(){({overview,meeting,conference,residentmenu,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
 function metric(label,num,note,icon){return '<div class="metric-card"><div class="metric-label"><span>'+esc(label)+'</span>'+icon3d(icon||(tab==='candidates'?'people':tab==='eval'?'star':'chart'),'eco-metric-icon')+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -737,4 +738,38 @@ function confNoticeDialog(n){
   if(published&&attachmentId&&!f&&!confData.documents.find(d=>d.id===attachmentId)?.published)throw Error('Hãy công khai tài liệu đính kèm trong Thư viện trước.');
   await confApi('notice_save',{id:x.id||'',title,body:val('cfNBody'),link:val('cfNLink'),attachmentId,published,publicConfirmed:confirmed});toast('Đã lưu thông báo');await conference()
  })
+}
+
+// V2.8.1 – editable public desktop rail and mobile drawer.
+let residentMenuSequence=0;
+async function residentmenu(){
+ const seq=++residentMenuSequence,root=$('content');root.innerHTML=panel('Menu cư dân','Tùy chỉnh thanh điều hướng bên trái và menu điện thoại.','<p class="panel-inner">Đang tải...</p>');
+ try{
+  const res=await confApi('menu_get');if(tab!=='residentmenu'||!isSuper()||seq!==residentMenuSequence)return;
+  const rev=res.revision;
+  let list=res.items===null?defaultMenu():validateMenu(res.items);
+  const baseIds=new Set(defaultMenu().map(i=>i.id));
+  const saved=JSON.stringify(list);
+  const flags={voting:'showVoting',evaluation:'showEval',candidates:'showCandidates',qa:'showQA'};
+  root.innerHTML=panel('Tùy chỉnh menu cư dân','Thứ tự dưới đây dùng chung cho thanh bên trái trên máy tính và menu đầy đủ trên điện thoại. Các nút nhanh và thanh dưới vẫn theo thiết lập cũ.',
+   '<div class="panel-inner eco-menu-editor"><div class="notice">Các mục hệ thống không xóa được; tắt hiển thị nếu không dùng. Trang chủ luôn hiện. Các mục bị tắt tại Thiết lập hội nghị vẫn bị ẩn. Không đăng link phòng họp riêng, KEY hoặc hồ sơ nội bộ.</div><div class="conf-actions"><button id="menuAdd" type="button" class="primary">+ Thêm liên kết</button><button id="menuReset" type="button" class="secondary">Khôi phục mặc định</button><a href="/" target="_blank" rel="noopener">Mở cổng cư dân ↗</a></div><div class="eco-menu-columns"><div id="menuRows"></div><aside class="eco-menu-preview"><h3>Xem trước thanh menu</h3><div id="menuPreview"></div></aside></div><div id="menuMessage" role="status" class="muted"></div><button id="menuSave" type="button" class="primary wide">Lưu & áp dụng menu</button></div>');
+  const active=i=>i.enabled&&(!flags[i.id]||model.config.navConfig?.[flags[i.id]]!==false);
+  function preview(){
+   $('menuPreview').innerHTML=list.filter(active).map(i=>'<div class="eco-menu-preview-item">'+icon3d(i.icon)+'<span>'+esc(i.label)+'</span></div>').join('');
+   $('menuMessage').textContent=JSON.stringify(list)===saved?'Chưa có thay đổi.':'Có thay đổi chưa lưu.';
+  }
+  function drawRows(){
+   $('menuRows').innerHTML=list.map((i,n)=>'<article class="eco-menu-row" data-index="'+n+'"><div class="eco-menu-order"><span>'+(n+1)+'</span>'+icon3d(i.icon)+'<div class="eco-menu-order-buttons"><button type="button" class="secondary" data-step="-1" aria-label="Di chuyển lên" '+(n===0?'disabled':'')+'>↑</button><button type="button" class="secondary" data-step="1" aria-label="Di chuyển xuống" '+(n===list.length-1?'disabled':'')+'>↓</button></div></div><div class="eco-menu-fields"><label>Tên mục<input data-field="label" maxlength="80" value="'+esc(i.label)+'"></label><label>Icon<select data-field="icon">'+Object.entries(menuIcons).map(([k,l])=>'<option value="'+k+'" '+(i.icon===k?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'+(baseIds.has(i.id)?'<small>Đích: '+esc(i.target)+'</small>':'<label>Đường link HTTPS<input data-field="target" type="url" maxlength="1500" value="'+esc(i.target)+'"></label>')+'<label class="checkline"><input type="checkbox" data-field="enabled" '+(i.enabled?'checked':'')+' '+(i.id==='home'?'disabled':'')+'> Hiển thị</label>'+(flags[i.id]&&model.config.navConfig?.[flags[i.id]]===false?'<small>Đang bị ẩn trong Thiết lập hội nghị.</small>':'')+(!baseIds.has(i.id)?'<button type="button" class="danger" data-delete>Xóa liên kết</button>':'')+'</div></article>').join('');
+   $('menuRows').querySelectorAll('[data-index]').forEach(row=>{
+    const n=Number(row.dataset.index);
+    row.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('input',()=>{list[n][el.dataset.field]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.field==='icon')row.querySelector('.eco-admin-icon').src='/assets/icons3d/'+el.value+'.png';preview()}));
+    row.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const k=n+Number(b.dataset.step);if(k<0||k>=list.length)return;[list[n],list[k]]=[list[k],list[n]];drawRows()});
+    row.querySelector('[data-delete]')?.addEventListener('click',()=>{list.splice(n,1);drawRows()});
+   });preview();
+  }
+  $('menuAdd').onclick=()=>{if(list.length>=35)return toast('Tối đa 35 mục',true);list.push({id:idNew('custom'),label:'Liên kết mới',icon:'document',target:'',enabled:true});drawRows();$('menuRows').lastElementChild.scrollIntoView({block:'center'})};
+  $('menuReset').onclick=()=>{if(confirm('Khôi phục thứ tự, tên và liên kết mặc định? Thay đổi chỉ áp dụng sau khi lưu.')){list=defaultMenu();drawRows()}};
+  $('menuSave').onclick=()=>run(async()=>{const checked=validateMenu(list);await confApi('menu_save',{items:checked,revision:rev});toast('Đã lưu menu cư dân');if(tab==='residentmenu'&&isSuper())await residentmenu()});
+  drawRows();
+ }catch(e){if(tab==='residentmenu'&&seq===residentMenuSequence)root.innerHTML=panel('Không tải được menu','Kiểm tra SQL V2.8.1 trước khi lưu.','<p class="panel-inner">'+esc(e.message)+'</p>')}
 }
