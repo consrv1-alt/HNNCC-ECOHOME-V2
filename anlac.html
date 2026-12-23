@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16463e"><link rel="manifest" href="/assets/anlac/app.webmanifest"><link rel="icon" href="/assets/anlac/icon.webp"><link rel="apple-touch-icon" href="/assets/anlac/icon.webp"><meta name="apple-mobile-web-app-capable" content="yes"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=3.8"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16463e"><link rel="manifest" href="/assets/anlac/app.webmanifest"><link rel="icon" href="/assets/anlac/icon.webp"><link rel="apple-touch-icon" href="/assets/anlac/icon.webp"><meta name="apple-mobile-web-app-capable" content="yes"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=3.9"></head>
 <body>
 <header class="top"><a href="/" class="back">← Cổng cư dân</a><span> ECOHOME NHƠN BÌNH</span><button id="edit" type="button" class="quiet">Sửa tên / avatar</button></header>
 <main class="v33">
@@ -10,10 +10,11 @@
 <div class="layout"><section class="map-panel" aria-label="Khu An Lạc"><div class="world" id="world"><div id="stage">
 <canvas id="cv" tabindex="0" aria-label="Bản đồ khu An Lạc. Chạm đường để đi hoặc giữ nút mũi tên."></canvas>
 <div id="game-toolbar"><button type="button" id="locations-toggle" aria-expanded="false" aria-controls="location-panel">📍 Địa điểm</button><div id="zoom"><button type="button" id="in" aria-label="Phóng to">+</button><button type="button" id="out" aria-label="Thu nhỏ">−</button><button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button><button type="button" id="sound" aria-label="Âm thanh hoạt động">🔊</button><button type="button" id="full" aria-label="Toàn màn hình" aria-pressed="false">⛶</button></div></div>
+<button id="bgm" type="button" aria-label="Bật nhạc nền" aria-pressed="false">♪</button>
 <div id="location-panel" class="game-popover" hidden><h2>Chọn địa điểm</h2><div class="places" id="places"></div></div>
 <section id="interaction-panel" class="game-popover action-panel" hidden aria-labelledby="place-title"><div class="place-heading"><div class="scene" id="scene">🛕</div><h2 id="place-title">Chùa An Lạc</h2><button type="button" id="interaction-close" aria-label="Đóng tương tác">×</button></div><p id="place-copy"></p><div id="actions"></div><div role="status" aria-live="polite" id="message"></div><p class="note"><span id="limit-note">10</span> lượt miễn phí/ngày dùng chung cho thắp hương và thả cá.</p></section>
 <div id="dpad" aria-label="Điều khiển di chuyển"><button type="button" data-dir="u" aria-label="Đi lên" aria-pressed="false">▲</button><button type="button" data-dir="l" aria-label="Đi trái" aria-pressed="false">◀</button><button type="button" data-dir="d" aria-label="Đi xuống" aria-pressed="false">▼</button><button type="button" data-dir="r" aria-label="Đi phải" aria-pressed="false">▶</button></div>
-<div id="game-actions"><button type="button" id="act" hidden></button><button type="button" id="interaction-toggle" aria-expanded="false" aria-controls="interaction-panel">✦ Tương tác</button></div>
+<div id="game-actions"><button type="button" id="hall-enter" hidden>🚪 Chính điện</button><button type="button" id="act" hidden></button><button type="button" id="interaction-toggle" aria-expanded="false" aria-controls="interaction-panel">✦ Tương tác</button></div>
 <div id="guard-notice" hidden role="status"><span class="guard-icon" aria-hidden="true">🛡️</span><div><strong id="guard-title">Bảo vệ khu dân cư</strong><p>Khu vực được bảo vệ 24/7. Vui lòng xuất trình giấy tờ.</p><small>Nhắc nhở mô phỏng trong game, không cần gửi giấy tờ.</small></div><button type="button" id="guard-close" aria-label="Đóng lời nhắc">×</button></div><p id="action-feedback" role="status" hidden></p><p id="msg" role="status">Giữ mũi tên để đi hoặc chạm đường trên bản đồ.</p>
 <section id="community" class="game-chat" hidden aria-label="Trò chuyện cộng đồng">
 <div id="chat-panel" hidden>
@@ -31,5 +32,5 @@
 <footer>Trải nghiệm mô phỏng tự nguyện, không phải nghi lễ hay phóng sinh thật. Không liên quan đến KEY, check-in, biểu quyết hoặc quỹ của BQT.</footer>
 </main>
 <dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><p id="profile-error" role="status"></p><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div></form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=3.8"></script>
+<script type="module" src="/assets/anlac/app.js?v=3.9"></script>
 </body></html>
