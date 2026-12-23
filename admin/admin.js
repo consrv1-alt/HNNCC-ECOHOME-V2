@@ -1,4 +1,5 @@
 'use strict';
+import {mountAnlac} from '../assets/anlac/manage.js?v=3.4';
 import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +14,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['residentmenu','☷','Menu cư dân'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['residentmenu','☷','Menu cư dân'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['anlac','☆','Quản trị An Lạc'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -29,7 +30,7 @@ $('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('ov
 $('overlay').onclick=closeMenu;
 $('logout').onclick=logout;
 $('refresh').onclick=()=>run(async()=>{await load();toast('Dữ liệu đã được cập nhật')});
-$('loginForm').onsubmit=e=>{e.preventDefault();if(busy)return;$('loginBtn').disabled=true;run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;$('password').value='';await load();$('login').hidden=true;$('dashboard').hidden=false;toast('Đăng nhập thành công')}).finally(()=>{$('loginBtn').disabled=false})};
+$('loginForm').onsubmit=e=>{e.preventDefault();if(busy)return;$('loginBtn').disabled=true;run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;if(role==='super'&&new URLSearchParams(location.search).get('tab')==='anlac')tab='anlac';$('password').value='';await load();$('login').hidden=true;$('dashboard').hidden=false;toast('Đăng nhập thành công')}).finally(()=>{$('loginBtn').disabled=false})};
 async function load(){model=await api('summary');render()}
 const button=(label,action,cls='secondary',disabled=false,id='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+(id?'data-id="'+esc(id)+'" ':'')+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
 const pill=(label,type='')=>'<span class="pill '+type+'">'+esc(label)+'</span>';
@@ -43,15 +44,15 @@ const val=id=>$(id).value;
 const saveFile=(name,data,type='application/json')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
-const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',residentmenu:'menu',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',backup:'backup',menu:'menu'};
+const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',residentmenu:'menu',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',anlac:'star',backup:'backup',menu:'menu'};
 const icon3d=(name,cls='eco-admin-icon')=>'<img class="'+cls+'" src="/assets/icons3d/'+(iconMap[name]||name||'chart')+'.png" width="40" height="40" alt="" aria-hidden="true" decoding="async">';
 function render(){
  window.applySiteBrand?.(model.config.siteBrand);
- const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference','residentmenu'].includes(x[0])||isSuper()));
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference','residentmenu','anlac'].includes(x[0])||isSuper()));
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
- const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','residentmenu','backup']]];
+ const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','residentmenu','anlac','backup']]];
  const navItem=([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon3d(id)+'</span>'+esc(label)+'</button>';
  $('tabs').innerHTML=groups.map(([label,ids])=>{const items=ids.map(id=>allowed.find(x=>x[0]===id)).filter(Boolean);return items.length?'<div class="admin-nav-group">'+(label?'<div class="nav-label">'+label+'</div>':'')+items.map(navItem).join('')+'</div>':''}).join('');
  const selectTab=b=>{if(!allowed.some(x=>x[0]===b.dataset.tab))return;tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})};
@@ -65,7 +66,7 @@ function render(){
  }
  renderContent();
 }
-function renderContent(){({overview,meeting,conference,residentmenu,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup})[tab]()}
+function renderContent(){({overview,meeting,conference,residentmenu,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup,anlac})[tab]()}
 function metric(label,num,note,icon){return '<div class="metric-card"><div class="metric-label"><span>'+esc(label)+'</span>'+icon3d(icon||(tab==='candidates'?'people':tab==='eval'?'star':'chart'),'eco-metric-icon')+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -773,3 +774,5 @@ async function residentmenu(){
   drawRows();
  }catch(e){if(tab==='residentmenu'&&seq===residentMenuSequence)root.innerHTML=panel('Không tải được menu','Kiểm tra SQL V2.8.1 trước khi lưu.','<p class="panel-inner">'+esc(e.message)+'</p>')}
 }
+
+function anlac(){const session=token;mountAnlac($('content'),async(action,data={})=>{if(!session||session!==token||role!=='super')throw Error('Phiên quản trị đã hết');const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify({action,data})});const j=await r.json().catch(()=>({error:'API An Lạc chưa sẵn sàng'}));if(!r.ok)throw Error(j.error||'Không xử lý được yêu cầu');return j})}
