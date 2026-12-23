@@ -1,4 +1,4 @@
-import {walkDirection} from './controls.js?v=3.6';
+import {walkDirection,activeDirections} from './controls.js?v=3.7';
 import {sfxOn} from './sfx.js?v=3.5';
 import {settings} from './cloud.js?v=3.5';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
@@ -29,9 +29,12 @@ function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)re
 const actor=(at,who,speed)=>({p:[...N[at]],path:[],who,speed,face:'front',flip:1,step:0,pose:'',until:0,wait:0});
 const me=actor('plaza',me_who,135);
 const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE)[i+1],38+i*4));
-function move(a,dt){const t=a.path[0];if(!t)return false;const dx=t[0]-a.p[0],dy=t[1]-a.p[1],d=Math.hypot(dx,dy),s=a.speed*dt;
- if(d>.5){a.face=Math.abs(dx)>Math.abs(dy)*.9?'side':dy<0?'back':'front';if(Math.abs(dx)>1)a.flip=Math.sign(dx)}
- if(d<=s){a.p=[...t];a.path.shift()}else{a.p[0]+=dx/d*s;a.p[1]+=dy/d*s}a.step+=dt*(6+a.speed/22);return true}
+function move(a,dt){let left=a.speed*dt,walked=0;
+ while(a.path.length&&left>1e-6){const t=a.path[0],dx=t[0]-a.p[0],dy=t[1]-a.p[1],d=Math.hypot(dx,dy);
+  if(d<1e-6){a.p=[...t];a.path.shift();continue;}
+  a.face=Math.abs(dx)>Math.abs(dy)*.9?'side':dy<0?'back':'front';if(Math.abs(dx)>.001)a.flip=Math.sign(dx);
+  const step=Math.min(d,left);if(step===d){a.p=[...t];a.path.shift()}else{a.p[0]+=dx/d*step;a.p[1]+=dy/d*step}left-=step;walked+=step;
+ }a.step+=walked/a.speed*(6+a.speed/22);return walked>0}
 function oval(x,y,rx,ry,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,r,0,7);g.fill()}
 function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(p[0],p[1]);p.length>4?g.quadraticCurveTo(p[2],p[3],p[4],p[5]):g.lineTo(p[2],p[3]);g.stroke()}
 // Chibi viền mềm, mắt to long lanh, biết chớp mắt; mỗi người một phụ kiện.
@@ -87,7 +90,7 @@ function lotus(t){for(const k of LOTUS){if(save.got.includes(k))continue;const [
 let audio;
 function chime(notes){if(!settings.features.sound||!sfxOn())return;try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{const o=audio.createOscillator(),v=audio.createGain(),at=audio.currentTime+i*.14;o.frequency.value=f;v.gain.setValueAtTime(.16,at);v.gain.exponentialRampToValueAtTime(.001,at+1.8);o.connect(v).connect(audio.destination);o.start(at);o.stop(at+1.8)})}catch{}}
 const TALK=['A Di Đà Phật 🙏','Trời mát ghê!','Sen nở đẹp quá 🪷','Đi dạo không nè?','Chào hàng xóm 👋','Meo meo~'];
-let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[505,700],fx=[],pending='',keys=new Set(),touches=new Map(),base=1,nearest=null;
+let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[505,700],fx=[],pending='',keys=new Map(),touches=new Map(),base=1,nearest=null;
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);cv.width=W*dpr;cv.height=H*dpr;base=Math.max(W/1672,H/941);zoom=Math.max(base,zoom||base*1.04)}
 new ResizeObserver(size).observe(cv);
 const PLACE={plaza:'home',temple:'temple',dock:'fish',garden:'garden',br:'bridge',bell:'bell'};
@@ -108,7 +111,7 @@ function effects(dt,t){fx=fx.filter(f=>(f.age+=dt)<2.2);for(const f of fx){if(f.
 let last=0;
 function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;
  let walking=false;
- if(keys.size||touches.size)walking=manual(dt);
+ if(held().size)walking=manual(dt);
  else walking=move(me,dt);
  if(me.pose&&t>me.until)me.pose='';
  if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){animate(pending.type,pending.k);pending=''}
@@ -130,13 +133,16 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 cv.onpointerdown=e=>{if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
- const friend=npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
- const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);walkTo(site?N[site]:p);setOverview(false);if(PLACE[site])host.select(PLACE[site])};
+ const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);const friend=!site&&npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
+ walkTo(site?N[site]:p);setOverview(false);if(PLACE[site])host.select(PLACE[site])};
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 const dirButtons=[...document.querySelectorAll('[data-dir]')];
-function held(){return new Set([...keys].map(k=>KEY[k]).concat([...touches.values()]));}
+let inputOrder=0;
+function held(){return activeDirections([...keys.values(),...touches.values()].sort((a,b)=>a.order-b.order).map(v=>v.dir));}
+function setTouch(id,dir){const old=touches.get(id);if(old?.dir===dir)return false;touches.set(id,{dir,order:++inputOrder});return true;}
 function syncButtons(){const dirs=held();for(const b of dirButtons)b.setAttribute('aria-pressed',String(dirs.has(b.dataset.dir)));}
 function resetInput(){keys.clear();touches.clear();syncButtons();}
+export function releaseControls(){resetInput()}
 function setOverview(on){overview=on;$('#all').setAttribute('aria-pressed',String(on));}
 function manual(dt){const dirs=held(),dx=Number(dirs.has('r'))-Number(dirs.has('l')),dy=Number(dirs.has('d'))-Number(dirs.has('u'));
  me.path=[];pending='';if(!dx&&!dy)return false;me.pose='';setOverview(false);
@@ -144,14 +150,26 @@ function manual(dt){const dirs=held(),dx=Number(dirs.has('r'))-Number(dirs.has('
  me.face=Math.abs(x)>Math.abs(y)*.9?'side':y<0?'back':'front';if(Math.abs(x)>.01)me.flip=Math.sign(x);me.p=q;me.step+=dt*(6+me.speed/22);return true;
 }
 for(const b of dirButtons){
- b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();touches.set(e.pointerId,b.dataset.dir);b.setPointerCapture(e.pointerId);syncButtons();manual(.045);});
- const release=e=>{touches.delete(e.pointerId);syncButtons();};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,release);
+ b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();
+  if(document.activeElement?.matches('input,textarea,[contenteditable]'))document.activeElement.blur();
+  setTouch(e.pointerId,b.dataset.dir);try{b.setPointerCapture(e.pointerId)}catch{}syncButtons();manual(.035);
+ });
+ // Có thể trượt ngón tay sang nút khác không cần nhấc lên; ra ngoài cụm thì dừng.
+ b.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;
+  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('#dpad [data-dir]');if(setTouch(e.pointerId,hit?.dataset.dir||null)){syncButtons();if(hit)manual(.018)}
+ });
+ const release=e=>{touches.delete(e.pointerId);syncButtons()};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,release);
  b.addEventListener('contextmenu',e=>e.preventDefault());
- b.addEventListener('click',e=>{if(e.detail!==0||touches.size)return;touches.set(-1,b.dataset.dir);manual(.12);touches.delete(-1);syncButtons();});
+ b.addEventListener('click',e=>{if(e.detail!==0||touches.size)return;setTouch(-1,b.dataset.dir);manual(.12);touches.delete(-1);syncButtons()});
 }
-addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable],button')&&!e.target.closest?.('#stage')||document.querySelector('dialog[open]'))return;
- if(KEY[e.code]){keys.add(e.code);syncButtons();e.preventDefault()}if(e.code==='KeyE'&&!e.repeat)act()});
-addEventListener('keyup',e=>{keys.delete(e.code);syncButtons()});addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
+for(const event of ['pointerup','pointercancel'])addEventListener(event,e=>{if(touches.delete(e.pointerId))syncButtons()});
+const textTarget=e=>e.target.closest?.('input,textarea,select,[contenteditable="true"]');
+addEventListener('keydown',e=>{if(e.isComposing||textTarget(e)||e.target.closest?.('button:not([data-dir])')||document.querySelector('dialog[open]')){resetInput();return}
+ if(KEY[e.code]){e.preventDefault();if(!keys.has(e.code)){keys.set(e.code,{dir:KEY[e.code],order:++inputOrder});syncButtons();manual(.035)}}
+ if(e.code==='KeyE'&&!e.repeat)act()});
+addEventListener('keyup',e=>{keys.delete(e.code);syncButtons()});addEventListener('blur',resetInput);
+document.addEventListener('focusin',e=>{if(textTarget(e)||e.target.closest?.('dialog'))resetInput()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
 $('#act').onclick=act;$('#in').onclick=()=>{setOverview(false);zoom=Math.max(base,Math.min(2.4,zoom*1.2))};$('#out').onclick=()=>{setOverview(false);zoom=Math.max(base,zoom/1.2)};$('#all').onclick=()=>setOverview(!overview);
 const WHO={'👨':'Chàng trai','👩':'Thiếu nữ','👦':'Bé trai','👧':'Bé gái','👴':'Ông','👵':'Bà'};
 const siteOf=place=>Object.keys(PLACE).find(k=>PLACE[k]===place);
@@ -166,5 +184,5 @@ const setFull=on=>{if(on===panel.classList.contains('full'))return;resetInput();
 function leaveFull(){setFull(false);if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
 $('#full').onclick=()=>{const on=!panel.classList.contains('full');if(!on){leaveFull();return;}setFull(true);document.documentElement.requestFullscreen?.().catch(()=>{})};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&panel.classList.contains('full')&&$('#interaction-panel').hidden&&$('#location-panel').hidden)leaveFull()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&panel.classList.contains('full')&&$('#interaction-panel').hidden&&$('#location-panel').hidden&&$('#chat-panel').hidden)leaveFull()});
 quota();size();requestAnimationFrame(frame);

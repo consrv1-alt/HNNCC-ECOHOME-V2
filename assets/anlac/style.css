@@ -119,3 +119,55 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
  #game-toolbar #locations-toggle{width:44px;min-width:44px;font-size:0;padding:0}
  #game-toolbar #locations-toggle::before{content:"📍";font-size:19px}
 }
+
+/* V3.7: thanh chat nằm tại đáy game, giữ khoảng cách với cụm điều khiển. */
+#stage{--chat-height:0px;--game-safe:0px}
+#stage.has-chat{--chat-height:48px}
+#stage.full{--game-safe:env(safe-area-inset-bottom,0px)}
+#stage.has-chat #dpad,#stage.has-chat #game-actions{bottom:calc(45px + var(--chat-height) + var(--game-safe))}
+#stage.has-chat #msg{bottom:calc(5px + var(--chat-height) + var(--game-safe))}
+#stage.has-chat .game-popover{max-height:calc(100% - 270px - var(--game-safe))}
+#dpad button{transition:background .08s ease,box-shadow .08s ease}
+#dpad button[aria-pressed=true]{transform:none;box-shadow:inset 0 2px 5px #30230955}
+#community.game-chat{position:absolute;z-index:10;left:0;right:0;bottom:0;margin:0;padding:0 0 var(--game-safe);border:0;background:#122f28f5;color:#fff;box-shadow:0 -3px 16px #10291f40}
+#chat-toggle{width:100%;height:48px;min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 10px;border:0;border-radius:0;background:#153d32;color:#eef9ee;text-align:left;font-size:13px}
+.chat-label{flex:none;font-weight:800;white-space:nowrap}
+#chat-preview{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:500;color:#d6efdf;opacity:0;transform:translateY(4px);transition:opacity .45s,transform .45s}
+#chat-preview.visible{opacity:1;transform:translateY(0)}
+#chat-toggle .al-online{flex:none;white-space:nowrap;font-size:11px;padding:4px 7px;background:#285b47;color:#d8f8e6;border-radius:9px}
+#chat-toggle .al-online:empty{display:none}
+#chat-chevron{font-size:20px;line-height:1;flex:none}
+#chat-toggle[aria-expanded=true] #chat-chevron{transform:rotate(180deg)}
+#chat-toggle[aria-expanded=true] #chat-preview{opacity:0}
+#chat-panel{display:flex;flex-direction:column;gap:5px;min-height:0;max-height:min(320px,calc(100dvh - 116px));padding:9px 10px 8px;background:#f5faf6;color:#153d32;border-radius:16px 16px 0 0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#chat-panel .chat-head{display:flex;align-items:center;gap:8px;flex:none}
+#chat-panel h2{font-size:15px;margin:0;flex:1}
+#chat-panel .chat-head span{font-size:11px;color:#61766d;white-space:nowrap}
+#chat-close{font-size:22px;width:36px;height:36px;min-height:36px;padding:0;background:#deeee4;color:#163d30}
+#chat-panel .al-members,#chat-panel .al-quick{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;gap:5px;margin:0;flex:none;scrollbar-width:thin}
+#chat-panel .al-members:empty{display:none}
+#chat-panel .al-members button,#chat-panel .al-quick button{flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;min-height:30px;padding:4px 8px}
+#chat-panel .al-chat-list{background:#e8f3eb;min-height:52px;height:auto;flex:1;overflow-y:auto;padding:7px;gap:5px;touch-action:pan-y}
+#chat-panel .al-msg{padding:5px 8px;border-radius:9px;max-width:96%}
+#chat-panel .al-chat-avatar{font-size:15px}
+#chat-panel .al-msg-meta{font-size:11px;gap:4px}
+#chat-panel .al-msg-meta small,#chat-panel .al-msg-meta time{font-size:9px}
+#chat-panel .al-msg p{font-size:13px;margin:2px 0 0;line-height:1.35}
+#chat-panel #chat-state{font-size:11px;margin:0;color:#365747}
+#chat-panel #chat-state:empty{display:none}
+#chat-panel .al-compose{margin:0;flex:none}
+#chat-panel .al-compose input{min-width:0;font-size:16px;border-radius:9px;padding:8px 10px}
+#chat-panel .al-compose button{min-height:42px;min-width:58px;padding:7px 11px;border-radius:9px}
+#chat-panel .al-chat-note{font-size:10px;margin:0;line-height:1.2;flex:none}
+#stage.has-chat:has(#chat-panel:not([hidden])) #dpad,#stage.has-chat:has(#chat-panel:not([hidden])) #game-actions,#stage.has-chat:has(#chat-panel:not([hidden])) #msg{visibility:hidden}
+@media(orientation:landscape) and (max-height:520px){
+ #stage.has-chat #dpad,#stage.has-chat #game-actions{bottom:calc(36px + var(--chat-height) + var(--game-safe))}
+ #stage.has-chat .game-popover{max-height:calc(100% - 118px - var(--game-safe))}
+ #chat-panel{max-height:min(245px,calc(100dvh - 80px))}
+ #chat-panel .al-members,#chat-panel .al-quick,#chat-panel .al-chat-note{display:none}
+}
+@media(prefers-reduced-motion:reduce){#chat-preview,#dpad button{transition:none}}
+#stage{container-type:size}
+#chat-panel{max-height:min(320px,calc(100cqh - 60px - var(--game-safe)))}
+@media(orientation:landscape) and (max-height:520px){#chat-panel{max-height:min(245px,calc(100cqh - 54px - var(--game-safe)))}}
+@media(max-height:620px) and (orientation:portrait){#stage.has-chat .game-popover{max-height:calc(100% - 126px - var(--game-safe))}}

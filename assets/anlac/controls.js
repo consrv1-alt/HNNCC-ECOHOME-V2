@@ -11,11 +11,22 @@ export function walkDirection(nodes,edges,position,dx,dy,distance){
    for(const end of [a,b]){
     const ex=end[0]-q[0],ey=end[1]-q[1],len=Math.hypot(ex,ey);if(len<1e-6)continue;
     const score=(ex*dx+ey*dy)/len;
-    if(score>0.12&&(!best||score>best.score+1e-8))best={q,ex,ey,len,score,end};
+    if(score>=0.28&&(!best||score>best.score+1e-8))best={q,ex,ey,len,score,end};
    }
   }
   if(!best)break;
   const step=Math.min(remaining,best.len);p=step===best.len?[...best.end]:[best.q[0]+best.ex/best.len*step,best.q[1]+best.ey/best.len*step];remaining-=step;
  }
  return p;
+}
+
+// Hai hướng đối nhau: ưu tiên hướng vừa được nhấn, không đứng kẹt khi đổi hướng.
+export function activeDirections(sequence){
+ const chosen=[];
+ for(const d of sequence){if(!['u','d','l','r'].includes(d))continue;
+  const opposite={u:'d',d:'u',l:'r',r:'l'}[d];
+  for(let i=chosen.length-1;i>=0;i--)if(chosen[i]===opposite||chosen[i]===d)chosen.splice(i,1);
+  chosen.push(d);
+ }
+ return new Set(chosen);
 }
