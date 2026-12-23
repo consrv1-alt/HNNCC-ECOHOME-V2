@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=4.1">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=4.2">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -28,6 +28,7 @@
     <button type="button" id="locations-toggle" aria-expanded="false" aria-controls="location-panel">📍 Địa điểm</button>
   </div>
   <div id="zoom">
+    <button type="button" id="time-mode" class="time-pill" aria-label="Chế độ ánh sáng theo giờ thực" title="Tự động bật đèn chiều tối theo giờ thực (chạm để xem thử)">☀️ Auto</button>
     <button type="button" id="in" aria-label="Phóng to">+</button>
     <button type="button" id="out" aria-label="Thu nhỏ">−</button>
     <button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button>
@@ -124,5 +125,5 @@
 </main>
 
 <dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" minlength="2" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><p id="profile-error" role="status"></p><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div></form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=4.1"></script>
+<script type="module" src="/assets/anlac/app.js?v=4.2"></script>
 </body></html>
