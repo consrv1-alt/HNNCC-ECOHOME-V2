@@ -1,9 +1,9 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=3.5';
-import {settings} from './cloud.js?v=3.5';
+import {sfxOn} from './sfx.js?v=3.9';
+import {settings} from './cloud.js?v=3.9';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
-const $=s=>document.querySelector(s),cv=$('#cv'),g=cv.getContext('2d');
+const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';
 const N={plaza:[505,770],arch:[500,680],a:[640,705],b:[722,635],c:[810,575],d:[900,540],e:[975,498],f:[1012,440],h:[1035,388],i:[1074,348],gate:[1077,300],court:[1135,277],temple:[1192,240],
 bell1:[1060,245],bell:[958,215],lotus:[1350,265],br0:[1150,398],br1:[1190,396],br:[1260,372],br2:[1335,394],r0:[1400,393],r1:[1465,392],r2:[1540,440],r3:[1580,530],r4:[1575,645],r5:[1525,715],r6:[1430,772],r7:[1310,808],r8:[1150,820],s1:[975,805],s2:[880,760],s3:[835,695],s4:[800,635],
@@ -121,7 +121,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  else walking=move(me,dt);
  const encounter=guardEncounter(me.p,guardState,ms);if(encounter)showGuard(encounter);
  if(me.pose&&t>me.until)me.pose='';
- if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){animate(pending.type,pending.k);pending=''}
+ if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){const task=pending;pending='';if(task.arrival)task.arrival();else animate(task.type,task.k)}
  for(const n of npcs){if(!move(n,dt)&&t>n.wait){const ks=Object.keys(N);n.path=route(n.p,N[ks[Math.random()*ks.length|0]]);n.wait=t+2+Math.random()*4}}
  const z=overview?Math.min(W/1672,H/941):Math.max(zoom,base),vw=W/z,vh=H/z;
  const clamp=(v,view,max)=>view>=max?max/2:Math.max(view/2,Math.min(max-view/2,v));
@@ -138,7 +138,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  if(nick){g.font='bold 13px system-ui';const w=g.measureText(nick).width+12,[x,y]=me.p;g.fillStyle='#123d34cc';g.beginPath();g.roundRect(x-w/2,y+9,w,19,9);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(nick,x,y+19)}
- const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
+ const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;$('#hall-enter').hidden=k!=='temple'||!!me.pose||!settings.features.hall;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 cv.onpointerdown=e=>{if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);const friend=!site&&npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
@@ -183,6 +183,7 @@ const WHO={'👨':'Chàng trai','👩':'Thiếu nữ','👦':'Bé trai','👧':'
 const siteOf=place=>Object.keys(PLACE).find(k=>PLACE[k]===place);
 export function connect(h){host=h}
 export function setPlayer(avatar,name){me.who=WHO[avatar]||'Chàng trai';nick=name}
+export function goToHall(arrival){resetInput();setOverview(false);walkTo(N.temple,{k:'temple',arrival});say('Đang đi tới chính điện…');}
 export function goTo(place){resetInput();setOverview(false);walkTo(N[siteOf(place)])}
 export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];resetInput();setOverview(false);
  if(dist(me.p,N[k])<34)animate(type,k);else{walkTo(N[k],{k,type})}}
@@ -194,3 +195,6 @@ $('#full').onclick=()=>{const on=!panel.classList.contains('full');if(!on){leave
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&panel.classList.contains('full')&&$('#interaction-panel').hidden&&$('#location-panel').hidden&&$('#chat-panel').hidden)leaveFull()});
 quota();size();requestAnimationFrame(frame);
+
+// Reuse the exact outdoor chibi art for the hall avatar.
+export function drawHallAvatar(canvas,avatar,praying=false,sitting=false){const prev=g;g=canvas.getContext('2d');try{g.clearRect(0,0,canvas.width,canvas.height);g.save();if(sitting){g.translate(0,10);g.scale(1,.83)}chibi({who:WHO[avatar]||'Chàng trai',p:[canvas.width/2,canvas.height-7],face:'front',flip:1,step:0,pose:praying?'incense':''},1,false,false);g.restore()}finally{g=prev}}

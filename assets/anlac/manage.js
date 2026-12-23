@@ -1,5 +1,5 @@
-import {uploadMedia,testMedia,mergeSettings} from './media.js?v=3.8';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=3.5';
+import {uploadMedia,testMedia,mergeSettings} from './media.js?v=3.9';
+import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=3.9';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);
@@ -16,14 +16,14 @@ export async function mountAnlac(root,request,initialNotice=''){
  const [autoF,auto]=check('Tự động duyệt thành viên Google (không xác minh sở hữu căn hộ)',s.auto_approve),[chatF,chat]=check('Mở phòng chat và danh sách online',s.chat_enabled);
  general.append(titleF,noticeF,limitF,wishF,googleF,autoF,chatF,el('small',{textContent:'Lượt và nhật ký lưu trên thiết bị; bật Google không đồng nghĩa xác thực quyền biểu quyết HNNCC.'}));
  const features=section('Bật / tắt tính năng'),flags={};const grid=el('div',{className:'al-grid'});features.append(grid);for(const [k,v] of Object.entries(FEATURES)){const [f,i]=check(v,s.features[k]);flags[k]=i;grid.append(f)}
- const media=section('Hình ảnh chính điện & nhạc'),urls={};
+ const media=section('Hình ảnh chính điện & nhạc nền'),urls={};
  let uploading=0;
- for(const [k,label,accept] of [['hall_url','Ảnh chính điện','image/png,image/jpeg,image/webp'],['music_url','Nhạc thiền MP3','audio/mpeg,.mp3']]){
+ for(const [k,label,accept] of [['hall_url','Ảnh chính điện','image/png,image/jpeg,image/webp'],['music_url','Nhạc thiền MP3','audio/mpeg,.mp3'],['bgm_url','Nhạc nền game MP3','audio/mpeg,.mp3']]){
   const [f,i]=field(label+' – link tệp HTTPS trực tiếp',s[k],'url');urls[k]=i;const file=el('input',{type:'file',accept});
   const upload=el('button',{type:'button',className:'secondary',textContent:'Tải tệp lên'}),check=el('button',{type:'button',className:'secondary',textContent:'Kiểm tra link'}),clear=el('button',{type:'button',className:'secondary',textContent:'Xóa link'});
   const feedback=el('p',{className:'notice',textContent:'Chọn file hoặc dán link trực tiếp.'});feedback.setAttribute('role','status');
   const preview=el(k==='hall_url'?'img':'audio',{hidden:true});if(k==='hall_url'){preview.alt='Xem trước chính điện';preview.style.cssText='max-width:100%;max-height:300px;object-fit:contain;border-radius:12px'}else{preview.controls=true;preview.preload='none';preview.style.width='100%'}
-  function show(url){preview.hidden=!url;if(!url){preview.removeAttribute('src');if(k==='music_url')preview.load();return}preview.src=url}
+  function show(url){preview.hidden=!url;if(!url){preview.removeAttribute('src');if(k!=='hall_url')preview.load();return}preview.src=url}
   if(s[k])show(s[k]);preview.onerror=()=>{preview.hidden=true;feedback.textContent='Link hiện tại không đọc được. Kiểm tra link hoặc tải tệp mới.'};
   i.addEventListener('input',()=>{show('');feedback.textContent='Bấm Kiểm tra link để xem trước.'});
   clear.onclick=()=>{i.value='';show('');feedback.textContent='Đã bỏ link trong bản nháp. Bấm Lưu & áp dụng.'};
@@ -32,7 +32,7 @@ export async function mountAnlac(root,request,initialNotice=''){
    try{feedback.textContent='Đang tạo phiên tải tệp…';const url=await uploadMedia(file.files[0],k,request,n=>feedback.textContent='Đang tải '+n+'%…');i.value=url;show(url);feedback.textContent='Tải thành công. Bấm Lưu & áp dụng để dùng trong game.';status.textContent='Đã tải tệp, chưa công bố.'}catch(e){feedback.textContent=e.message;status.textContent='Tải tệp thất bại: '+e.message}finally{uploading--;upload.disabled=false;clear.disabled=false;check.disabled=false;i.disabled=false}};
   media.append(f,add(el('div',{className:'al-upload'}),file,upload,check,clear),feedback,preview);
  }
- media.append(el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
+ media.append(el('p',{textContent:'Nhạc nền game và nhạc chính điện độc lập. Để trống dùng giai điệu tự tạo; cư dân có thể tự tắt nhạc.'}),el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
  const acts=section('Hoạt động bổ sung'),list=el('div',{className:'al-activities'}),rows=[];acts.append(list);
  function row(x){const card=el('div',{className:'al-activity'}),[lf,l]=field('Tên hoạt động',x.label,'text',{required:true,maxLength:100}),[ef,e]=field('Biểu tượng',x.emoji,'text',{maxLength:12}),[pf,p]=select('Địa điểm',PLACES,x.place),[mf,m]=field('Lời nhắn sau thao tác',x.message,'textarea',{maxLength:500,rows:2}),[sf,so]=select('Âm thanh',Object.fromEntries(SOUNDS.map(k=>[k,k])),x.sound),[of,o]=field('Thứ tự',x.sort,'number',{min:0,max:9999}),[vf,v]=check('Đang hiển thị',x.enabled),[rf,r]=check('Chỉ cư dân đã duyệt Google',x.residents_only),del=el('button',{type:'button',className:'secondary',textContent:'Xóa hoạt động'});const item={read:()=>({id:x.id,label:l.value,emoji:e.value,place:p.value,message:m.value,sound:so.value,sort:Number(o.value),enabled:v.checked,residents_only:r.checked})};rows.push(item);del.onclick=()=>{if(confirm('Xóa hoạt động khỏi bản nháp?')){rows.splice(rows.indexOf(item),1);card.remove()}};card.append(add(el('div',{className:'al-grid'}),lf,ef,pf,sf,of),mf,vf,rf,del);list.append(card)}
  s.activities.forEach(row);const newBtn=el('button',{type:'button',className:'secondary',textContent:'+ Thêm hoạt động'});newBtn.onclick=()=>{if(rows.length>=60)return;row({id:crypto.randomUUID(),label:'',emoji:'🪷',place:'temple',message:'',sound:'wish',sort:rows.length,enabled:true,residents_only:false})};acts.append(newBtn);
@@ -40,8 +40,8 @@ export async function mountAnlac(root,request,initialNotice=''){
  reloadConfig.onclick=()=>{if(uploading)return;if(confirm('Bỏ bản nháp chưa lưu và tải cấu hình mới?'))mountAnlac(root,request)};
  form.onsubmit=async e=>{e.preventDefault();if(uploading){status.textContent='Đợi tải tệp hoàn thành trước khi lưu.';return}save.disabled=true;reloadConfig.disabled=true;form.inert=true;
  try{
-  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
-  for(const k of ['hall_url','music_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(k==='hall_url'?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
+  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
+  for(const k of ['hall_url','music_url','bgm_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(k==='hall_url'?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
   let result,rebased=false;
   try{result=await request('save',{revision,settings:draft})}catch(err){
    if(err.status!==409)throw err;
@@ -54,6 +54,7 @@ export async function mountAnlac(root,request,initialNotice=''){
   if(rebased){mountAnlac(root,request,message);return}status.textContent=message;
  }catch(e){status.textContent=e.message;if(e.status===409)reloadConfig.hidden=false}finally{save.disabled=false;reloadConfig.disabled=false;form.inert=false}};
  status.textContent=initialNotice||'Phiên bản '+revision+' · Thay đổi chỉ công bố khi bấm Lưu & áp dụng.';
+ const hallInfo=section('Chính điện cộng đồng');hallInfo.append(el('p',{textContent:'Bồ đoàn tự mở rộng 10 → 50 → 100 → 200 → mỗi 100 chỗ (tối đa 10.000). Chỉ tài khoản Google đã duyệt được giữ chỗ chung. Chạy SQL V3.9 để đồng bộ.'}));
  const residents=el('section',{className:'al-section'});panel.append(residents);residents.append(el('h3',{textContent:'Duyệt tài khoản cư dân An Lạc'}),el('p',{textContent:'Chế độ tự động dành cho tài khoản Google xác thực; không xác minh chủ hộ. Không cấp KEY và không thay đổi quyền biểu quyết.'}));const results=el('div'),nav=el('div',{className:'al-upload'}),prev=el('button',{type:'button',className:'secondary',textContent:'← Trước'}),next=el('button',{type:'button',className:'secondary',textContent:'Sau →'});let page=0;residents.append(results,add(nav,prev,next));
  async function load(){try{const data=await request('residents',{page});results.replaceChildren();if(!data.length)results.textContent='Chưa có tài khoản ở trang này.';for(const x of data){const card=el('div',{className:'al-activity'});card.append(el('strong',{textContent:(x.apartment||'Không khai căn')+' · '+(x.nickname||x.full_name||'Bạn An Lạc')}),el('p',{textContent:x.email+' · '+({approved:'Đã duyệt',pending:'Chờ duyệt',blocked:'Đã khóa'}[x.status]||x.status)}));for(const [k,v] of [['approved','Duyệt'],['blocked','Khóa'],['pending','Chờ duyệt']]){const b=el('button',{type:'button',className:'secondary',textContent:v,disabled:x.status===k});b.onclick=async()=>{try{await request('review',{id:x.user_id,status:k});await load()}catch(e){status.textContent=e.message}};card.append(b)}results.append(card)}prev.disabled=page===0;next.disabled=data.length<50}catch(e){results.textContent=e.message}}
  prev.onclick=()=>{page--;load()};next.onclick=()=>{page++;load()};load();

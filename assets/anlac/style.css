@@ -193,3 +193,62 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 #hall .hall-media-status:empty{display:none}
 @keyframes guard-arrive{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#guard-notice{animation:none}}
+
+/* V3.9 — touch controls and persistent glass chat. */
+#bgm{position:absolute;z-index:5;top:63px;left:10px;width:44px;height:44px;padding:0;font-size:25px;border:1px solid #ffffffa8;background:#173e33c9;color:#fff;border-radius:14px;box-shadow:0 2px 8px #0003}
+#bgm[aria-pressed=true]{background:#fbdfa2;color:#214b3b}
+#stage.full #bgm{top:calc(63px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
+#stage.has-chat{--chat-height:62px}
+#chat-toggle{height:62px;min-height:62px;background:rgba(17,50,40,.52);text-shadow:0 1px 3px #102719}
+#chat-preview,#chat-toggle[aria-expanded=true] #chat-preview{opacity:1;transform:none;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.28;color:white;font-size:13px;overflow-wrap:anywhere}
+#chat-panel{background:rgba(15,44,35,.45)}
+#game-actions{display:flex;flex-direction:column;align-items:stretch}
+@media(pointer:coarse),(max-width:700px){
+ #dpad{grid-template-columns:repeat(3,clamp(48px,13.2vw,62px));grid-template-rows:repeat(2,clamp(48px,13.2vw,62px));gap:3px;left:8px}
+ #dpad button{font-size:24px;border-radius:16px;box-shadow:0 3px 0 #10291f90}
+ #game-actions{max-width:calc(100% - 176px);right:8px;gap:5px}
+ #game-actions button{min-height:42px;font-size:13px;padding:6px 9px}
+}
+@media(max-width:340px){#dpad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px)}#game-actions{max-width:calc(100% - 158px)}#chat-toggle{gap:5px;padding:5px 7px}.chat-label{font-size:12px}}
+
+/* The hall expands by zones of fifty, never compressing pads on small screens. */
+#hall[open]{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+#hall .view{position:relative;inset:auto;flex:1;min-height:0;display:block;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#30130a,#573321 56%,#291711)}
+#hall .hscene{width:100%;max-width:1060px;margin:0 auto;max-height:48dvh;aspect-ratio:1672/941;overflow:hidden}
+#hall .hscene img{object-fit:contain}
+#hall .bar{position:relative;inset:auto;flex:none;gap:5px;padding:6px 8px;background:#392014;max-height:28dvh;overflow:auto}
+#hall .bar button{font-size:12px;min-height:38px;padding:7px 10px}
+#hall .bar p{font-size:13px;min-height:0}
+#hall .bar p.wish{font-size:14px;padding:4px 8px}
+#hall .door{z-index:20}
+#hall .hall-floor{max-width:780px;margin:0 auto;padding:14px 12px 20px;background:repeating-linear-gradient(90deg,#75422970 0 46px,#9a664020 46px 48px),linear-gradient(#654026,#452b1d);border:1px solid #e9c17a60;color:#fff1d5;border-radius:0 0 18px 18px}
+.hall-floor header{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.hall-floor h3{font-size:20px;margin:0 0 5px;color:#fff1c8}
+.hall-floor p{margin:5px 0;font-size:13px;line-height:1.4;color:#fff1d5}
+.hall-floor label{font-size:12px;display:grid;gap:3px}
+.hall-floor select{background:#fff5dc;border:0;border-radius:8px;padding:8px;max-width:100%;font-size:14px;color:#59331c}
+.hall-control{display:flex;align-items:center;gap:12px;justify-content:space-between;position:sticky;top:0;z-index:3;padding:6px;border-radius:12px;background:#42281dec;box-shadow:0 2px 7px #0003}
+.hall-dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:3px;touch-action:manipulation}
+#hall .hall-dpad button{padding:0;font-size:19px;min-height:42px;background:#765138;color:#fff5dc;border:1px solid #d9a764}
+.hall-dpad [data-hdir=u]{grid-area:1/2}.hall-dpad [data-hdir=l]{grid-area:2/1}.hall-dpad [data-hdir=d]{grid-area:2/2}.hall-dpad [data-hdir=r]{grid-area:2/3}
+.hall-control>div+div{display:flex;flex-direction:column;gap:5px;min-width:0}
+#hall .hall-control button{min-height:40px;padding:6px 9px;font-size:13px}
+#hall button:disabled{opacity:.45;cursor:not-allowed}
+.hall-grid{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;padding:12px 0;margin:10px 0;background:linear-gradient(90deg,#ffffff09 0 39%,#fff1b816 39% 61%,#ffffff09 61%);border-top:2px solid #e4b26788}
+#hall .cushion{min-width:0;min-height:48px;padding:6px 2px;border:2px solid #c69758;color:#fff0c0;font-size:12px;font-weight:700;background:linear-gradient(#a76644,#6d321f);border-radius:12px;box-shadow:inset 0 -6px 0 #48251588,0 4px 4px #0006}
+#hall .cushion.occupied{background:#42291f;border-color:#8c7453;color:#f0d9a6;opacity:1}
+#hall .cushion.own{border-color:#f6dc8c;background:linear-gradient(#c99c58,#936a2d)}
+#hall .cushion.target{outline:2px solid #fff5c3;outline-offset:2px}
+.hall-walker{position:absolute;z-index:2;pointer-events:none;font-size:30px;line-height:1;transform:translate(-50%,-85%);filter:drop-shadow(0 3px 2px #0008);transition:left .23s,top .23s,transform .23s}
+.hall-walker.sitting{transform:translate(-50%,-70%) scale(.85)}
+.hall-walker.praying{animation:hall-bow 1s ease-in-out 3}
+@keyframes hall-bow{50%{transform:translate(-50%,-50%) rotate(9deg) scale(.75)}}
+#hall .game-chat{position:relative!important;inset:auto!important;flex:none;z-index:10}
+#hall #chat-panel{max-height:min(245px,32dvh)}
+#hall #chat-toggle{background:#33271985}
+#hall #chat-panel .chat-head h2{position:static;color:white;text-shadow:none;font-family:inherit;text-align:left}
+@media(prefers-reduced-motion:reduce){.hall-walker{transition:none}.hall-walker.praying{animation:none}}
+
+.hall-walker{width:45px;height:54px;object-fit:contain;line-height:0;transform:translate(-50%,-90%)}
+#hall .hall-walker{inset:auto;width:45px;height:54px;pointer-events:none}
+#hall #chat-toggle{color:#fff}

@@ -1,9 +1,10 @@
+import {initBgm,syncBgm} from './bgm.js?v=3.9';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.8';
-import {openHall,syncHall} from './hall.js?v=3.8';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.5';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.5';
-import {initCommunity,communityState} from './community.js?v=3.7';
+import * as game from './map-game.js?v=3.9';
+import {openHall,syncHall} from './hall.js?v=3.9';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.9';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.9';
+import {initCommunity,communityState} from './community.js?v=3.9';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -37,10 +38,11 @@ function perform(kind,label){
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
 game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
-function enterHall(){if(!enabled('hall'))return;showPanel('');sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
+function enterHall(){if(!enabled('hall'))return;showPanel('');game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar)})}
+$('hall-enter').onclick=enterHall;
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
-function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();syncHall();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;render()}
+function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();syncHall();syncBgm();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;render()}
 // Cả hai bảng nổi nằm trong game và chỉ mở một bảng mỗi lần.
 function showPanel(which){for(const [id,button] of [['location-panel','locations-toggle'],['interaction-panel','interaction-toggle'],['chat-panel','chat-toggle']]){const on=id===which;$(id).hidden=!on;$(button).setAttribute('aria-expanded',String(on));}}
 $('locations-toggle').onclick=()=>showPanel($('location-panel').hidden?'location-panel':'');
@@ -53,7 +55,7 @@ $('dpad').addEventListener('pointerdown',()=>showPanel(''));
 $('stage').addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('interaction-panel').hidden||!$('location-panel').hidden||!$('chat-panel').hidden)){e.stopPropagation();showPanel('')}});
 let feedbackTimer;
 new MutationObserver(()=>{const t=$('message').textContent;clearTimeout(feedbackTimer);$('action-feedback').textContent=t;$('action-feedback').hidden=!t||!$('interaction-panel').hidden;if(t)feedbackTimer=setTimeout(()=>$('action-feedback').hidden=true,4500)}).observe($('message'),{childList:true,characterData:true,subtree:true});
-initCommunity(request,updateCommunityProfile);initCloud(applySettings);
+initBgm();initCommunity(request,updateCommunityProfile);initCloud(applySettings);
 function drawAvatars(){$('avatars').replaceChildren(...AVATARS.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Nhân vật '+(AVATARS.indexOf(a)+1));b.setAttribute('aria-pressed',String(a===draftAvatar));b.onclick=()=>{draftAvatar=a;drawAvatars()};return b}))}
 $('edit').onclick=()=>{$('nickname').value=communityProfile?.name||data.profile.name;draftAvatar=communityProfile?.avatar||data.profile.avatar;$('profile-error').textContent='';drawAvatars();$('profile-dialog').showModal()};
 $('cancel').onclick=()=>$('profile-dialog').close();$('profile-form').onsubmit=async e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;const b=$('profile-save');b.disabled=true;try{if(cloudStatus()==='approved'){await saveCommunityProfile(name,draftAvatar)}else{refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render()}$('profile-dialog').close()}catch(err){$('profile-error').textContent=err.message}finally{b.disabled=false}};

@@ -1,13 +1,13 @@
 // Khu trò chuyện chung; mọi nội dung do cư dân nhập được hiển thị bằng textContent.
 const $=id=>document.getElementById(id);
 export const CHAT_LIMIT=15;
-export const PREVIEW_MS=8000;
+export const PREVIEW_MS=0;
 export function recentMessages(messages){return Array.isArray(messages)?messages.slice(-CHAT_LIMIT):[]}
 let api,active=false,epoch=0,polling=false,pollTimer,profileCallback,signature='',sending=false,retry=null,latestId=null,previewTimer;
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const time=x=>new Date(x).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
-function clearPreview(){clearTimeout(previewTimer);$('chat-preview').classList.remove('visible');$('chat-preview').textContent='';}
-function showPreview(m){clearPreview();if(!m)return;$('chat-preview').textContent=m.avatar+' '+m.name+': '+m.body;$('chat-preview').classList.add('visible');previewTimer=setTimeout(()=>$('chat-preview').classList.remove('visible'),PREVIEW_MS)}
+function clearPreview(){clearTimeout(previewTimer);$('chat-preview').classList.add('visible');$('chat-preview').textContent='Chưa có tin nhắn';}
+function showPreview(m){clearPreview();$('chat-preview').textContent=m?m.avatar+' '+m.name+': '+m.body:'Chưa có tin nhắn';$('chat-preview').classList.add('visible')}
 function render(j){
  const messages=recentMessages(j.messages),list=$('chat-list'),atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<64,first=!signature;
  const next=JSON.stringify(messages);if(next!==signature){signature=next;list.replaceChildren();for(const m of messages){const row=node('article','','al-msg'+(m.mine?' mine':''));const top=node('div','','al-msg-meta');top.append(node('span',m.avatar,'al-chat-avatar'),node('strong',m.name),node('small','#'+m.tag),node('time',time(m.created_at)));row.append(top,node('p',m.body));list.append(row)}if(!messages.length)list.append(node('p','Chưa có lời chào nào.','al-empty'));if(atBottom||first)list.scrollTop=list.scrollHeight}
