@@ -1,10 +1,10 @@
-import {initBgm,syncBgm} from './bgm.js?v=4.1';
+import {initBgm,syncBgm} from './bgm.js?v=4.2';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=4.1';
-import {openHall,syncHall} from './hall.js?v=4.1';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.1';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.1';
-import {initCommunity,communityState} from './community.js?v=4.1';
+import * as game from './map-game.js?v=4.2';
+import {openHall,syncHall} from './hall.js?v=4.2';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.2';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.2';
+import {initCommunity,communityState} from './community.js?v=4.2';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;

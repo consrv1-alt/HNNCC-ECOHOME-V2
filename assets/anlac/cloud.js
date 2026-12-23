@@ -1,4 +1,4 @@
-import {defaults,visible,validate} from './settings.js?v=4.1';
+import {defaults,visible,validate} from './settings.js?v=4.2';
 export let settings=defaults(),communityProfile=null;
 let db=null,token='',status='guest',auth=null,redraw,prev='',busy=false,queued=false,epoch=0,uid='';
 export const cloudStatus=()=>status;

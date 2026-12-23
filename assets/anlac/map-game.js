@@ -1,8 +1,9 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=4.1';
-import {settings} from './cloud.js?v=4.1';
+import {sfxOn} from './sfx.js?v=4.2';
+import {settings} from './cloud.js?v=4.2';
 import {vnDay} from './logic.js';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.2';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';
@@ -19,6 +20,28 @@ let save={day:'',got:[]},me_who='Chàng trai',host={},nick='',myAvatarEmoji='�
 try{const x=JSON.parse(localStorage.getItem('anlac-lotus-v1'));if(Array.isArray(x?.got))save=x}catch{}
 const store=()=>{try{localStorage.setItem('anlac-lotus-v1',JSON.stringify(save))}catch{}};
 function quota(){if(save.day!==vnDay()){save.day=vnDay();save.got=[]}}
+let lightMode='auto',lightState=resolveLighting('auto'),lastLightCheck=0;
+try{const savedMode=localStorage.getItem('anlac-light-mode');if(LIGHTING_MODES.includes(savedMode))lightMode=savedMode}catch{}
+function syncTimePill(){
+ const b=$('#time-mode');if(!b)return;
+ const tag=lightMode==='auto'?`${lightState.icon} ${lightState.hhmm}`
+  :lightMode==='dusk'?'🌇 Hoàng hôn'
+  :lightMode==='night'?'🌙 Đêm LED'
+  :'☀️ Ban ngày';
+ b.textContent=tag;
+ b.title=lightMode==='auto'
+  ?`Tự động theo giờ Việt Nam (${lightState.hhmm} · ${lightState.label}). Chạm để xem thử.`
+  :`Đang xem thử: ${lightState.label}. Chạm để chuyển về Tự động.`;
+ b.classList.toggle('is-night',lightState.lights>0.25);
+}
+$('#time-mode')?.addEventListener('click',()=>{
+ lightMode=LIGHTING_MODES[(LIGHTING_MODES.indexOf(lightMode)+1)%LIGHTING_MODES.length];
+ try{localStorage.setItem('anlac-light-mode',lightMode)}catch{}
+ lightState=resolveLighting(lightMode);syncTimePill();
+ say(lightMode==='auto'?`Ánh sáng tự động theo giờ thực (${lightState.hhmm} · ${lightState.label}).`:`Đang xem thử ánh sáng: ${lightState.label}.`);
+});
+syncTimePill();
+
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function snap(p){let best;for(const [u,v] of E){const a=N[u],b=N[v],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy))),q=[a[0]+dx*t,a[1]+dy*t],d=dist(p,q);if(!best||d<best.d)best={q,d,u,v}}return best}
 function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)return[t.q];
@@ -202,11 +225,14 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  const c=[clamp(cam[0],vw,1672),clamp(cam[1],vh,941)];
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
  g.setTransform(dpr*z,0,0,dpr*z,dpr*(W/2-c[0]*z),dpr*(H/2-c[1]*z));
+ if(ms-lastLightCheck>15000||!lastLightCheck){lastLightCheck=ms;lightState=resolveLighting(lightMode);syncTimePill()}
  if(map.complete&&map.naturalWidth)g.drawImage(map,0,0,1672,941);
  for(let i=0;i<18;i++){g.globalAlpha=.25+.25*Math.sin(t*2+i);oval(1080+(i*137)%430,470+(i*71)%220,10,1.6,'#fff')}g.globalAlpha=1;
- for(const [k,s] of Object.entries(SITES)){const [x,y]=N[k],yy=y-105+Math.sin(t*2+x)*3;g.font='bold 15px system-ui';const w=g.measureText(s.n).width+18;g.fillStyle='#fffdf0ee';g.beginPath();g.roundRect(x-w/2,yy-13,w,26,13);g.fill();g.fillStyle='#17433a';g.textAlign='center';g.textBaseline='middle';g.fillText(s.n,x,yy)}
+ drawStreetPosts(g,lightState.lights,t);
  life(t);quota();lotus(t);pet(t,dt);
  [me,...remotes,...npcs,...guards].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
+ drawAtmosphereAndLights(g,lightState,t);
+ for(const [k,s] of Object.entries(SITES)){const [x,y]=N[k],yy=y-105+Math.sin(t*2+x)*3;g.font='bold 15px system-ui';const w=g.measureText(s.n).width+18;g.fillStyle=lightState.lights>.3?'#163830ee':'#fffdf0ee';g.beginPath();g.roundRect(x-w/2,yy-13,w,26,13);g.fill();if(lightState.lights>.3){g.strokeStyle='rgba(255,226,142,.7)';g.lineWidth=1.4;g.stroke()}g.fillStyle=lightState.lights>.3?'#fff4cc':'#17433a';g.textAlign='center';g.textBaseline='middle';g.fillText(s.n,x,yy)}
  guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Bảo vệ 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Bảo vệ',n.p[0],n.p[1]+15)}});
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  for(const r of remotes){

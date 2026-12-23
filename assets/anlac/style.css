@@ -378,3 +378,19 @@ main.v40{max-width:none!important;width:100vw;height:100dvh;padding:0!important;
 @keyframes welcomeFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(7px) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.welcome-banner,.welcome-banner::before,.welcome-petals{animation:none;transition:none}}
 #hall .hscene{max-height:54dvh}
+
+
+/* ===== V4.2: Real-Time Lighting & LED Time Pill ===== */
+#game-toolbar #zoom #time-mode{
+ width:auto;min-width:68px;padding:4px 10px;
+ font-size:12px;font-weight:700;white-space:nowrap;
+ background:rgba(255,253,242,.95);color:#143f35;
+}
+#game-toolbar #zoom #time-mode.is-night{
+ background:linear-gradient(135deg,#182a4e,#253e68);
+ color:#ffe79e;border-color:rgba(255,224,132,.75);
+ box-shadow:0 0 12px rgba(255,216,112,.35);
+}
+@media(max-width:440px){
+ #game-toolbar #zoom #time-mode{min-width:56px;padding:4px 7px;font-size:11px}
+}

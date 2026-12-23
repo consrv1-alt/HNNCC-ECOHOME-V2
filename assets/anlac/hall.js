@@ -1,8 +1,8 @@
-import {drawHallAvatar} from './map-game.js?v=4.1';
-import {createSeating} from './hall-seats.js?v=4.1';
-import {setHallMusicMode} from './bgm.js?v=4.1';
-import {sfx,sfxOn} from './sfx.js?v=4.1';
-import {settings,request,cloudStatus} from './cloud.js?v=4.1';
+import {drawHallAvatar} from './map-game.js?v=4.2';
+import {createSeating} from './hall-seats.js?v=4.2';
+import {setHallMusicMode} from './bgm.js?v=4.2';
+import {sfx,sfxOn} from './sfx.js?v=4.2';
+import {settings,request,cloudStatus} from './cloud.js?v=4.2';
 
 let hallEpoch=0,seating,box,ctx,timer,song,run=0,mediaKey="",musicWanted=false;
 const AVATAR_STYLE={
