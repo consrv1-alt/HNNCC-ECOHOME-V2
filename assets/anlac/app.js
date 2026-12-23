@@ -1,6 +1,6 @@
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.7';
-import {openHall} from './hall.js?v=3.5';
+import * as game from './map-game.js?v=3.8';
+import {openHall,syncHall} from './hall.js?v=3.8';
 import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.5';
 import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.5';
 import {initCommunity,communityState} from './community.js?v=3.7';
@@ -40,7 +40,7 @@ game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message'
 function enterHall(){if(!enabled('hall'))return;showPanel('');sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
-function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;render()}
+function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();syncHall();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;render()}
 // Cả hai bảng nổi nằm trong game và chỉ mở một bảng mỗi lần.
 function showPanel(which){for(const [id,button] of [['location-panel','locations-toggle'],['interaction-panel','interaction-toggle'],['chat-panel','chat-toggle']]){const on=id===which;$(id).hidden=!on;$(button).setAttribute('aria-expanded',String(on));}}
 $('locations-toggle').onclick=()=>showPanel($('location-panel').hidden?'location-panel':'');

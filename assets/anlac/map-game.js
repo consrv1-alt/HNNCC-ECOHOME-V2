@@ -1,3 +1,4 @@
+import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
 import {sfxOn} from './sfx.js?v=3.5';
 import {settings} from './cloud.js?v=3.5';
@@ -11,7 +12,7 @@ const E='plaza-arch plaza-a a-b b-c c-d d-e e-f f-h h-i i-gate gate-court court-
 const SITES={temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
-const PEOPLE={'Thiếu nữ':['#4a2f27','#6f9f90',1,1],'Chàng trai':['#2f2623','#5a7fa8',0,1],'Bé gái':['#4a2f27','#e58fa0',1,.84],'Bé trai':['#35271f','#e0a34e',0,.82],'Ông':['#d5d5d2','#8a7258',0,.97],'Bà':['#cfcfd0','#8e6c97',1,.93]};
+const PEOPLE={'Bảo vệ':['#303737','#30618b',0,1],'Thiếu nữ':['#4a2f27','#6f9f90',1,1],'Chàng trai':['#2f2623','#5a7fa8',0,1],'Bé gái':['#4a2f27','#e58fa0',1,.84],'Bé trai':['#35271f','#e0a34e',0,.82],'Ông':['#d5d5d2','#8a7258',0,.97],'Bà':['#cfcfd0','#8e6c97',1,.93]};
 import {vnDay} from './logic.js';
 let save={day:'',got:[]},me_who='Chàng trai',host={},nick='';
 try{const x=JSON.parse(localStorage.getItem('anlac-lotus-v1'));if(Array.isArray(x?.got))save=x}catch{}
@@ -28,7 +29,11 @@ function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)re
  const out=[];for(let k='T';k&&k!=='S';k=prev[k])out.unshift(P[k]);return out}
 const actor=(at,who,speed)=>({p:[...N[at]],path:[],who,speed,face:'front',flip:1,step:0,pose:'',until:0,wait:0});
 const me=actor('plaza',me_who,135);
-const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE)[i+1],38+i*4));
+const guardState={inside:null,last:{}},guards=GUARDS.map(x=>({...actor('plaza','Bảo vệ',0),p:[x.p[0]+24,x.p[1]-12],guard:x}));
+let guardTimer,guardTalk=null,guardTalkUntil=0;
+function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent='Bảo vệ · '+item.name;notice.hidden=false;guardTalk=item.id;guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
+$('#guard-close').onclick=()=>{$('#guard-notice').hidden=true;clearTimeout(guardTimer)};
+const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE).filter(k=>k!=='Bảo vệ')[i+1],38+i*4));
 function move(a,dt){let left=a.speed*dt,walked=0;
  while(a.path.length&&left>1e-6){const t=a.path[0],dx=t[0]-a.p[0],dy=t[1]-a.p[1],d=Math.hypot(dx,dy);
   if(d<1e-6){a.p=[...t];a.path.shift();continue;}
@@ -58,6 +63,7 @@ function chibi(a,t,walking,isMe){const [hair,robe,female,size]=PEOPLE[a.who],sid
  g.strokeStyle='#fff5';g.lineWidth=2.5;g.beginPath();g.arc(0,hy-4,18,3.9,4.6);g.stroke();
  if(female){blob(side?-10:0,hy-29,11,10,hair);line(robe,4.5,side?-20:-10,hy-22,side?-10:0,hy-18,side?0:10,hy-22);line(robe,4,side?-20:9,hy-22,side?-30:21,hy-16,side?-27:19,hy-2+Math.sin(t*3)*3)}
  else line(hair,5,2,hy-24,5,hy-36,13+Math.sin(t*3)*2,hy-31);
+ if(a.who==='Bảo vệ'){blob(0,hy-22,24,10,'#174060');blob(side?12:0,hy-14,22,4,'#102e47');if(!back)blob(side?6:0,hy-23,4,4,'#f3cd62');}
  if(a.who==='Bé gái')for(let i=0;i<5;i++)oval(18+Math.cos(i*1.26)*4,hy-18+Math.sin(i*1.26)*4,3.4,3.4,'#ff8fb8');
  if(a.who==='Bé gái')oval(18,hy-18,2.6,2.6,'#ffe27a');
  if(a.who==='Bé trai'){blob(0,hy-21,20,9,'#e8574a');blob(side?20:0,hy-15,14,4,'#c8403a')}
@@ -113,6 +119,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  let walking=false;
  if(held().size)walking=manual(dt);
  else walking=move(me,dt);
+ const encounter=guardEncounter(me.p,guardState,ms);if(encounter)showGuard(encounter);
  if(me.pose&&t>me.until)me.pose='';
  if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){animate(pending.type,pending.k);pending=''}
  for(const n of npcs){if(!move(n,dt)&&t>n.wait){const ks=Object.keys(N);n.path=route(n.p,N[ks[Math.random()*ks.length|0]]);n.wait=t+2+Math.random()*4}}
@@ -126,14 +133,15 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  for(let i=0;i<18;i++){g.globalAlpha=.25+.25*Math.sin(t*2+i);oval(1080+(i*137)%430,470+(i*71)%220,10,1.6,'#fff')}g.globalAlpha=1;
  for(const [k,s] of Object.entries(SITES)){const [x,y]=N[k],yy=y-105+Math.sin(t*2+x)*3;g.font='bold 15px system-ui';const w=g.measureText(s.n).width+18;g.fillStyle='#fffdf0ee';g.beginPath();g.roundRect(x-w/2,yy-13,w,26,13);g.fill();g.fillStyle='#17433a';g.textAlign='center';g.textBaseline='middle';g.fillText(s.n,x,yy)}
  life(t);quota();lotus(t);pet(t,dt);
- [me,...npcs].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.path.length>0,a===me));
+ [me,...npcs,...guards].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.path.length>0,a===me));
+ guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Bảo vệ 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Bảo vệ',n.p[0],n.p[1]+15)}});
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  if(nick){g.font='bold 13px system-ui';const w=g.measureText(nick).width+12,[x,y]=me.p;g.fillStyle='#123d34cc';g.beginPath();g.roundRect(x-w/2,y+9,w,19,9);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(nick,x,y+19)}
  const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 cv.onpointerdown=e=>{if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
- const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);const friend=!site&&npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
+ const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);const friend=!site&&npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
  walkTo(site?N[site]:p);setOverview(false);if(PLACE[site])host.select(PLACE[site])};
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 const dirButtons=[...document.querySelectorAll('[data-dir]')];

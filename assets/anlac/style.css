@@ -171,3 +171,25 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 #chat-panel{max-height:min(320px,calc(100cqh - 60px - var(--game-safe)))}
 @media(orientation:landscape) and (max-height:520px){#chat-panel{max-height:min(245px,calc(100cqh - 54px - var(--game-safe)))}}
 @media(max-height:620px) and (orientation:portrait){#stage.has-chat .game-popover{max-height:calc(100% - 126px - var(--game-safe))}}
+
+/* V3.8 – glass chat with enough contrast to read over the map. */
+#community.game-chat{background:rgba(13,39,31,.23);box-shadow:none}
+#chat-toggle{background:rgba(17,50,40,.65);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-top:1px solid #ffffff50}
+#chat-panel{background:rgba(15,44,35,.48);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff40;border-bottom:0}
+#chat-panel .chat-head span,#chat-panel .al-chat-note,#chat-panel #chat-state{color:#fff;text-shadow:0 1px 3px #143027}
+#chat-panel .al-chat-list{background:rgba(10,37,29,.12)}
+#chat-panel .al-msg{background:rgba(245,253,247,.82);color:#133a2c;border-color:#ffffff60}
+#chat-panel .al-msg.mine{background:rgba(186,241,209,.86)}
+#chat-panel .al-msg p{color:#183c30}
+#chat-panel .al-empty{color:#fff;text-shadow:0 1px 3px #0c291d}
+#chat-panel .al-compose input{background:#ffffffe6}
+#chat-panel .al-members button,#chat-panel .al-quick button{background:#f1fff0c9}
+#guard-notice{position:absolute;z-index:9;top:70px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 20px));display:flex;align-items:flex-start;gap:9px;padding:12px;background:#fff8e6ee;border:1px solid #f0c36b;border-radius:15px;color:#43331a;box-shadow:0 8px 24px #162c2460;animation:guard-arrive .25s ease-out}
+#guard-notice strong{font-size:13px}#guard-notice p{font-weight:650;font-size:14px;line-height:1.35;margin:4px 0;color:#43331a}#guard-notice small{font-size:11px;color:#665731}
+.guard-icon{font-size:24px;flex:none}
+#guard-close{background:#efe3ce;color:#493820;min-height:32px;width:32px;padding:0;font-size:22px;flex:none}
+#stage.full #guard-notice{top:calc(70px + env(safe-area-inset-top,0px))}
+#hall .hall-media-status{width:100%;text-align:center;font-size:13px;color:#fff3d7;text-shadow:0 1px 4px #000}
+#hall .hall-media-status:empty{display:none}
+@keyframes guard-arrive{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#guard-notice{animation:none}}
