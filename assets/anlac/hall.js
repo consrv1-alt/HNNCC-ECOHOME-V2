@@ -1,6 +1,6 @@
 // Chính điện: mở cửa, khói hương, ánh nến, nhạc.
-import {sfx,sfxOn} from './sfx.js?v=3.4';
-import {settings} from './cloud.js?v=3.4';
+import {sfx,sfxOn} from './sfx.js?v=3.5';
+import {settings} from './cloud.js?v=3.5';
 let box,ctx,timer,song,run=0;
 function tone(f,dur,vol,type='sine',at=0){const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime+at;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+Math.min(.8,dur/4));v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+dur)}
 const bowl=()=>{if(!ctx||!settings.features.sound||!sfxOn())return;tone(196,7,.12);tone(529,5,.04)};

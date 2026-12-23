@@ -1,5 +1,5 @@
-import {sfxOn} from './sfx.js?v=3.4';
-import {settings} from './cloud.js?v=3.4';
+import {sfxOn} from './sfx.js?v=3.5';
+import {settings} from './cloud.js?v=3.5';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv'),g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';

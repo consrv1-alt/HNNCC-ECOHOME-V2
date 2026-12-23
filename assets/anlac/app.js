@@ -1,8 +1,9 @@
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.4';
-import {openHall} from './hall.js?v=3.4';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.4';
-import {initCloud,activitiesFor,settings} from './cloud.js?v=3.4';
+import * as game from './map-game.js?v=3.5';
+import {openHall} from './hall.js?v=3.5';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.5';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.5';
+import {initCommunity,communityState} from './community.js?v=3.5';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -19,7 +20,7 @@ let place='temple',draftAvatar=data.profile.avatar,day=vnDay(),lastUpdate='';
 function save(){try{localStorage.setItem(key,JSON.stringify(data));persisted=true}catch{persisted=false}}
 function refreshFromStorage(){try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved?.profile&&Array.isArray(saved.days)&&Array.isArray(saved.journal))data=saved}}catch{}}
 function markDay(){const d=vnDay();if(!data.days.includes(d)){data.days.push(d);save()}}
-function render(){day=vnDay();const p=data.profile,n=dailyRemaining(p);$('avatar').textContent=p.avatar;$('player').textContent=p.name;$('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());$('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
+function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})},n=dailyRemaining(p);$('avatar').textContent=p.avatar;$('player').textContent=p.name;$('today').textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'full'}).format(new Date());$('remaining').textContent=n+'/'+DAILY_LIMIT;$('incense').textContent=p.incense_total;$('fish').textContent=p.fish_total;$('days').textContent=data.days.length;
  $('dots').replaceChildren(...Array.from({length:DAILY_LIMIT},(_,i)=>{let el=document.createElement('i');if(i<n)el.className='available';return el}));
  $('journal').replaceChildren(...(data.journal.length?data.journal.slice(0,10).map(entry=>{const li=document.createElement('li'),span=document.createElement('span'),time=document.createElement('time');span.textContent=entry.label;time.textContent=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(entry.at));time.dateTime=entry.at;li.append(span,time);return li}):[Object.assign(document.createElement('li'),{textContent:'Chưa có hoạt động. Hãy chọn một địa điểm trên bản đồ.'})]));
  drawPlace();game.setPlayer(p.avatar,p.name);
@@ -40,10 +41,10 @@ game.connect({select(id){place=id;lastUpdate='';$('message').textContent='';draw
 function enterHall(){if(!enabled('hall'))return;sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
-function applySettings(){const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('journal-box').hidden=!s.show_journal;$('limit-note').textContent=DAILY_LIMIT;render()}
-initCloud(applySettings);
+function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('journal-box').hidden=!s.show_journal;$('limit-note').textContent=DAILY_LIMIT;render()}
+initCommunity(request,updateCommunityProfile);initCloud(applySettings);
 function drawAvatars(){$('avatars').replaceChildren(...AVATARS.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Nhân vật '+(AVATARS.indexOf(a)+1));b.setAttribute('aria-pressed',String(a===draftAvatar));b.onclick=()=>{draftAvatar=a;drawAvatars()};return b}))}
-$('edit').onclick=()=>{$('nickname').value=data.profile.name;draftAvatar=data.profile.avatar;drawAvatars();$('profile-dialog').showModal()};
-$('cancel').onclick=()=>$('profile-dialog').close();$('profile-form').onsubmit=e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render();$('profile-dialog').close()};
+$('edit').onclick=()=>{$('nickname').value=communityProfile?.name||data.profile.name;draftAvatar=communityProfile?.avatar||data.profile.avatar;$('profile-error').textContent='';drawAvatars();$('profile-dialog').showModal()};
+$('cancel').onclick=()=>$('profile-dialog').close();$('profile-form').onsubmit=async e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name)return;const b=$('profile-save');b.disabled=true;try{if(cloudStatus()==='approved'){await saveCommunityProfile(name,draftAvatar)}else{refreshFromStorage();data.profile.name=name;data.profile.avatar=draftAvatar;save();render()}$('profile-dialog').close()}catch(err){$('profile-error').textContent=err.message}finally{b.disabled=false}};
 window.addEventListener('storage',e=>{if(e.key===key){if(e.newValue===null)data=fresh();else refreshFromStorage();render()}});
 function resume(){if(document.visibilityState==='visible'){refreshFromStorage();markDay();render()}}document.addEventListener('visibilitychange',resume);setInterval(()=>{if(vnDay()!==day)resume()},30000);markDay();render();
