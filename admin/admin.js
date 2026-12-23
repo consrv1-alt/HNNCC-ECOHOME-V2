@@ -1,5 +1,5 @@
 'use strict';
-import {mountAnlac} from '../assets/anlac/manage.js?v=3.5';
+import {mountAnlac} from '../assets/anlac/manage.js?v=3.8';
 import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -775,4 +775,4 @@ async function residentmenu(){
  }catch(e){if(tab==='residentmenu'&&seq===residentMenuSequence)root.innerHTML=panel('Không tải được menu','Kiểm tra SQL V2.8.1 trước khi lưu.','<p class="panel-inner">'+esc(e.message)+'</p>')}
 }
 
-function anlac(){const session=token;mountAnlac($('content'),async(action,data={})=>{if(!session||session!==token||role!=='super')throw Error('Phiên quản trị đã hết');const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify({action,data})});const j=await r.json().catch(()=>({error:'API An Lạc chưa sẵn sàng'}));if(!r.ok)throw Error(j.error||'Không xử lý được yêu cầu');return j})}
+function anlac(){const session=token;mountAnlac($('content'),async(action,data={})=>{if(!session||session!==token||role!=='super')throw Error('Phiên quản trị đã hết');const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify({action,data})});const j=await r.json().catch(()=>({error:'API An Lạc chưa sẵn sàng'}));if(!r.ok)throw Object.assign(Error(j.error||'Không xử lý được yêu cầu'),{status:r.status});return j})}
