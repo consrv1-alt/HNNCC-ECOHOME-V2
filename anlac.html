@@ -1,16 +1,25 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16463e"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=2.8.3"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16463e"><title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title><link rel="stylesheet" href="/assets/anlac/style.css?v=2.8.4"></head>
 <body>
 <header class="top"><a href="/" class="back">← Cổng cư dân</a><span> ECOHOME NHƠN BÌNH</span><button id="edit" type="button" class="quiet">Sửa nhân vật</button></header>
 <main>
-<section class="intro"><div><p class="eyebrow">Góc thư giãn cộng đồng</p><h1>An Lạc mỗi ngày</h1><p>Ghé chùa, thắp hương và thả cá ảo trong không gian bình yên.</p></div><div class="profile"><span id="avatar">🌿</span><div><strong id="player">Khách ghé thăm</strong><small id="today"></small></div></div></section>
+<section class="intro"><div><p class="eyebrow">Góc thư giãn cộng đồng</p><h1>An Lạc mỗi ngày</h1><p>Đi dạo, ghé chùa và thả cá ảo trong khu vườn 3D.</p></div><div class="profile"><span id="avatar">🌿</span><div><strong id="player">Khách ghé thăm</strong><small id="today"></small></div></div></section>
 <section class="stats" aria-label="Thống kê cá nhân"><div><small>Lượt miễn phí hôm nay</small><strong id="remaining">3/3</strong><div class="dots" id="dots"></div></div><div><small>Thắp hương</small><strong id="incense">0</strong></div><div><small>Thả cá</small><strong id="fish">0</strong></div><div><small>Ngày ghé thăm</small><strong id="days">0</strong></div></section>
-<div class="layout"><section class="map-panel"><div class="section-title"><h2>Khám phá khu An Lạc</h2><span>Chạm vào địa điểm</span></div><div class="world" id="world"><img src="/assets/anlac/world.png" alt="Bản đồ khu An Lạc với chùa, hồ cá, vườn cây và cầu" fetchpriority="high"><div id="spots"></div><span id="map-effect" aria-hidden="true"></span></div><div class="places" id="places"></div></section>
-<aside class="action-panel"><div class="section-title"><h2 id="place-title">Chùa An Lạc</h2></div><div class="scene" id="scene">🛕</div><p id="place-copy"></p><div id="actions"></div><div role="status" aria-live="polite" id="message"></div><p class="note">3 lượt miễn phí dùng chung cho thắp hương và thả cá, làm mới theo ngày Việt Nam. Các hoạt động khác miễn phí.</p></aside></div>
+<div class="layout"><section class="map-panel"><div class="section-title"><h2>Khám phá khu An Lạc</h2><span>WASD / mũi tên hoặc joystick</span></div><div class="game3d" id="game3d" hidden>
+<canvas id="gameCanvas" aria-label="Không gian 3D An Lạc. Dùng phím mũi tên hoặc joystick để di chuyển."></canvas>
+<div id="worldLabels"></div>
+<div id="miniMap" aria-label="Bản đồ vị trí"><span class="mini-temple">Chùa</span><span class="mini-pond">Hồ</span><span class="mini-garden">Vườn</span><i id="mapMarker"></i></div>
+<div class="game-camera"><button id="zoomIn" aria-label="Thu gần">+</button><button id="zoomOut" aria-label="Thu xa">−</button><button id="cameraReset" aria-label="Đặt lại góc nhìn">↻</button></div>
+<div class="joystick" id="joystick" aria-label="Joystick di chuyển"><i id="joystickKnob"></i></div>
+<div id="nearLabel" hidden><button id="nearAction">Tương tác · E</button></div>
+<div class="game-hint">Chạm đất để đi · Kéo để xoay</div>
+</div><div id="gameStatus" role="status"></div>
+<div class="world" id="world"><img src="/assets/anlac/world.png" alt="Bản đồ khu An Lạc với chùa, hồ cá, vườn cây và cầu" fetchpriority="high"><div id="spots"></div><span id="map-effect" aria-hidden="true"></span></div><div class="places" id="places"></div></section>
+<aside class="action-panel"><div class="section-title"><h2 id="place-title">Khu cư dân</h2></div><div class="scene" id="scene">🛕</div><p id="place-copy"></p><div id="actions"></div><div role="status" aria-live="polite" id="message"></div><p class="note">3 lượt miễn phí dùng chung cho thắp hương và thả cá, làm mới theo ngày Việt Nam. Các hoạt động khác miễn phí.</p></aside></div>
 <section class="journal"><div class="section-title"><h2>Nhật ký An Lạc</h2><span>Chỉ lưu trên thiết bị này</span></div><ul id="journal"></ul></section>
 <footer>Trải nghiệm mô phỏng tự nguyện, không phải nghi lễ hay phóng sinh thật. Không liên quan đến KEY, check-in, biểu quyết hoặc quỹ của BQT. Dữ liệu trò chơi lưu trong trình duyệt này; xóa dữ liệu sẽ làm mất tiến độ.</footer>
 </main>
-<dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button type="submit">Lưu nhân vật</button></div></form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=2.8.3"></script>
+<dialog id="profile-dialog"><form id="profile-form"><h2>Nhân vật của bạn</h2><label for="nickname">Tên hiển thị (biệt danh)</label><input id="nickname" maxlength="30" required autocomplete="off" placeholder="Ví dụ: Cư dân An Lạc"><fieldset><legend>Chọn nhân vật</legend><div id="avatars"></div></fieldset><label for="robe">Màu trang phục</label><select id="robe"><option value="#397d73">Xanh ngọc</option><option value="#a18d69">Nâu nhạt</option><option value="#8b687e">Tím trầm</option><option value="#577c9d">Xanh lam</option></select><div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button type="submit">Lưu nhân vật</button></div></form></dialog>
+<script type="module" src="/assets/anlac/app.js?v=2.8.4"></script>
 </body></html>
