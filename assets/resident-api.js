@@ -85,7 +85,7 @@ async function refresh(silent=true){
   for(const k of ['votingItems','evalCriteria','incumbentBQT','navConfig','attendance','votingOpen','evaluations','candidates','qaList'])state[k]=d[k];
   window.applySiteBrand?.(d.siteBrand);window.EcoTheme?.apply(d.siteTheme);const oldTerm=state.candidateTerm;updateMeetingLabels(d);if(oldTerm!==state.candidateTerm){state.nominationIds=new Set();await refreshNominations()}
   if(d.meetingTitle){document.title=d.meetingTitle;const heading=document.getElementById('meetingTitle');if(heading)heading.textContent=d.meetingTitle;}
-  renderAllViews();syncVerificationAcrossTabs();setOnlineSyncStatus('synced');
+  renderAllViews();window.refreshEcoMenu?.();syncVerificationAcrossTabs();setOnlineSyncStatus('synced');
   if(!silent)showToast('Đã cập nhật dữ liệu máy chủ');
  }catch(e){state.votingOpen=false;updateVotingGateUI();setOnlineSyncStatus('local','Mất kết nối máy chủ');if(!silent)err(e);}
  finally{refreshing=false}
