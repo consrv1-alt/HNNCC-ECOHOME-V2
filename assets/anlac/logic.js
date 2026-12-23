@@ -5,7 +5,7 @@ export const PACKS = [
  {id:'ca20', name:'20 cá ảo', kind:'fish', qty:20, price:15000, emoji:'🐠'}
 ];
 export const AVATARS=['👨','👩','👦','👧','👴','👵'];
-export const DAILY_LIMIT=3;
+export const DAILY_LIMIT=10;
 export function vnDay(now=new Date()) {return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)}
 export function dailyRemaining(p,now=new Date()){return Math.max(0,DAILY_LIMIT-(p.free_day===vnDay(now)?(p.free_used||0):0))}
 export function initialProfile(name,avatar){return {name,avatar,free_day:vnDay(),free_used:0,incense:0,fish:0,incense_total:0,fish_total:0,visits:0,trees:0}}
