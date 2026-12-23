@@ -475,3 +475,8 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 .merit-card small{display:block;font-size:11px;color:#4f6c61}
 #game-actions #bike-toggle{background:linear-gradient(135deg,#1d7a60,#145644);color:#fff}
 #game-actions #bike-toggle.riding{background:linear-gradient(135deg,#f3c65f,#d69526);color:#2d1604;box-shadow:0 0 14px rgba(243,198,95,.55)}
+
+/* V4.8: nút lái xe tự động cùng cụm thao tác, không chiếm chỗ joystick */
+#game-actions #bike-tour{background:linear-gradient(150deg,#d4f7ea,#9addbf);color:#124c3a}
+#game-actions #bike-tour[aria-pressed="true"]{background:#ffd58c;color:#402b12}
+#game-actions #bike-tour[hidden]{display:none!important}

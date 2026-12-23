@@ -1,8 +1,9 @@
-import {drawHallAvatar} from './map-game.js?v=4.7';
-import {createSeating} from './hall-seats.js?v=4.7';
-import {setHallMusicMode} from './bgm.js?v=4.7';
-import {sfx,sfxOn} from './sfx.js?v=4.7';
-import {settings,request,cloudStatus} from './cloud.js?v=4.7';
+import {labelText} from './nameplate.js?v=5.0';
+import {drawHallAvatar} from './map-game.js?v=5.0';
+import {createSeating} from './hall-seats.js?v=5.0';
+import {setHallMusicMode} from './bgm.js?v=5.0';
+import {sfx,sfxOn} from './sfx.js?v=5.0';
+import {settings,request,cloudStatus} from './cloud.js?v=5.0';
 
 let hallEpoch=0,seating,box,ctx,timer,song,run=0,mediaKey="",musicWanted=false;
 const AVATAR_STYLE={
@@ -188,10 +189,11 @@ function drawHallWorshipper(g,x,y,scale,avatarEmoji,t,opts){
  // Nhãn tên nổi gọn phía trên nhân vật của bạn
  if(label){
   g.font='bold 14px system-ui';g.textAlign='center';g.textBaseline='middle';
-  const w=g.measureText(label).width+18,ly=hy-42;
+  const name=labelText(label,t=>g.measureText(t).width,190);
+  const w=g.measureText(name).width+18,ly=hy-42;
   g.fillStyle='rgba(20,58,46,.88)';g.beginPath();g.roundRect(-w/2,ly-12,w,24,12);g.fill();
   g.strokeStyle='rgba(255,226,142,.85)';g.lineWidth=1.5;g.stroke();
-  g.fillStyle='#fff6d4';g.fillText(label,0,ly);
+  g.fillStyle='#fff6d4';g.fillText(name,0,ly);
  }
 
  g.restore();

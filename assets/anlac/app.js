@@ -1,12 +1,12 @@
-import {initBgm,syncBgm} from './bgm.js?v=4.7';
+import {initBgm,syncBgm} from './bgm.js?v=5.0';
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=4.7';
-import {openHall,syncHall} from './hall.js?v=4.7';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=4.7';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=4.7';
-import {initCommunity,communityState} from './community.js?v=4.7';
-import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=4.7';
-import {loadMerit,levelFor,awardMerit} from './merit.js?v=4.7';
+import * as game from './map-game.js?v=5.0';
+import {openHall,syncHall} from './hall.js?v=5.0';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=5.0';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=5.0';
+import {initCommunity,communityState} from './community.js?v=5.0';
+import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=5.0';
+import {loadMerit,levelFor,awardMerit} from './merit.js?v=5.0';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
@@ -63,7 +63,7 @@ function perform(kind,label){
  if(!enabled(kind)){$('message').textContent='Hoạt động đang tạm đóng.';return}
  refreshFromStorage();markDay();try{if(['wish','bell'].includes(kind)){/* free symbolic actions */}else{if(['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0)throw Error('Đã hết lượt miễn phí hôm nay.');data.profile=demoAction(data.profile,kind)}
  data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();lastUpdate=label;render();$('message').textContent=persisted?'Đã ghi nhận: '+label+'.':'Đã ghi nhận tạm thời; trình duyệt không lưu được.';
- game.play(place,kind);sfx(kind);gainMerit(kind);if(kind==='incense'){const w=blessing();$('message').textContent=w;toast(w)}
+ game.play(place,kind);if(kind!=='fish')sfx(kind);gainMerit(kind);if(kind==='incense'){const w=blessing();$('message').textContent=w;toast(w)}
  }catch(e){render();$('message').textContent=e.message}
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
