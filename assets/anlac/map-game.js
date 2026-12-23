@@ -1,3 +1,4 @@
+import {walkDirection} from './controls.js?v=3.6';
 import {sfxOn} from './sfx.js?v=3.5';
 import {settings} from './cloud.js?v=3.5';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
@@ -8,8 +9,8 @@ bell1:[1060,245],bell:[958,215],lotus:[1350,265],br0:[1150,398],br1:[1190,396],b
 k0:[900,682],k1:[942,706],dock:[1055,718],v1:[640,770],garden:[725,748],home:[410,700]};
 const E='plaza-arch plaza-a a-b b-c c-d d-e e-f f-h h-i i-gate gate-court court-temple court-bell1 bell1-bell court-lotus h-br0 br0-br1 br1-br br-br2 br2-r0 r0-r1 r1-r2 r2-r3 r3-r4 r4-r5 r5-r6 r6-r7 r7-r8 r8-s1 s1-s2 s2-s3 s3-s4 s4-c s3-k0 k0-k1 k1-dock plaza-v1 v1-garden garden-b plaza-home'.split(' ').map(e=>e.split('-'));
 const SITES={temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
-bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Đứng ngắm hồ',type:'petal',done:'Gió hồ mát rượi.'},
-garden:{n:'🌳 Vườn hoa',act:'Ngắm hoa',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Vẫy chào',type:'heart',done:'Chào hàng xóm!'}};
+bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
+garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
 const PEOPLE={'Thiếu nữ':['#4a2f27','#6f9f90',1,1],'Chàng trai':['#2f2623','#5a7fa8',0,1],'Bé gái':['#4a2f27','#e58fa0',1,.84],'Bé trai':['#35271f','#e0a34e',0,.82],'Ông':['#d5d5d2','#8a7258',0,.97],'Bà':['#cfcfd0','#8e6c97',1,.93]};
 import {vnDay} from './logic.js';
 let save={day:'',got:[]},me_who='Chàng trai',host={},nick='';
@@ -86,8 +87,8 @@ function lotus(t){for(const k of LOTUS){if(save.got.includes(k))continue;const [
 let audio;
 function chime(notes){if(!settings.features.sound||!sfxOn())return;try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{const o=audio.createOscillator(),v=audio.createGain(),at=audio.currentTime+i*.14;o.frequency.value=f;v.gain.setValueAtTime(.16,at);v.gain.exponentialRampToValueAtTime(.001,at+1.8);o.connect(v).connect(audio.destination);o.start(at);o.stop(at+1.8)})}catch{}}
 const TALK=['A Di Đà Phật 🙏','Trời mát ghê!','Sen nở đẹp quá 🪷','Đi dạo không nè?','Chào hàng xóm 👋','Meo meo~'];
-let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[505,700],fx=[],pending='',keys=new Set(),base=1;
-function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;base=Math.max(W/1672,H/941);zoom||=Math.max(base,W<700?.9:1.25)}
+let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[505,700],fx=[],pending='',keys=new Set(),touches=new Map(),base=1,nearest=null;
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);cv.width=W*dpr;cv.height=H*dpr;base=Math.max(W/1672,H/941);zoom=Math.max(base,zoom||base*1.04)}
 new ResizeObserver(size).observe(cv);
 const PLACE={plaza:'home',temple:'temple',dock:'fish',garden:'garden',br:'bridge',bell:'bell'};
 const say=t=>$('#msg').textContent=t;
@@ -107,8 +108,7 @@ function effects(dt,t){fx=fx.filter(f=>(f.age+=dt)<2.2);for(const f of fx){if(f.
 let last=0;
 function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;
  let walking=false;
- if(keys.size&&!me.pose){me.path=[];pending='';const dx=keys.has('r')-keys.has('l'),dy=keys.has('d')-keys.has('u');
-  if(dx||dy){const q=snap([me.p[0]+dx*14,me.p[1]+dy*14]).q;if(dist(q,me.p)>1){me.path=[q];walking=move(me,dt);me.path=[]}}}
+ if(keys.size||touches.size)walking=manual(dt);
  else walking=move(me,dt);
  if(me.pose&&t>me.until)me.pose='';
  if(pending&&!me.path.length&&dist(me.p,N[pending.k])<34){animate(pending.type,pending.k);pending=''}
@@ -127,24 +127,44 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  if(nick){g.font='bold 13px system-ui';const w=g.measureText(nick).width+12,[x,y]=me.p;g.fillStyle='#123d34cc';g.beginPath();g.roundRect(x-w/2,y+9,w,19,9);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(nick,x,y+19)}
- const k=near(),b=$('#act');b.hidden=!canAct(k)||!!me.pose;if(k)b.textContent=SITES[k].act;
+ const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
-cv.onpointerdown=e=>{cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
- const friend=npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];me.until=performance.now()/1000+1.5;chime([523,659]);return}
- const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);walkTo(site?N[site]:p);overview=false;if(PLACE[site])host.select(PLACE[site])};
+cv.onpointerdown=e=>{if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
+ const friend=npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);if(friend){friend.hi=performance.now()/1000+2.5;friend.path=[];friend.wait=friend.hi;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);return}
+ const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);walkTo(site?N[site]:p);setOverview(false);if(PLACE[site])host.select(PLACE[site])};
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)&&!e.target.closest('#stage')||document.querySelector('dialog[open]'))return;if(KEY[e.code]){keys.add(KEY[e.code]);e.preventDefault()}if(e.code==='KeyE')act()});
-addEventListener('keyup',e=>keys.delete(KEY[e.code]));addEventListener('blur',()=>keys.clear());
-$('#act').onclick=act;$('#in').onclick=()=>{overview=false;zoom=Math.min(2.4,zoom*1.2)};$('#out').onclick=()=>{overview=false;zoom=Math.max(base,zoom/1.2)};$('#all').onclick=()=>overview=!overview;
+const dirButtons=[...document.querySelectorAll('[data-dir]')];
+function held(){return new Set([...keys].map(k=>KEY[k]).concat([...touches.values()]));}
+function syncButtons(){const dirs=held();for(const b of dirButtons)b.setAttribute('aria-pressed',String(dirs.has(b.dataset.dir)));}
+function resetInput(){keys.clear();touches.clear();syncButtons();}
+function setOverview(on){overview=on;$('#all').setAttribute('aria-pressed',String(on));}
+function manual(dt){const dirs=held(),dx=Number(dirs.has('r'))-Number(dirs.has('l')),dy=Number(dirs.has('d'))-Number(dirs.has('u'));
+ me.path=[];pending='';if(!dx&&!dy)return false;me.pose='';setOverview(false);
+ const q=walkDirection(N,E,me.p,dx,dy,me.speed*dt),x=q[0]-me.p[0],y=q[1]-me.p[1];if(Math.hypot(x,y)<1e-6)return false;
+ me.face=Math.abs(x)>Math.abs(y)*.9?'side':y<0?'back':'front';if(Math.abs(x)>.01)me.flip=Math.sign(x);me.p=q;me.step+=dt*(6+me.speed/22);return true;
+}
+for(const b of dirButtons){
+ b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();touches.set(e.pointerId,b.dataset.dir);b.setPointerCapture(e.pointerId);syncButtons();manual(.045);});
+ const release=e=>{touches.delete(e.pointerId);syncButtons();};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,release);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('click',e=>{if(e.detail!==0||touches.size)return;touches.set(-1,b.dataset.dir);manual(.12);touches.delete(-1);syncButtons();});
+}
+addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable],button')&&!e.target.closest?.('#stage')||document.querySelector('dialog[open]'))return;
+ if(KEY[e.code]){keys.add(e.code);syncButtons();e.preventDefault()}if(e.code==='KeyE'&&!e.repeat)act()});
+addEventListener('keyup',e=>{keys.delete(e.code);syncButtons()});addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
+$('#act').onclick=act;$('#in').onclick=()=>{setOverview(false);zoom=Math.max(base,Math.min(2.4,zoom*1.2))};$('#out').onclick=()=>{setOverview(false);zoom=Math.max(base,zoom/1.2)};$('#all').onclick=()=>setOverview(!overview);
 const WHO={'👨':'Chàng trai','👩':'Thiếu nữ','👦':'Bé trai','👧':'Bé gái','👴':'Ông','👵':'Bà'};
 const siteOf=place=>Object.keys(PLACE).find(k=>PLACE[k]===place);
 export function connect(h){host=h}
 export function setPlayer(avatar,name){me.who=WHO[avatar]||'Chàng trai';nick=name}
-export function goTo(place){overview=false;walkTo(N[siteOf(place)])}
-export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];overview=false;
+export function goTo(place){resetInput();setOverview(false);walkTo(N[siteOf(place)])}
+export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart'}[kind];resetInput();setOverview(false);
  if(dist(me.p,N[k])<34)animate(type,k);else{walkTo(N[k],{k,type})}}
 const panel=$('#stage');
-const setFull=on=>{panel.classList.toggle('full',on);document.documentElement.classList.toggle('lock',on);$('#full').textContent=on?'✕':'⛶';zoom=0;size()};
-$('#full').onclick=()=>{const on=!panel.classList.contains('full');setFull(on);if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()};
+let fullScroll=0;
+const setFull=on=>{if(on===panel.classList.contains('full'))return;resetInput();if(on)fullScroll=scrollY;panel.classList.toggle('full',on);$('#world').classList.toggle('immersive',on);document.documentElement.classList.toggle('lock',on);$('#full').textContent=on?'✕':'⛶';$('#full').setAttribute('aria-pressed',String(on));$('#full').setAttribute('aria-label',on?'Thoát toàn màn hình':'Toàn màn hình');zoom=0;size();if(!on)scrollTo(0,fullScroll)};
+function leaveFull(){setFull(false);if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+$('#full').onclick=()=>{const on=!panel.classList.contains('full');if(!on){leaveFull();return;}setFull(true);document.documentElement.requestFullscreen?.().catch(()=>{})};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
-quota();requestAnimationFrame(frame);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&panel.classList.contains('full')&&$('#interaction-panel').hidden&&$('#location-panel').hidden)leaveFull()});
+quota();size();requestAnimationFrame(frame);

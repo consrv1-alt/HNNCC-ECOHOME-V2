@@ -1,5 +1,5 @@
 import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js';
-import * as game from './map-game.js?v=3.5';
+import * as game from './map-game.js?v=3.6';
 import {openHall} from './hall.js?v=3.5';
 import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=3.5';
 import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=3.5';
@@ -27,8 +27,8 @@ function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})
  if(!persisted)$('message').textContent='Trình duyệt không cho phép lưu dữ liệu. Tiến độ có thể mất khi đóng trang.';
 }
 const enabled=k=>settings.features[k]!==false;
-function drawPlace(){const loc=LOCATIONS.find(x=>x.id===place);$('place-title').textContent=loc.label;$('scene').textContent=loc.emoji;$('place-copy').textContent=activities[place].copy;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));$('actions').replaceChildren(...activities[place].actions.filter(([k])=>enabled(k)).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0;b.addEventListener('click',()=>perform(kind,label));return b}));$('actions').append(...activitiesFor(place).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.emoji+' '+x.label;b.onclick=()=>custom(x);return b}));if(place==='temple'&&enabled('hall')){const b=document.createElement('button');b.type='button';b.textContent='🚪 Vào chính điện';b.onclick=enterHall;$('actions').prepend(b)}if(['temple','fish'].includes(place)&&dailyRemaining(data.profile)<=0&&!lastUpdate)$('message').textContent='Đã hết lượt hôm nay. Hẹn bạn ngày mai!'}
-function choose(id){place=id;game.goTo(id);lastUpdate='';$('message').textContent='';drawPlace()}
+function drawPlace(){const loc=LOCATIONS.find(x=>x.id===place);$('place-title').textContent=loc.label;$('scene').textContent=loc.emoji;$('place-copy').textContent=activities[place].copy;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));$('actions').replaceChildren(...activities[place].actions.filter(([k])=>enabled(k)).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0;b.addEventListener('click',()=>perform(kind,label));return b}));$('actions').append(...activitiesFor(place).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.emoji+' '+x.label;b.onclick=()=>custom(x);return b}));if(place==='temple'&&enabled('hall')){const b=document.createElement('button');b.type='button';b.textContent='🚪 Vào chính điện';b.onclick=enterHall;$('actions').prepend(b)}if(!$('actions').children.length)$('actions').append(Object.assign(document.createElement('p'),{textContent:'Chưa có hoạt động tại địa điểm này.'}));if(['temple','fish'].includes(place)&&dailyRemaining(data.profile)<=0&&!lastUpdate)$('message').textContent='Đã hết lượt hôm nay. Hẹn bạn ngày mai!'}
+function choose(id){showPanel('');place=id;game.goTo(id);lastUpdate='';$('message').textContent='';drawPlace()}
 function perform(kind,label){
  if(!enabled(kind)){$('message').textContent='Hoạt động đang tạm đóng.';return}
  refreshFromStorage();markDay();try{if(['wish','bell'].includes(kind)){/* free symbolic actions */}else{if(['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0)throw Error('Đã hết lượt miễn phí hôm nay.');data.profile=demoAction(data.profile,kind)}
@@ -37,11 +37,21 @@ function perform(kind,label){
  }catch(e){render();$('message').textContent=e.message}
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
-game.connect({select(id){place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
-function enterHall(){if(!enabled('hall'))return;sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
+game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
+function enterHall(){if(!enabled('hall'))return;showPanel('');sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}})}
 const sound=$('sound'),label=on=>{sound.textContent=on?'🔊':'🔇';sound.setAttribute('aria-pressed',String(on))};label(sfxOn());sound.onclick=()=>label(toggleSfx());
 function custom(x){if(!activitiesFor(place).some(a=>a.id===x.id))return;refreshFromStorage();markDay();const label=x.emoji+' '+x.label;data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();render();game.play(place,'wish');sfx(x.sound);const text=x.message||'Đã ghi nhận: '+label+'.';$('message').textContent=text;toast(text)}
 function applySettings(){communityState({enabled:settings.google_login&&settings.chat_enabled,approved:cloudStatus()==='approved',status:cloudStatus()});const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');if(!enabled('hall')&&$('hall')?.open)$('hall').close();if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}$('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('journal-box').hidden=!s.show_journal;$('limit-note').textContent=DAILY_LIMIT;render()}
+// Cả hai bảng nổi nằm trong game và chỉ mở một bảng mỗi lần.
+function showPanel(which){for(const [id,button] of [['location-panel','locations-toggle'],['interaction-panel','interaction-toggle']]){const on=id===which;$(id).hidden=!on;$(button).setAttribute('aria-expanded',String(on));}}
+$('locations-toggle').onclick=()=>showPanel($('location-panel').hidden?'location-panel':'');
+$('interaction-toggle').onclick=()=>showPanel($('interaction-panel').hidden?'interaction-panel':'');
+$('interaction-close').onclick=()=>{showPanel('');$('interaction-toggle').focus({preventScroll:true})};
+$('cv').addEventListener('pointerdown',()=>showPanel(''));
+$('dpad').addEventListener('pointerdown',()=>showPanel(''));
+$('stage').addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('interaction-panel').hidden||!$('location-panel').hidden)){e.stopPropagation();showPanel('')}});
+let feedbackTimer;
+new MutationObserver(()=>{const t=$('message').textContent;clearTimeout(feedbackTimer);$('action-feedback').textContent=t;$('action-feedback').hidden=!t||!$('interaction-panel').hidden;if(t)feedbackTimer=setTimeout(()=>$('action-feedback').hidden=true,4500)}).observe($('message'),{childList:true,characterData:true,subtree:true});
 initCommunity(request,updateCommunityProfile);initCloud(applySettings);
 function drawAvatars(){$('avatars').replaceChildren(...AVATARS.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Nhân vật '+(AVATARS.indexOf(a)+1));b.setAttribute('aria-pressed',String(a===draftAvatar));b.onclick=()=>{draftAvatar=a;drawAvatars()};return b}))}
 $('edit').onclick=()=>{$('nickname').value=communityProfile?.name||data.profile.name;draftAvatar=communityProfile?.avatar||data.profile.avatar;$('profile-error').textContent='';drawAvatars();$('profile-dialog').showModal()};
