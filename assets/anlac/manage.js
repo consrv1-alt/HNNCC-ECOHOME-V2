@@ -1,5 +1,5 @@
-import {uploadMedia,testMedia,mergeSettings} from './media.js?v=4.2';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=4.2';
+import {uploadMedia,testMedia,mergeSettings} from './media.js?v=4.3';
+import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=4.3';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);
@@ -33,6 +33,12 @@ export async function mountAnlac(root,request,initialNotice=''){
   media.append(f,add(el('div',{className:'al-upload'}),file,upload,check,clear),feedback,preview);
  }
  media.append(el('p',{textContent:'Nhạc nền game và nhạc chính điện độc lập. Để trống dùng giai điệu tự tạo; cư dân có thể tự tắt nhạc.'}),el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
+ const ledSec=section('LED viền chung cư (Căn chỉnh chính xác)');
+ const [ledF,ledInput]=field('Cấu hình tọa độ dải LED (JSON — để trống dùng mặc định)',s.led_strips?.length?JSON.stringify(s.led_strips):'','textarea',{rows:4,placeholder:'Dán mã LED đã sao chép từ công cụ căn chỉnh trên bản đồ…'});
+ const ledOpen=el('a',{href:'/anlac?led_edit=1',target:'_blank',rel:'noopener',className:'secondary',textContent:'✨ Mở công cụ căn chỉnh LED trên bản đồ ↗',style:'display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;text-decoration:none;border:1px solid #c9d8d0;font-weight:700'});
+ const ledClear=el('button',{type:'button',className:'secondary',textContent:'↺ Dùng LED mặc định'});
+ ledClear.onclick=()=>{ledInput.value='';status.textContent='Đã đặt lại LED mặc định trong bản nháp. Bấm Lưu & áp dụng.'};
+ ledSec.append(el('p',{textContent:'Mở công cụ căn chỉnh trực tiếp trên ảnh bản đồ, chấm đúng các góc mái & mép tường chung cư, bấm Sao chép mã LED rồi dán vào ô dưới và Lưu & áp dụng.'}),add(el('div',{className:'al-upload'}),ledOpen,ledClear),ledF);
  const acts=section('Hoạt động bổ sung'),list=el('div',{className:'al-activities'}),rows=[];acts.append(list);
  function row(x){const card=el('div',{className:'al-activity'}),[lf,l]=field('Tên hoạt động',x.label,'text',{required:true,maxLength:100}),[ef,e]=field('Biểu tượng',x.emoji,'text',{maxLength:12}),[pf,p]=select('Địa điểm',PLACES,x.place),[mf,m]=field('Lời nhắn sau thao tác',x.message,'textarea',{maxLength:500,rows:2}),[sf,so]=select('Âm thanh',Object.fromEntries(SOUNDS.map(k=>[k,k])),x.sound),[of,o]=field('Thứ tự',x.sort,'number',{min:0,max:9999}),[vf,v]=check('Đang hiển thị',x.enabled),[rf,r]=check('Chỉ cư dân đã duyệt Google',x.residents_only),del=el('button',{type:'button',className:'secondary',textContent:'Xóa hoạt động'});const item={read:()=>({id:x.id,label:l.value,emoji:e.value,place:p.value,message:m.value,sound:so.value,sort:Number(o.value),enabled:v.checked,residents_only:r.checked})};rows.push(item);del.onclick=()=>{if(confirm('Xóa hoạt động khỏi bản nháp?')){rows.splice(rows.indexOf(item),1);card.remove()}};card.append(add(el('div',{className:'al-grid'}),lf,ef,pf,sf,of),mf,vf,rf,del);list.append(card)}
  s.activities.forEach(row);const newBtn=el('button',{type:'button',className:'secondary',textContent:'+ Thêm hoạt động'});newBtn.onclick=()=>{if(rows.length>=60)return;row({id:crypto.randomUUID(),label:'',emoji:'🪷',place:'temple',message:'',sound:'wish',sort:rows.length,enabled:true,residents_only:false})};acts.append(newBtn);
@@ -40,7 +46,7 @@ export async function mountAnlac(root,request,initialNotice=''){
  reloadConfig.onclick=()=>{if(uploading)return;if(confirm('Bỏ bản nháp chưa lưu và tải cấu hình mới?'))mountAnlac(root,request)};
  form.onsubmit=async e=>{e.preventDefault();if(uploading){status.textContent='Đợi tải tệp hoàn thành trước khi lưu.';return}save.disabled=true;reloadConfig.disabled=true;form.inert=true;
  try{
-  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
+  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
   for(const k of ['hall_url','music_url','bgm_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(k==='hall_url'?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
   let result,rebased=false;
   try{result=await request('save',{revision,settings:draft})}catch(err){

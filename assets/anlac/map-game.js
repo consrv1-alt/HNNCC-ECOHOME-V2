@@ -1,9 +1,10 @@
 import {GUARDS,guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn} from './sfx.js?v=4.2';
-import {settings} from './cloud.js?v=4.2';
+import {sfxOn} from './sfx.js?v=4.3';
+import {settings} from './cloud.js?v=4.3';
 import {vnDay} from './logic.js';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.2';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=4.3';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=4.3';
 // Toạ độ tính trực tiếp trên ảnh bản đồ 1672×941, nên nhân vật luôn khớp đường đi.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const map=new Image();map.src='/assets/anlac/world.png';
@@ -38,6 +39,11 @@ $('#time-mode')?.addEventListener('click',()=>{
  lightMode=LIGHTING_MODES[(LIGHTING_MODES.indexOf(lightMode)+1)%LIGHTING_MODES.length];
  try{localStorage.setItem('anlac-light-mode',lightMode)}catch{}
  lightState=resolveLighting(lightMode);syncTimePill();
+const ledEditor=createLedEditor({
+ canvas:cv,
+ onNightPreview:()=>{lightMode='night';lightState=resolveLighting('night');syncTimePill()},
+ onStatus:t=>say(t)
+});
  say(lightMode==='auto'?`Ánh sáng tự động theo giờ thực (${lightState.hhmm} · ${lightState.label}).`:`Đang xem thử ánh sáng: ${lightState.label}.`);
 });
 syncTimePill();
@@ -231,7 +237,8 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  drawStreetPosts(g,lightState.lights,t);
  life(t);quota();lotus(t);pet(t,dt);
  [me,...remotes,...npcs,...guards].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
- drawAtmosphereAndLights(g,lightState,t);
+ drawAtmosphereAndLights(g,lightState,t,getActiveLedStrips(ledEditor));
+ ledEditor.drawOverlay(g);
  for(const [k,s] of Object.entries(SITES)){const [x,y]=N[k],yy=y-105+Math.sin(t*2+x)*3;g.font='bold 15px system-ui';const w=g.measureText(s.n).width+18;g.fillStyle=lightState.lights>.3?'#163830ee':'#fffdf0ee';g.beginPath();g.roundRect(x-w/2,yy-13,w,26,13);g.fill();if(lightState.lights>.3){g.strokeStyle='rgba(255,226,142,.7)';g.lineWidth=1.4;g.stroke()}g.fillStyle=lightState.lights>.3?'#fff4cc':'#17433a';g.textAlign='center';g.textBaseline='middle';g.fillText(s.n,x,yy)}
  guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Bảo vệ 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Bảo vệ',n.p[0],n.p[1]+15)}});
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
@@ -246,7 +253,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;$('#hall-enter').hidden=k!=='temple'||!!me.pose||!settings.features.hall;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 
-cv.onpointerdown=e=>{if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
+cv.onpointerdown=e=>{if(ledEditor.handlePointerDown(e))return;if(!cv.toScene||e.button!==0)return;resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}
  const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);
  const realFriend=!site&&[...remotePlayers.values()].find(n=>dist(p,[n.p[0],n.p[1]-40])<42);
@@ -309,3 +316,7 @@ export function drawHallAvatar(canvas,avatar,praying=false,sitting=false){
   g.restore();
  }finally{g=prev}
 }
+
+cv.addEventListener('pointermove',e=>{ledEditor.handlePointerMove(e)});
+cv.addEventListener('pointerup',e=>{ledEditor.handlePointerUp(e)});
+cv.addEventListener('pointercancel',e=>{ledEditor.handlePointerUp(e)});

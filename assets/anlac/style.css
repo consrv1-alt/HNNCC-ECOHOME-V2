@@ -394,3 +394,26 @@ main.v40{max-width:none!important;width:100vw;height:100dvh;padding:0!important;
 @media(max-width:440px){
  #game-toolbar #zoom #time-mode{min-width:56px;padding:4px 7px;font-size:11px}
 }
+
+
+/* ===== V4.3: Precision LED Contour Editor Overlay ===== */
+.led-editor-bar{
+ position:absolute;z-index:15;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+ transform:translateX(-50%);width:min(540px,calc(100% - 16px));
+ background:rgba(14,34,30,.94);color:#fff8e4;
+ border:1.5px solid rgba(255,224,132,.75);border-radius:16px;
+ padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.52);
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ display:flex;flex-direction:column;gap:7px;font-size:12px;
+}
+.led-ed-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.led-ed-head strong{font-size:14px;color:#ffe699}
+.led-ed-head button{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px}
+.led-ed-tip{margin:0;font-size:11px;color:#d6eee3;line-height:1.35}
+.led-ed-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.led-ed-row label{display:flex;align-items:center;gap:5px;font-size:11px;color:#f3ead0}
+.led-ed-row select{background:#fff8e6;color:#163d34;border:0;border-radius:8px;padding:5px 7px;font-size:12px}
+.led-ed-actions{display:flex;flex-wrap:wrap;gap:6px}
+.led-ed-actions button{min-height:34px;padding:6px 10px;font-size:12px;border-radius:10px;background:#245448;color:#fff}
+.led-ed-actions button.primary{background:#e4b24c;color:#2e1606}
+.led-ed-info{font-size:11px;color:#bfe8d5;line-height:1.3}
