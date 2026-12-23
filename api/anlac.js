@@ -10,6 +10,7 @@ export default async function handler(req,res){
  const fail=(message,status=400)=>Object.assign(Error(message),{status});
  async function http(path,method='GET',data,key=service,bearer=key,extra={}){
   const r=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+bearer,'Content-Type':'application/json',...extra},...(data===undefined?{}:{body:JSON.stringify(data)})});const j=await r.json().catch(()=>null);
+  if(!r.ok&&String(j?.message||'').startsWith('AL40_')){const errors={AL40_FORBIDDEN:['Chỉ thành viên Google đã duyệt mới hiện diện trực tuyến.',403],AL40_INVALID:['Dữ liệu hiện diện không hợp lệ.',400]};const [m,code]=errors[j.message]||['Không đồng bộ được người chơi trực tuyến.',503];throw Object.assign(fail(m,code),{code:j.message})}
   if(!r.ok&&String(j?.message||'').startsWith('AL39_')){const errors={AL39_FORBIDDEN:['Chỉ thành viên Google đã duyệt được tham gia chính điện chung.',403],AL39_EXPIRED:['Phiên giữ chỗ đã hết hoặc mở ở thiết bị khác. Vào lại để nhận chỗ.',409],AL39_TAKEN:['Chỗ này vừa có người chọn. Hãy chọn bồ đoàn khác.',409],AL39_FULL:['Đã đạt giới hạn 10.000 chỗ.',409],AL39_INVALID:['Vị trí không hợp lệ.',400]};const [m,code]=errors[j.message]||['Không đồng bộ được chỗ ngồi.',503];throw Object.assign(fail(m,code),{code:j.message})}
   if(!r.ok&&String(j?.message||'').startsWith('AL35_')){const errors={AL35_FORBIDDEN:['Tài khoản không có quyền hoặc đang bị khóa.',403],AL35_RATE:['Chờ vài giây trước khi gửi tiếp.',429],AL35_CHAT_OFF:['Admin đã tạm đóng trò chuyện.',403],AL35_INVALID:['Nội dung không hợp lệ.',400],AL35_CONFIG:['Chưa khởi tạo cấu hình An Lạc.',503]};const [m,code]=errors[j.message]||['Không thể xử lý cộng đồng.',400];throw fail(m,code)}
   if(!r.ok)throw fail(j?.message==='ANLAC_CONFLICT'?'Cấu hình vừa được sửa ở nơi khác. Tải lại trước khi lưu.':r.status===401?'Phiên đăng nhập không hợp lệ':'Kiểm tra SQL V3.4/V3.5/V3.9 và nhật ký Vercel.',j?.message==='ANLAC_CONFLICT'?409:r.status===401?401:503);return j
@@ -29,6 +30,22 @@ export default async function handler(req,res){
   const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Google đã xác thực',403);
   const action=b.action.slice(5);if(!uuid(d.session)||action==='select'&&(!Number.isInteger(d.seat)||d.seat<1||d.seat>10000))throw fail('Chỗ ngồi không hợp lệ');
   return send(200,await http('/rest/v1/rpc/hnn_anlac_hall_v39','POST',{p_actor:u.id,p_session:d.session,p_action:action,p_seat:action==='select'?d.seat:null}));
+ }
+ if(['presence_sync','presence_leave'].includes(b.action)){
+  const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Google đã xác thực',403);
+  const action=b.action==='presence_sync'?'sync':'leave';
+  const payload=action==='sync'?{
+   name:typeof d.name==='string'?d.name.trim().slice(0,30):'',
+   avatar:['👨','👩','👦','👧','👴','👵'].includes(d.avatar)?d.avatar:'👨',
+   x:Number.isFinite(Number(d.x))?Number(d.x):505,
+   y:Number.isFinite(Number(d.y))?Number(d.y):770,
+   face:['front','back','side'].includes(d.face)?d.face:'front',
+   flip:Number(d.flip)<0?-1:1,
+   pose:typeof d.pose==='string'?d.pose.slice(0,16):'',
+   zone:d.zone==='hall'?'hall':'map',
+   seat:Number.isInteger(d.seat)&&d.seat>=1&&d.seat<=10000?d.seat:null
+  }:{};
+  return send(200,await http('/rest/v1/rpc/hnn_anlac_presence_v40','POST',{p_actor:u.id,p_action:action,p_data:payload}));
  }
  if(b.action==='register'){const c=await conf();if(!c.settings.google_login)throw fail('Đăng ký đang tắt',403);const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Gmail đã xác thực',403);const apartment=String(d.apartment||'').trim().toUpperCase();if(!/^[A-Z0-9.-]{2,24}$/.test(apartment))throw fail('Mã căn hộ không hợp lệ');await http('/rest/v1/hnn_anlac_residents_v34?on_conflict=user_id','POST',{user_id:u.id,email:u.email,full_name:String(u.user_metadata?.full_name||'').slice(0,120),apartment,status:c.settings.auto_approve?'approved':'pending'},service,service,{Prefer:'resolution=ignore-duplicates,return=minimal'});return send(200,{status:await me(u)})}
  const u=await getUser();const roles=await http('/rest/v1/hnn_admins?user_id=eq.'+encodeURIComponent(u.id)+'&select=role');if(roles[0]?.role!=='super')throw fail('Chỉ Super Admin được quản lý An Lạc',403);
