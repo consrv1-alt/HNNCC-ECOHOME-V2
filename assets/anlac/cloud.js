@@ -1,17 +1,10 @@
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
-export let db=null,user=null,settings={};
-let list=[];
-export async function connect(){if(!SUPABASE_URL)return null;if(!db){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');db=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}user=(await db.auth.getSession()).data.session?.user||null;return db}
-export const login=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
-export const activitiesFor=place=>list.filter(x=>x.place===place);
-export async function initCloud(redraw){try{if(!await connect())return;
- const s=await db.from('anlac_settings').select('data').eq('id',1).maybeSingle();settings=s.data?.data||{};redraw();
- const b=document.createElement('button');b.type='button';b.className='quiet';document.querySelector('.top').append(b);
- if(!user){b.textContent='Đăng nhập Google';b.onclick=login}
- else{let {data:me,error}=await db.from('anlac_residents').select('status').eq('user_id',user.id).maybeSingle();if(error)throw error;
-  if(!me){const apartment=(prompt('Đăng ký cư dân: nhập số căn hộ (ví dụ A-0805)')||'').trim().slice(0,20);
-   if(apartment){const r=await db.from('anlac_residents').insert({user_id:user.id,email:user.email,full_name:user.user_metadata.full_name||'',apartment});if(!r.error)me={status:'pending'}}}
-  const label={approved:'✅ Cư dân',pending:'⏳ Chờ duyệt',blocked:'⛔ Tạm khóa'}[me?.status]||'Chưa đăng ký';
-  b.textContent=label+' · Thoát';b.onclick=async()=>{await db.auth.signOut();location.reload()}}
- // RLS tự lọc hoạt động chỉ dành cho cư dân đã duyệt.
- const {data}=await db.from('anlac_activities').select('*').eq('enabled',true).order('sort');list=data||[];redraw()}catch(e){console.warn('An Lạc cloud:',e.message)}}
+import {defaults,visible,validate} from './settings.js';
+export let settings=defaults();let db=null,token='',status='guest',auth=null,redraw,prev='',busy=false;
+export const activitiesFor=place=>settings.activities.filter(x=>x.place===place);
+async function request(action,data={}){const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,data})});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+function authUI(){const box=document.getElementById('cloud-auth');box.replaceChildren();if(!auth)return;const b=document.createElement('button');b.className='quiet';const t=document.createElement('small');t.textContent=({guest:'',unregistered:'Chưa đăng ký',approved:'Cư dân đã duyệt',pending:'Chờ duyệt',blocked:'Đã khóa'}[status]||'');box.append(t,b);b.textContent=token?'Đăng xuất':'Đăng nhập Google';b.onclick=async()=>{try{if(!db)throw Error('Google chưa sẵn sàng');if(token){await db.auth.signOut();token='';await refresh()}else await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}catch(e){document.getElementById('cloud-state').textContent=e.message}};
+ if(token&&status==='unregistered'){const f=document.createElement('form'),i=document.createElement('input'),submit=document.createElement('button');i.placeholder='Mã căn hộ';i.required=true;i.maxLength=24;i.setAttribute('aria-label','Mã căn hộ');submit.textContent='Gửi đăng ký';f.append(i,submit);f.onsubmit=async e=>{e.preventDefault();try{await request('register',{apartment:i.value});await refresh()}catch(e){document.getElementById('cloud-state').textContent=e.message}};box.append(f)}}
+async function refresh(){if(busy)return;busy=true;try{let j=await request('snapshot');auth=j.auth;if(auth&&!db){try{const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');db=m.createClient(auth.url,auth.anon,{auth:{storageKey:'anlac-v34-google'}});db.auth.onAuthStateChange((_event,session)=>{token=session?.access_token||'';setTimeout(refresh,0)});token=(await db.auth.getSession()).data.session?.access_token||'';if(token)j=await request('snapshot')}catch{document.getElementById('cloud-state').textContent='Google chưa sẵn sàng.'}}
+ if(!auth)token='';status=j.status;settings=validate(j.settings);const signature=JSON.stringify([settings,status,!!token]);if(signature!==prev){prev=signature;redraw();authUI()}document.getElementById('cloud-state').textContent=auth&&!db?'Google chưa sẵn sàng.':'Cấu hình đã đồng bộ';
+ }catch{settings=visible(settings,false);status='guest';prev='';redraw();authUI();document.getElementById('cloud-state').textContent='Chưa đồng bộ được máy chủ; dùng cấu hình gần nhất trên trang.'}finally{busy=false}}
+export function initCloud(cb){redraw=cb;cb();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
