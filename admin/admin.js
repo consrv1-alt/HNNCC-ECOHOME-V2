@@ -1,5 +1,5 @@
 'use strict';
-import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js';
+import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>Number(x||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
@@ -751,7 +751,7 @@ async function residentmenu(){
   const baseIds=new Set(defaultMenu().map(i=>i.id));
   const saved=JSON.stringify(list);
   const flags={voting:'showVoting',evaluation:'showEval',candidates:'showCandidates',qa:'showQA'};
-  root.innerHTML=panel('Tùy chỉnh menu cư dân','Thứ tự dưới đây dùng chung cho thanh bên trái trên máy tính và menu đầy đủ trên điện thoại. Các nút nhanh và thanh dưới vẫn theo thiết lập cũ.',
+  root.innerHTML=panel('Tùy chỉnh menu cư dân','Thứ tự dưới đây dùng chung cho thanh bên trái, menu đầy đủ điện thoại và tiện ích trang chủ. Thanh dưới điện thoại vẫn giữ thiết lập cũ.',
    '<div class="panel-inner eco-menu-editor"><div class="notice">Các mục hệ thống không xóa được; tắt hiển thị nếu không dùng. Trang chủ luôn hiện. Các mục bị tắt tại Thiết lập hội nghị vẫn bị ẩn. Không đăng link phòng họp riêng, KEY hoặc hồ sơ nội bộ.</div><div class="conf-actions"><button id="menuAdd" type="button" class="primary">+ Thêm liên kết</button><button id="menuReset" type="button" class="secondary">Khôi phục mặc định</button><a href="/" target="_blank" rel="noopener">Mở cổng cư dân ↗</a></div><div class="eco-menu-columns"><div id="menuRows"></div><aside class="eco-menu-preview"><h3>Xem trước thanh menu</h3><div id="menuPreview"></div></aside></div><div id="menuMessage" role="status" class="muted"></div><button id="menuSave" type="button" class="primary wide">Lưu & áp dụng menu</button></div>');
   const active=i=>i.enabled&&(!flags[i.id]||model.config.navConfig?.[flags[i.id]]!==false);
   function preview(){
@@ -767,7 +767,7 @@ async function residentmenu(){
     row.querySelector('[data-delete]')?.addEventListener('click',()=>{list.splice(n,1);drawRows()});
    });preview();
   }
-  $('menuAdd').onclick=()=>{if(list.length>=35)return toast('Tối đa 35 mục',true);list.push({id:idNew('custom'),label:'Liên kết mới',icon:'document',target:'',enabled:true});drawRows();$('menuRows').lastElementChild.scrollIntoView({block:'center'})};
+  $('menuAdd').onclick=()=>{if(list.length>=36)return toast('Tối đa 36 mục',true);list.push({id:idNew('custom'),label:'Liên kết mới',icon:'document',target:'',enabled:true});drawRows();$('menuRows').lastElementChild.scrollIntoView({block:'center'})};
   $('menuReset').onclick=()=>{if(confirm('Khôi phục thứ tự, tên và liên kết mặc định? Thay đổi chỉ áp dụng sau khi lưu.')){list=defaultMenu();drawRows()}};
   $('menuSave').onclick=()=>run(async()=>{const checked=validateMenu(list);await confApi('menu_save',{items:checked,revision:rev});toast('Đã lưu menu cư dân');if(tab==='residentmenu'&&isSuper())await residentmenu()});
   drawRows();
