@@ -26,7 +26,7 @@ function draw(){
    else {el.href=item.target;if(item.target.startsWith('https:')){el.target='_blank';el.rel='noopener noreferrer'}}
    const img=document.createElement('img');img.className='eco-icon';img.src='/assets/icons3d/'+item.icon+'.png';img.alt='';img.width=40;img.height=40;img.setAttribute('aria-hidden','true');img.decoding='async';
    const label=document.createElement('span');label.textContent=item.label;
-   if(quick){const icon=document.createElement('span');icon.className='app-quick-icon mint';icon.append(img);const wrap=document.createElement('span');wrap.className='app-quick-text';const strong=document.createElement('strong');strong.textContent=item.label;wrap.append(strong);el.append(icon,wrap)}else el.append(img,label);frag.append(el);
+   if(quick){el.dataset.utility=item.id;const icon=document.createElement('span');icon.className='app-quick-icon mint';icon.append(img);const wrap=document.createElement('span');wrap.className='app-quick-text';const strong=document.createElement('strong');strong.textContent=item.label;wrap.append(strong);el.append(icon,wrap)}else el.append(img,label);frag.append(el);
   }
   fixed.filter(n=>n!==heading).forEach(n=>frag.append(n));root.replaceChildren(frag);
  }
