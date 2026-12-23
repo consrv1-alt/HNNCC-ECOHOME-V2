@@ -10,8 +10,9 @@ export default async function handler(req,res){
  const fail=(message,status=400)=>Object.assign(Error(message),{status});
  async function http(path,method='GET',data,key=service,bearer=key,extra={}){
   const r=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+bearer,'Content-Type':'application/json',...extra},...(data===undefined?{}:{body:JSON.stringify(data)})});const j=await r.json().catch(()=>null);
+  if(!r.ok&&String(j?.message||'').startsWith('AL39_')){const errors={AL39_FORBIDDEN:['Chỉ thành viên Google đã duyệt được tham gia chính điện chung.',403],AL39_EXPIRED:['Phiên giữ chỗ đã hết hoặc mở ở thiết bị khác. Vào lại để nhận chỗ.',409],AL39_TAKEN:['Chỗ này vừa có người chọn. Hãy chọn bồ đoàn khác.',409],AL39_FULL:['Đã đạt giới hạn 10.000 chỗ.',409],AL39_INVALID:['Vị trí không hợp lệ.',400]};const [m,code]=errors[j.message]||['Không đồng bộ được chỗ ngồi.',503];throw Object.assign(fail(m,code),{code:j.message})}
   if(!r.ok&&String(j?.message||'').startsWith('AL35_')){const errors={AL35_FORBIDDEN:['Tài khoản không có quyền hoặc đang bị khóa.',403],AL35_RATE:['Chờ vài giây trước khi gửi tiếp.',429],AL35_CHAT_OFF:['Admin đã tạm đóng trò chuyện.',403],AL35_INVALID:['Nội dung không hợp lệ.',400],AL35_CONFIG:['Chưa khởi tạo cấu hình An Lạc.',503]};const [m,code]=errors[j.message]||['Không thể xử lý cộng đồng.',400];throw fail(m,code)}
-  if(!r.ok)throw fail(j?.message==='ANLAC_CONFLICT'?'Cấu hình vừa được sửa ở nơi khác. Tải lại trước khi lưu.':r.status===401?'Phiên đăng nhập không hợp lệ':'Kiểm tra SQL V3.4/V3.5 và nhật ký Vercel.',j?.message==='ANLAC_CONFLICT'?409:r.status===401?401:503);return j
+  if(!r.ok)throw fail(j?.message==='ANLAC_CONFLICT'?'Cấu hình vừa được sửa ở nơi khác. Tải lại trước khi lưu.':r.status===401?'Phiên đăng nhập không hợp lệ':'Kiểm tra SQL V3.4/V3.5/V3.9 và nhật ký Vercel.',j?.message==='ANLAC_CONFLICT'?409:r.status===401?401:503);return j
  }
  const bearer=String(req.headers.authorization||'').match(/^Bearer (\S+)$/)?.[1];
  const getUser=()=>bearer?http('/auth/v1/user','GET',undefined,anon,bearer):Promise.reject(fail('Cần đăng nhập',401));
@@ -24,6 +25,11 @@ export default async function handler(req,res){
  const b=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!b||JSON.stringify(b).length>4300000)throw fail('Yêu cầu quá lớn');const d=b.data||{};
  if(b.action==='snapshot'){const c=await conf();let status='guest',profile=null;if(c.settings.google_login&&bearer){const u=await getUser();if(google(u)&&u.email&&u.email_confirmed_at){const joined=await community(u,'join');status=joined.status;profile=joined.profile||null}}return send(200,{revision:c.revision,settings:visible(c.settings,status==='approved'),status,profile,auth:c.settings.google_login?{url:base,anon}:null})}
  if(['community_poll','community_send','community_profile'].includes(b.action)){const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Gmail đã xác thực',403);const action=b.action.slice(10);let payload={};if(action==='send'){if(typeof d.body!=='string'||d.body.trim().length<1||d.body.trim().length>300||/[\u0000-\u001f\u007f]/.test(d.body)||!uuid(d.id))throw fail('Tin nhắn không hợp lệ (tối đa 300 ký tự)');payload={body:d.body.trim(),id:d.id}}if(action==='profile'){if(typeof d.name!=='string'||d.name.trim().length<2||d.name.trim().length>30||/[\u0000-\u001f\u007f]/.test(d.name)||!['👨','👩','👦','👧','👴','👵'].includes(d.avatar))throw fail('Tên hoặc avatar không hợp lệ');payload={name:d.name.trim(),avatar:d.avatar}}return send(200,await community(u,action,payload))}
+ if(['hall_join','hall_poll','hall_select','hall_leave'].includes(b.action)){
+  const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Google đã xác thực',403);
+  const action=b.action.slice(5);if(!uuid(d.session)||action==='select'&&(!Number.isInteger(d.seat)||d.seat<1||d.seat>10000))throw fail('Chỗ ngồi không hợp lệ');
+  return send(200,await http('/rest/v1/rpc/hnn_anlac_hall_v39','POST',{p_actor:u.id,p_session:d.session,p_action:action,p_seat:action==='select'?d.seat:null}));
+ }
  if(b.action==='register'){const c=await conf();if(!c.settings.google_login)throw fail('Đăng ký đang tắt',403);const u=await getUser();if(!google(u)||!u.email||!u.email_confirmed_at)throw fail('Cần Gmail đã xác thực',403);const apartment=String(d.apartment||'').trim().toUpperCase();if(!/^[A-Z0-9.-]{2,24}$/.test(apartment))throw fail('Mã căn hộ không hợp lệ');await http('/rest/v1/hnn_anlac_residents_v34?on_conflict=user_id','POST',{user_id:u.id,email:u.email,full_name:String(u.user_metadata?.full_name||'').slice(0,120),apartment,status:c.settings.auto_approve?'approved':'pending'},service,service,{Prefer:'resolution=ignore-duplicates,return=minimal'});return send(200,{status:await me(u)})}
  const u=await getUser();const roles=await http('/rest/v1/hnn_admins?user_id=eq.'+encodeURIComponent(u.id)+'&select=role');if(roles[0]?.role!=='super')throw fail('Chỉ Super Admin được quản lý An Lạc',403);
  if(b.action==='get')return send(200,await conf());
@@ -46,5 +52,5 @@ export default async function handler(req,res){
   if(!r.ok)throw fail('Không tải được tệp (Storage HTTP '+r.status+'). Kiểm tra bucket V3.4.',503);return send(200,{url:base+'/storage/v1/object/public/hnn-anlac-v34/'+path})}
 
  throw fail('Chức năng không hợp lệ');
- }catch(e){return send(e.status||400,{error:e.message||'Không xử lý được yêu cầu'})}
+ }catch(e){return send(e.status||400,{error:e.message||'Không xử lý được yêu cầu',...(e.code?{code:e.code}:{})})}
 }
