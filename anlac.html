@@ -31,6 +31,7 @@
     <button type="button" id="time-mode" class="time-pill" aria-label="Chế độ ánh sáng theo giờ thực" title="Tự động bật đèn chiều tối theo giờ thực (chạm để xem thử)">☀️ Auto</button>
     <button type="button" id="in" aria-label="Phóng to">+</button>
     <button type="button" id="out" aria-label="Thu nhỏ">−</button>
+    <button type="button" id="follow" aria-pressed="true" title="Định vị nhân vật" aria-label="Định vị nhân vật">📍</button>
     <button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button>
     <button type="button" id="sound" aria-label="Âm thanh hoạt động">🔊</button>
     <button type="button" id="full" aria-label="Toàn màn hình" aria-pressed="false">⛶</button>
@@ -73,6 +74,7 @@
       <span id="merit-points" class="merit-pts">🪷 0 Phước</span>
     </div>
     <div class="merit-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="merit-bar-fill" style="width:0%"></i></div>
+    <div class="rank-info"><strong id="merit-rank"></strong><small id="merit-rank-next"></small></div>
     <small id="merit-next-note">Còn 50 Phước để lên LV.2 · Hôm nay: +0 Phước</small>
   </div>
   <div class="chips account-chips" aria-label="Thống kê cá nhân">
