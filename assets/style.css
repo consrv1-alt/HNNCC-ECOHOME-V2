@@ -675,3 +675,20 @@ body.v40-fullscreen #stage.short-hud #game-actions{bottom:calc(30px + var(--chat
 #stage.short-hud #navigation-hud{width:100px}
 #stage.short-hud #nav-stop{right:calc(113px + env(safe-area-inset-right,0px))}
 #stage.short-hud #game-toolbar #zoom{max-height:calc(var(--app-vh) - 70px);overflow:auto;pointer-events:auto}
+
+/* Mobile: nút khối 3D, mờ 75%, rõ lại khi đang chạm */
+#stage.compact-hud :is(#joystick,#heading-tools,#tools-toggle,#locations-toggle,#mini-toggle,#nav-stop,#chat-toggle),
+#stage.compact-hud :is(#game-actions,#zoom)>button{opacity:.25!important;transition:opacity .15s,translate .08s}
+#stage.compact-hud :is(#joystick,#heading-tools,#tools-toggle,#locations-toggle,#mini-toggle,#nav-stop,#chat-toggle):is(:active,:focus-within),
+#stage.compact-hud :is(#game-actions,#zoom)>button:is(:active,:focus-visible){opacity:1!important}
+#stage.compact-hud :is(#tools-toggle,#locations-toggle,#mini-toggle,#nav-stop,#chat-toggle),
+#stage.compact-hud :is(#heading-tools,#game-actions,#zoom)>button{
+ background:linear-gradient(180deg,#4fae8c,#1f7058 55%,#175743)!important;color:#fff!important;
+ border:1px solid #bff0db!important;text-shadow:0 1px 2px #0008;
+ box-shadow:inset 0 2px 1px #ffffff80,inset 0 -3px 4px #0004,0 4px 0 #0c352a,0 7px 10px #0007!important}
+#stage.compact-hud :is(#tools-toggle,#locations-toggle,#mini-toggle,#nav-stop,#chat-toggle):active,
+#stage.compact-hud :is(#heading-tools,#game-actions,#zoom)>button:active{translate:0 3px;
+ box-shadow:inset 0 2px 4px #0006,0 1px 0 #0c352a,0 2px 4px #0006!important}
+#stage.compact-hud #joystick .joy-ring{background:radial-gradient(circle at 35% 30%,#8fd9bd,#1f7058 55%,#0c352a)!important;
+ box-shadow:inset 0 3px 5px #ffffff70,inset 0 -6px 10px #0006,0 6px 0 #0c352a,0 10px 14px #0007}
+#stage.compact-hud #joy-knob{background:radial-gradient(circle at 35% 28%,#fff,#a8e6cd 40%,#2d8266)!important;box-shadow:0 5px 8px #0008}

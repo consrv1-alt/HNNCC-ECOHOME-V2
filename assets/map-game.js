@@ -622,7 +622,7 @@ $('#mini-toggle')?.addEventListener('click',()=>{miniOpen=!miniOpen;$('#minimap-
 mini?.addEventListener('click',e=>{if(ledEditor.active)return;const r=mini.getBoundingClientRect();if(r.width<=0||r.height<=0)return;const p=mapPoint(e.clientX-r.left,e.clientY-r.top,r.width,r.height,WORLD_W,WORLD_H);resetInput();walkTo(p);setOverview(false);say('Đang đi tới điểm đã chọn trên bản đồ nhỏ.');});
 mini?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!ledEditor.active){resetInput();walkTo(N.plaza);setOverview(false);}}});
 const reducedMotion=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-const fireworks=createFireworks({lowPower:IS_PORTRAIT,reduced:reducedMotion});
+const fireworks=createFireworks({lowPower:IS_PORTRAIT,reduced:reducedMotion,onSound:k=>{if(navigator.userActivation?.hasBeenActive!==false)sfx(k)}});
 let autoFireworksShown=false,fireworksWasActive=false,fireworksLastVisible=null;
 function syncFireworks(){
  const b=$('#fireworks-toggle');if(!b)return;
