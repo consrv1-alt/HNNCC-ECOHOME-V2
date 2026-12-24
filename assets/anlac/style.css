@@ -480,3 +480,7 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 #game-actions #bike-tour{background:linear-gradient(150deg,#d4f7ea,#9addbf);color:#124c3a}
 #game-actions #bike-tour[aria-pressed="true"]{background:#ffd58c;color:#402b12}
 #game-actions #bike-tour[hidden]{display:none!important}
+
+.rank-info{display:grid;gap:4px;margin-top:8px;color:#795b24}.rank-info strong{font-size:13px}.rank-info small{font-size:11px;color:#6b776f}
+#follow{font-size:17px}
+@media(max-width:500px){#game-toolbar #zoom{max-width:100%;flex-wrap:wrap;justify-content:flex-end}#game-toolbar #zoom button{min-width:34px;width:34px}#game-toolbar #zoom #time-mode{width:auto;min-width:60px}}

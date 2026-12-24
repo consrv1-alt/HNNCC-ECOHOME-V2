@@ -12,7 +12,7 @@ export const MERIT_REWARDS = {
   lotus_all: 25,
   pray: 15,
   bike: 5,
-  custom: 8
+  custom: 8, church: 5, prayer: 5, candle: 5
 };
 
 export const LEVEL_TIERS = [
@@ -26,6 +26,21 @@ export const LEVEL_TIERS = [
   { lv: 8, min: 1250, title: 'Bồ Đề Đại Thiện', icon: '👑' }
 ];
 
+export const RANKS=[
+ {lv:10,title:'Sứ giả bình an',icon:'🕊️',color:'#f0d58a'},
+ {lv:20,title:'Người kết nối',icon:'🤝',color:'#a8e8db'},
+ {lv:30,title:'Ngôi sao Ecohome',icon:'⭐',color:'#f9d571'},
+ {lv:50,title:'Đại sứ cộng đồng',icon:'🏅',color:'#e4b8ff'},
+ {lv:100,title:'Huy hiệu Ecohome',icon:'👑',color:'#ffdb91'}
+];
+export function rankForLevel(lv){return RANKS.filter(r=>lv>=r.lv).at(-1)||null}
+export function nextRank(lv){return RANKS.find(r=>r.lv>lv)||null}
+export function claimChurchDaily(state,kind,day){
+ if(!['church','prayer','candle'].includes(kind))return false;
+ if(state.churchDay!==day){state.churchDay=day;state.churchClaims=[]}
+ state.churchClaims??=[];if(state.churchClaims.includes(kind))return false;
+ state.churchClaims.push(kind);saveMerit(state);return true;
+}
 export function levelFor(points = 0) {
   const pts = Math.max(0, Math.floor(Number(points) || 0));
   let cur = LEVEL_TIERS[0], next = LEVEL_TIERS[1] || null;
@@ -42,8 +57,8 @@ export function levelFor(points = 0) {
     const nextMin = baseMin + 400;
     return {
       lv: cur.lv + extra,
-      title: cur.title,
-      icon: cur.icon,
+      title: rankForLevel(cur.lv+extra)?.title||cur.title,
+      icon: rankForLevel(cur.lv+extra)?.icon||cur.icon,
       points: pts,
       currentMin: baseMin,
       nextMin,
@@ -79,7 +94,7 @@ export function loadMerit(legacyData = null) {
     if (raw) {
       const saved = JSON.parse(raw);
       if (saved && Number.isFinite(Number(saved.points))) {
-        return { points: Math.max(0, Math.floor(Number(saved.points))), today: saved.today || '', todayPoints: Number(saved.todayPoints || 0) };
+        return { points: Math.max(0, Math.floor(Number(saved.points))), today: saved.today || '', todayPoints: Number(saved.todayPoints || 0),churchDay:saved.churchDay||'',churchClaims:Array.isArray(saved.churchClaims)?saved.churchClaims:[] };
       }
     }
   } catch {}

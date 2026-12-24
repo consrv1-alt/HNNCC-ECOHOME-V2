@@ -1,16 +1,17 @@
+import {POND} from './map-layout.js';
 // Pure simulation helpers; coordinates match the 1672x941 world artwork.
 export const PREVIEW_MS=90000;
 export const effectiveMode=(mode,expires,now,editing=false)=>mode!=='auto'&&!editing&&now>=expires?'auto':mode;
-export const TOUR_NODES=['plaza',...Array.from({length:28},(_,i)=>'road'+i),'road0','plaza'];
+export const TOUR_NODES=['plaza',...Array.from({length:28},(_,i)=>'road'+i),'road0','plaza','a','b','c','d','e','f','h','br0','br1','br','br2','r0','r1','r2','r3','r4','r5','r6','r7','r8','s1','s2','s3','s4','c','b','a','plaza'];
 export function tourRoute(nodes){return TOUR_NODES.slice(1).map(k=>[...nodes[k]])}
 export const wheelPhase=distance=>distance/11;
 const mix=(a,b,t)=>a+(b-a)*t;
 export const RELEASE_LIFETIME=42;
 export function createReleaseBatch(now,random=Math.random){
  return Array.from({length:7},(_,i)=>{
-  const phase=random()*Math.PI*2,rx=75+random()*58,ry=45+random()*36,cx=1250,cy=630;
+  const phase=random()*Math.PI*2,rx=55+random()*40,ry=35+random()*30,cx=POND.center[0],cy=POND.center[1];
   return {start:now+i*.18,flight:.7+random()*.28,phase,rx,ry,cx,cy,
-   speed:.22+random()*.15,dir:i%2?1:-1,scale:.65+random()*.32,palette:i%6,origin:[1080+i*2,710]};
+   speed:.22+random()*.15,dir:i%2?1:-1,scale:.65+random()*.32,palette:i%6,origin:[POND.release[0]+i*2,POND.release[1]]};
  });
 }
 export function sampleFish(f,now){
@@ -24,22 +25,3 @@ export function sampleFish(f,now){
  const u=f.phase+swim*f.speed*f.dir,[x,y]=orbit(u);
  return {x,y,angle:Math.atan2(Math.cos(u)*f.ry*f.dir,-Math.sin(u)*f.rx*f.dir),alpha:Math.min(1,(RELEASE_LIFETIME-age)/4),water:true,impact,swim};
 }
-
-// Sinh hoạt của cư dân (NPC) theo địa điểm và giờ trong ngày
-export const NPC_SPOTS=[
- {node:'temple',pose:'incense',say:'Cầu cho cả nhà bình an 🙏'},
- {node:'bell',pose:'bell',say:'Boong… 🔔'},
- {node:'garden',pose:'petal',say:'Tưới hoa chút nè 🌱'},
- {node:'lotus',pose:'heart',say:'Sen thơm quá 🪷'},
- {node:'dock',pose:'fish',say:'Cá ơi, ăn nè 🐟'},
- {node:'plaza',pose:'exercise',say:'Vươn vai cho khỏe 💪'}
-];
-export const NPC_SPEED={'Bé gái':58,'Bé trai':66,'Ông':28,'Bà':26,'Chàng trai':46,'Thiếu nữ':40};
-const NPC_TALK={
- dawn:['Chào buổi sáng 🌅','Đi tập thể dục không?','Sáng nay mát ghê!'],
- day:['Nắng lên đẹp quá ☀️','Chào hàng xóm 👋','Ghé hồ sen đi!'],
- dusk:['Chiều mát, đi dạo thôi 🌇','Sắp lên đèn rồi!','Nhà mình ăn cơm chưa?'],
- night:['Đèn đẹp quá ✨','Trăng sáng ghê 🌙','Chúc ngủ ngon nha']
-};
-export const npcTalk=(phase,i)=>{const list=NPC_TALK[phase]||NPC_TALK.day;return list[i%list.length]};
-export const npcResting=(who,label)=>label==='Đêm khuya'&&['Bé gái','Bé trai','Ông','Bà'].includes(who);
