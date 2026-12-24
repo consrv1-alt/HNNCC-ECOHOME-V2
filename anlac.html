@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=5.3">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=5.4">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -29,6 +29,7 @@
   </div>
   <button type="button" id="tools-toggle" aria-controls="zoom" aria-expanded="false" aria-label="Công cụ hiển thị" title="Công cụ hiển thị">⚙</button>
   <div id="zoom">
+    <button id="map-layout-toggle" type="button" aria-label="Chuyển bản đồ ngang hoặc dọc" title="Chuyển bản đồ ngang/dọc (tải lại trang)">↕</button>
     <button type="button" id="time-mode" class="time-pill" aria-label="Chế độ ánh sáng theo giờ thực" title="Tự động bật đèn chiều tối theo giờ thực (chạm để xem thử)">☀️ Auto</button>
     <button type="button" id="in" aria-label="Phóng to">+</button>
     <button type="button" id="out" aria-label="Thu nhỏ">−</button>
@@ -128,6 +129,7 @@
 </div>
 
 <div id="game-actions">
+  <button type="button" id="fireworks-toggle" aria-pressed="false" aria-label="Bật màn pháo hoa Tết mô phỏng" title="Pháo hoa Tết mô phỏng">🎆 Pháo hoa</button>
   <button type="button" id="bike-tour" aria-pressed="false" hidden>🚲 Dạo một vòng</button>
   <button type="button" id="bike-toggle" aria-pressed="false" title="Thuê xe đạp dạo quanh khu An Lạc">🚲 Thuê xe đạp</button>
   <button type="button" id="hall-enter" hidden>🚪 Chính điện</button>
@@ -208,5 +210,5 @@
   <p id="profile-error" role="status"></p>
   <div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div>
 </form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=5.3"></script>
+<script type="module" src="/assets/anlac/app.js?v=5.4"></script>
 </body></html>
