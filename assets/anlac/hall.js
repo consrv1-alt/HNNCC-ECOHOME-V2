@@ -1,9 +1,9 @@
-import {labelText} from './nameplate.js?v=5.1';
-import {drawHallAvatar} from './map-game.js?v=5.1';
-import {createSeating} from './hall-seats.js?v=5.1';
-import {setHallMusicMode} from './bgm.js?v=5.1';
-import {sfx,sfxOn} from './sfx.js?v=5.1';
-import {settings,request,cloudStatus} from './cloud.js?v=5.1';
+import {labelText} from './nameplate.js?v=5.2';
+import {drawHallAvatar} from './map-game.js?v=5.2';
+import {createSeating} from './hall-seats.js?v=5.2';
+import {setHallMusicMode} from './bgm.js?v=5.2';
+import {sfx,sfxOn} from './sfx.js?v=5.2';
+import {settings,request,cloudStatus} from './cloud.js?v=5.2';
 
 let hallEpoch=0,seating,box,ctx,song,run=0,mediaKey="",musicWanted=false;
 const AVATAR_STYLE={

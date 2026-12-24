@@ -533,3 +533,25 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 #church-hall #chat-panel{max-height:min(245px,48cqh)}
 @media(max-width:540px) and (orientation:portrait){.church-world{display:flex;align-items:center;justify-content:center}.church-scene{width:100%;flex:none}.church-controls{padding:8px}.church-actions button{flex:1 1 40%}.church-character{width:13%}}
 @media(prefers-reduced-motion:reduce){.church-door{display:none}.church-scene,.church-character canvas,.church-candle i{animation:none!important}.church-character{transition:none}}
+
+/* V5.2 – compact navigation HUD, directional control and live route overview */
+#navigation-hud{position:absolute;z-index:7;right:calc(10px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:clamp(146px,17vw,220px);border-radius:13px;border:1px solid #f8e5a4a6;background:#153a31e8;color:#fff8da;box-shadow:0 4px 14px #091d1870;overflow:hidden;user-select:none}
+.nav-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px}
+#mini-toggle{padding:5px 6px;min-height:32px;border-radius:7px;background:#e9f4dd;color:#164a36;font-size:11px;line-height:1;white-space:nowrap}
+#nav-mode{font:600 10px system-ui;white-space:nowrap;color:#f3e9c1}
+#minimap-body{padding:0 5px 5px}
+#mini-map{display:block;position:static;width:100%;height:auto;aspect-ratio:1672/854;border-radius:7px;background:#24483b;cursor:crosshair;touch-action:manipulation}
+.mini-legend{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 1px;font:600 10px system-ui;color:#f5ebcd;gap:3px}
+.mini-legend i{display:inline-block;width:6px;height:6px;background:#fff9d1;border-radius:50%;margin-right:2px}
+#heading-tools{position:absolute;z-index:8;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(171px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;border:1px solid #ffffff65;border-radius:16px;padding:4px;background:#163e33d9;box-shadow:0 3px 10px #142a2466;touch-action:manipulation}
+#heading-tools button{width:36px;height:36px;padding:0;min-height:36px;border-radius:12px;background:linear-gradient(#fff4cc,#dfb968);color:#174238;font-size:23px;line-height:1}
+.direction-indicator{min-width:44px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;color:#fff8dc}
+#heading-needle{display:block;font-size:15px;line-height:16px;will-change:transform;color:#ffe590;transform:rotate(180deg)}
+#heading-name{font-weight:650;font-size:9px;white-space:nowrap}
+#nav-stop{position:absolute;z-index:7;right:calc(10px + env(safe-area-inset-right,0px));top:calc(235px + env(safe-area-inset-top,0px));background:#143d32e6;color:#fff3cf;border:1px solid #f6dfa0a8;min-height:38px;padding:7px 10px;border-radius:10px;font-size:12px}
+#stage:has(#minimap-body[hidden]) #nav-stop{top:calc(119px + env(safe-area-inset-top,0px))}
+#stage:has(.game-popover:not([hidden])) #navigation-hud,#stage:has(.game-popover:not([hidden])) #nav-stop,#stage:has(#chat-panel:not([hidden])) #heading-tools,#stage:has(#chat-panel:not([hidden])) #nav-stop{visibility:hidden}
+#stage #cv{touch-action:none}
+@media(max-width:650px){#navigation-hud{top:calc(110px + env(safe-area-inset-top,0px));width:148px}#nav-stop{top:calc(253px + env(safe-area-inset-top,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:calc(157px + env(safe-area-inset-top,0px))}}
+@media(max-width:380px){#heading-tools{left:10px;bottom:calc(157px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#heading-tools button{width:32px;height:34px;min-height:34px}.direction-indicator{min-width:40px}#navigation-hud{width:138px}}
+@media(orientation:landscape) and (max-height:520px){#navigation-hud{top:calc(60px + env(safe-area-inset-top,0px));width:145px}#heading-tools{bottom:calc(140px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#nav-stop{top:auto;right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(45px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:auto}}
