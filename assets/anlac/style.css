@@ -484,3 +484,52 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 .rank-info{display:grid;gap:4px;margin-top:8px;color:#795b24}.rank-info strong{font-size:13px}.rank-info small{font-size:11px;color:#6b776f}
 #follow{font-size:17px}
 @media(max-width:500px){#game-toolbar #zoom{max-width:100%;flex-wrap:wrap;justify-content:flex-end}#game-toolbar #zoom button{min-width:34px;width:34px}#game-toolbar #zoom #time-mode{width:auto;min-width:60px}}
+
+/* V5.1: true transparent chat. No frosted-glass blur, including in both sacred spaces. */
+#community.game-chat,#community #chat-toggle,#community #chat-panel,#community .al-chat-list,#community .al-msg,#community .al-msg.mine{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+}
+#community #chat-panel{border:0;border-top:1px solid #ffffff80}
+#community #chat-toggle{border-top:1px solid #ffffff80}
+#community .al-msg,#community .al-msg.mine{border:0;border-bottom:1px solid #ffffff40;border-radius:0}
+#community .al-msg p,#community .al-msg-meta,#community .al-msg-meta small,#community .al-msg-meta time,#community .chat-head h2,#community .chat-head span,#community #chat-state,#community .al-chat-note,#community #chat-preview,#community #chat-toggle{
+ color:#fff!important;text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000,0 -1px 2px #000,0 2px 5px #000;
+}
+#community .al-compose input{background:#fffffff0;color:#173e32}
+#community #chat-preview{opacity:1!important}
+
+/* Church interior: independent room with a cinematic opening, local seating and photo-based perspective. */
+#church-hall{border:0;margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;background:#231a14;color:#fff6df;overflow:hidden;}
+#church-hall[open]{display:flex;flex-direction:column}
+.church-top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#36271d;z-index:2}
+.church-top strong{font-size:clamp(17px,3vw,24px);display:block}.church-top small{display:block;color:#e5cfa8;font-size:12px}
+#church-hall button{min-height:42px;border-radius:10px;padding:8px 12px;background:#805a36;color:#fff5df;border:1px solid #d7b178;font-weight:700;font-size:13px}
+.church-world{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#a08a68,#291f18);container-type:size}
+.church-scene{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden;animation:church-enter 1.8s ease-out both}
+.church-art{position:absolute;width:100%;height:100%;object-fit:fill;inset:0;background:#ad966e}
+.church-light{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 31%,#ffe3a125,transparent 48%)}
+.church-character{position:absolute;z-index:3;width:clamp(45px,9%,110px);transform:translate(-50%,-89%);transition:left .8s ease,top .8s ease,transform .4s ease;pointer-events:none;display:flex;align-items:center;flex-direction:column}
+.church-character canvas{width:100%;height:auto;filter:drop-shadow(0 4px 3px #0007);transition:transform .5s}
+.church-name,.church-rank{white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;border-radius:7px;background:#17372ee6;color:white;padding:2px 5px;font-size:clamp(9px,1.2vw,13px);font-weight:bold;text-shadow:0 1px 2px #000}
+.church-rank{background:#6d441c;color:#ffe7a2}.church-rank:empty{display:none}
+.church-character.sitting canvas{transform:scale(.82,.73);transform-origin:bottom}
+.church-seats{position:absolute;inset:0;pointer-events:none}
+#church-hall .church-seats button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;width:clamp(28px,4vw,42px);height:clamp(28px,4vw,42px);min-height:0;padding:0;background:#403120ab;color:#fff;border:1px solid #ffdb93;font-size:12px;z-index:2}
+#church-hall .church-seats button[aria-pressed=true]{background:#ffe0a3;color:#422715;box-shadow:0 0 18px #ffe5ab}
+.church-controls{flex:none;background:#33261c;padding:8px 12px;text-align:center;z-index:2}
+.church-status{margin:0 0 6px;min-height:18px;color:#ffedc9;font-size:13px}
+.church-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.church-controls small{display:block;font-size:11px;color:#d4c2a3;margin-top:5px}
+.church-door{position:absolute;inset:0 auto 0 0;width:50%;z-index:20;pointer-events:none;background:repeating-linear-gradient(90deg,#4f3420 0 38px,#674b2d 38px 42px);border:5px solid #caa66b;box-sizing:border-box;animation:church-door 2s .2s ease-in-out forwards;--slide:-101%}
+.church-door.right{left:auto;right:0;--slide:101%}
+@keyframes church-door{to{transform:translateX(var(--slide))}}@keyframes church-enter{from{transform:scale(.9);filter:brightness(.45)}to{transform:scale(1);filter:brightness(1)}}
+.church-candle{position:absolute;left:50%;top:50%;display:flex;gap:12px;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.church-candle i{height:16px;width:5px;background:#ffe5a5;border-radius:50% 50% 5% 5%;box-shadow:0 0 16px 8px #ffce6f;animation:church-flicker .7s infinite alternate}
+.church-scene.candle-lit .church-candle{opacity:1}
+.church-scene.praying .church-character canvas{animation:church-prayer 2.4s ease-in-out 2;transform-origin:bottom}
+.church-scene.praying .church-light{background:radial-gradient(ellipse at 50% 30%,#ffeab05c,transparent 52%)}
+@keyframes church-flicker{to{opacity:.7;transform:scale(.85,1.15)}}@keyframes church-prayer{50%{transform:scale(.8,.65) translateY(5px)}}
+#church-hall #community{z-index:5;bottom:0;left:0;right:0}
+#church-hall #chat-panel{max-height:min(245px,48cqh)}
+@media(max-width:540px) and (orientation:portrait){.church-world{display:flex;align-items:center;justify-content:center}.church-scene{width:100%;flex:none}.church-controls{padding:8px}.church-actions button{flex:1 1 40%}.church-character{width:13%}}
+@media(prefers-reduced-motion:reduce){.church-door{display:none}.church-scene,.church-character canvas,.church-candle i{animation:none!important}.church-character{transition:none}}

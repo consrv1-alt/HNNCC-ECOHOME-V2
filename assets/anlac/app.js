@@ -1,18 +1,19 @@
-import {initBgm,syncBgm} from './bgm.js?v=5.0';
-import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js?v=5.0';
-import * as game from './map-game.js?v=5.0';
-import {openHall,syncHall} from './hall.js?v=5.0';
-import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=5.0';
-import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=5.0';
-import {initCommunity,communityState} from './community.js?v=5.0';
-import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=5.0';
-import {loadMerit,levelFor,awardMerit,rankForLevel,nextRank,claimChurchDaily} from './merit.js?v=5.0';
+import {initBgm,syncBgm} from './bgm.js?v=5.1';
+import {AVATARS,DAILY_LIMIT,setDailyLimit,LOCATIONS,vnDay,dailyRemaining,initialProfile,demoAction} from './logic.js?v=5.1';
+import * as game from './map-game.js?v=5.1';
+import {openChurchHall,syncChurchHall} from './church-hall.js?v=5.1';
+import {openHall,syncHall} from './hall.js?v=5.1';
+import {sfx,sfxOn,toggleSfx,blessing,setWishes,toast} from './sfx.js?v=5.1';
+import {initCloud,activitiesFor,settings,communityProfile,cloudStatus,request,saveCommunityProfile,updateCommunityProfile} from './cloud.js?v=5.1';
+import {initCommunity,communityState} from './community.js?v=5.1';
+import {HAIR_STYLES,HAIR_COLORS,ROBE_COLORS,ACCESSORIES,defaultCharacter,loadCharacter,saveCharacter,randomCharacter} from './character.js?v=5.1';
+import {loadMerit,levelFor,awardMerit,rankForLevel,nextRank,claimChurchDaily} from './merit.js?v=5.1';
 const key='ecohome-anlac-free-v1', $=id=>document.getElementById(id);
 const fresh=()=>({profile:initialProfile('Khách ghé thăm','👨'),days:[],journal:[]});
 let data=fresh(), persisted=true;
 try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved?.profile && Array.isArray(saved.days)&&Array.isArray(saved.journal))data=saved}}catch{persisted=false}
 const activities={
- church:{copy:'Ghé thăm, cầu nguyện hoặc thắp nến ảo tại sân nhà thờ. Hoạt động tự nguyện, tôn trọng mọi tín ngưỡng.',actions:[['church','⛪ Ghé thăm nhà thờ'],['prayer','🙏 Cầu nguyện bình an'],['candle','🕯️ Thắp nến ảo']]},
+ church:{copy:'Vào bên trong nhà thờ, chọn ghế, cầu nguyện hoặc thắp nến ảo. Hoạt động tự nguyện, tôn trọng mọi tín ngưỡng.',actions:[['church','⛪ Ghé thăm nhà thờ'],['prayer','🙏 Cầu nguyện bình an'],['candle','🕯️ Thắp nến ảo']]},
  home:{copy:'Dành một chút thời gian yên tĩnh trước khi bắt đầu ngày mới.',actions:[['visit','🏡 Ghé thăm khu cư dân']]},
  temple:{copy:'Thắp một nén hương ảo và dành một phút để tĩnh tâm.',actions:[['incense','🪔 Thắp hương ảo'],['visit','🛕 Viếng chùa']]},
  fish:{copy:'Gửi một chú cá ảo về hồ nước trong bản đồ.',actions:[['fish','🐟 Thả cá ảo']]},
@@ -60,16 +61,14 @@ function render(){day=vnDay();const p={...data.profile,...(communityProfile||{})
  if(!persisted)$('message').textContent='Trình duyệt không cho phép lưu dữ liệu. Tiến độ có thể mất khi đóng trang.';
 }
 const enabled=k=>settings.features[k]!==false;
-function drawPlace(){const loc=LOCATIONS.find(x=>x.id===place);$('place-title').textContent=loc.label;$('scene').textContent=loc.emoji;$('place-copy').textContent=activities[place].copy;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));$('actions').replaceChildren(...activities[place].actions.filter(([k])=>enabled(k)).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0;b.addEventListener('click',()=>perform(kind,label));return b}));$('actions').append(...activitiesFor(place).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.emoji+' '+x.label;b.onclick=()=>custom(x);return b}));if(place==='temple'&&enabled('hall')){const b=document.createElement('button');b.type='button';b.textContent='🚪 Vào chính điện';b.onclick=enterHall;$('actions').prepend(b)}if(!$('actions').children.length)$('actions').append(Object.assign(document.createElement('p'),{textContent:'Chưa có hoạt động tại địa điểm này.'}));if(['temple','fish'].includes(place)&&dailyRemaining(data.profile)<=0&&!lastUpdate)$('message').textContent='Đã hết lượt hôm nay. Hẹn bạn ngày mai!'}
+function drawPlace(){const loc=LOCATIONS.find(x=>x.id===place);$('place-title').textContent=loc.label;$('scene').textContent=loc.emoji;$('place-copy').textContent=activities[place].copy;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));$('actions').replaceChildren(...activities[place].actions.filter(([k])=>enabled(k)).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0;b.addEventListener('click',()=>perform(kind,label));return b}));$('actions').append(...activitiesFor(place).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.emoji+' '+x.label;b.onclick=()=>custom(x);return b}));if(place==='temple'&&enabled('hall')){const b=document.createElement('button');b.type='button';b.textContent='🚪 Vào chính điện';b.onclick=enterHall;$('actions').prepend(b)}if(place==='church'&&enabled('church_hall')){const b=document.createElement('button');b.type='button';b.textContent='⛪ Vào nhà thờ';b.onclick=enterChurch;$('actions').prepend(b)}if(!$('actions').children.length)$('actions').append(Object.assign(document.createElement('p'),{textContent:'Chưa có hoạt động tại địa điểm này.'}));if(['temple','fish'].includes(place)&&dailyRemaining(data.profile)<=0&&!lastUpdate)$('message').textContent='Đã hết lượt hôm nay. Hẹn bạn ngày mai!'}
 function choose(id){showPanel('');place=id;game.goTo(id);lastUpdate='';$('message').textContent='';drawPlace()}
 function perform(kind,label){
  if(!enabled(kind)){$('message').textContent='Hoạt động đang tạm đóng.';return}
  if(['church','prayer','candle'].includes(kind)){
   showPanel('');game.goToChurchActivity(kind,()=>{
    if(!enabled(kind))return;
-   refreshFromStorage();markDay();const first=claimChurchDaily(meritState,kind,vnDay());
-   data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();
-   if(first)gainMerit(kind);toast(first?'Đã hoàn thành · +5 điểm hoạt động':'Chúc bạn bình an. Điểm hoạt động hôm nay đã ghi nhận.');
+   toast(recordChurch(kind,label));
   });syncBikeBtn();return;
  }
  refreshFromStorage();markDay();try{if(['wish','bell'].includes(kind)){/* free symbolic actions */}else{if(['incense','fish'].includes(kind)&&dailyRemaining(data.profile)<=0)throw Error('Đã hết lượt miễn phí hôm nay.');data.profile=demoAction(data.profile,kind)}
@@ -79,8 +78,16 @@ function perform(kind,label){
 }
 for(const loc of LOCATIONS){for(const target of ['places']){const b=document.createElement('button');b.type='button';b.dataset.place=loc.id;b.setAttribute('aria-label',loc.label);b.title=loc.label;b.textContent=target==='spots'?loc.emoji:loc.emoji+' '+loc.label;b.onclick=()=>choose(loc.id);$(target).append(b)}}
 game.connect({select(id){if(place===id)return;place=id;lastUpdate='';$('message').textContent='';drawPlace()},act(id){this.select(id);if(id==='church'){showPanel('interaction-panel');return}const first=activities[id].actions.find(([k])=>enabled(k));if(first)perform(...first);else $('message').textContent='Hoạt động đang tạm đóng.'}});
+function recordChurch(kind,label){
+ if(!enabled(kind))return 'Hoạt động đang tạm đóng.';
+ refreshFromStorage();markDay();const first=claimChurchDaily(meritState,kind,vnDay());
+ data.journal.unshift({label,at:new Date().toISOString()});data.journal=data.journal.slice(0,100);save();
+ if(first)gainMerit(kind);
+ return first?'Đã hoàn thành · +5 điểm hoạt động':'Chúc bạn bình an. Điểm hoạt động hôm nay đã ghi nhận.';
+}
+function enterChurch(){if(!enabled('church_hall'))return;showPanel('');if(game.isRidingBike()){game.toggleBike(false);syncBikeBtn()}game.goToChurchHall(()=>{if(!enabled('church_hall')||document.querySelector('dialog[open]'))return;place='church';game.releaseControls();sfx('door');openChurchHall({avatar:communityProfile?.avatar||data.profile.avatar,name:communityProfile?.name||data.profile.name,look:customLook,level:levelFor(meritState.points).lv,onAction:recordChurch});})}
 function enterHall(){if(!enabled('hall'))return;showPanel('');if(game.isRidingBike()){game.toggleBike(false);syncBikeBtn()}game.goToHall(()=>{if(!enabled('hall'))return;place='temple';sfx('door');openHall(()=>{const before=data.profile.incense_total;perform('incense','🪔 Thắp hương ảo');return{ok:data.profile.incense_total>before,text:$('message').textContent}},communityProfile?.avatar||data.profile.avatar,communityProfile?.name||data.profile.name,customLook)})}
-$('hall-enter').onclick=enterHall;
+$('hall-enter').onclick=enterHall;$('church-enter').onclick=enterChurch;
 game.setMeritHandler(kind=>gainMerit(kind));
 let bikeAwardedDay='';
 const bikeBtn=$('bike-toggle');
@@ -146,7 +153,7 @@ function applySettings(){
  if(pill&&!isApproved){pill.textContent=({pending:'Chờ duyệt',unregistered:'Chưa ĐK',blocked:'Đã khóa'}[st]||'Khách')}
  const s=settings;setDailyLimit(s.daily_limit);setWishes(s.wishes);$('sound').hidden=!enabled('sound');
  if(!enabled('hall')&&$('hall')?.open)$('hall').close();
- syncHall();syncBgm();
+ syncHall();syncChurchHall();syncBgm();
  if(s.title){$('title').textContent=s.title;document.title=s.title+' | Ecohome Nhơn Bình';}
  $('notice').textContent=s.notice||'';$('notice').hidden=!s.notice;$('limit-note').textContent=DAILY_LIMIT;
  render();

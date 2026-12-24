@@ -1,17 +1,17 @@
-import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packPose,unpackPose,at} from './map-layout.js?v=5.0';
-import {rankForLevel} from './merit.js?v=5.0';
-import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.0';
-import {PREVIEW_MS,effectiveMode,tourRoute,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.0';
+import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packPose,unpackPose,at} from './map-layout.js?v=5.1';
+import {rankForLevel} from './merit.js?v=5.1';
+import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.1';
+import {PREVIEW_MS,effectiveMode,tourRoute,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.1';
 import {guardEncounter} from './guard.js?v=3.8';
 import {walkDirection,activeDirections} from './controls.js?v=3.7';
-import {sfxOn,sfx} from './sfx.js?v=5.0';
-import {settings} from './cloud.js?v=5.0';
-import {vnDay} from './logic.js?v=5.0';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.0';
-import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.0';
+import {sfxOn,sfx} from './sfx.js?v=5.1';
+import {settings} from './cloud.js?v=5.1';
+import {vnDay} from './logic.js?v=5.1';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.1';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.1';
 // V5: Tọa độ được căn theo bản đồ mới có nhà thờ.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
-const map=new Image();map.src='/assets/anlac/world-church.webp?v=5.0';
+const map=new Image();map.src='/assets/anlac/world-church.webp?v=5.1';
 const SITES={church:{n:'⛪ Nhà thờ',act:'⛪ Hoạt động nhà thờ',type:'church',done:'Chúc bạn bình an.'},temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
@@ -505,7 +505,7 @@ function animate(type,k){stopTour();me.pose=type;me.face='front';me.path=[];me.u
  if(type==='fish'){sfx('fish');releasedFish=[...releasedFish,...createReleaseBatch(performance.now()/1000)].slice(-35);return}
  const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:at(1202,160),church:[x,y-65],prayer:[x,y-65],candle:[x,y-35],petal:[x,y-30],heart:[x,y-80]}[type];
  for(let i=0;i<14;i++)fx.push({type,x:o[0]+(Math.random()-.5)*50,y:o[1],age:-i*.12,v:Math.random()-.5})}
-const canAct=k=>k&&(k==='church'?['church','prayer','candle'].some(kind=>settings.features[kind]!==false):(!PLACE[k]||settings.features[SITES[k].type==='heart'?'visit':SITES[k].type==='petal'?(k==='garden'?'tree':'wish'):SITES[k].type]));
+const canAct=k=>k&&(k==='church'?['church','prayer','candle','church_hall'].some(kind=>settings.features[kind]!==false):(!PLACE[k]||settings.features[SITES[k].type==='heart'?'visit':SITES[k].type==='petal'?(k==='garden'?'tree':'wish'):SITES[k].type]));
 function act(){const k=near();if(!canAct(k)||me.pose)return;if(PLACE[k])host.act(PLACE[k]);else{animate('petal',k);say(SITES[k].done)}}
 function effects(dt,t){fx=fx.filter(f=>(f.age+=dt)<2.2);for(const f of fx){if(f.age<0)continue;const a=f.age;g.globalAlpha=1-a/2.2;
  if(f.type==='incense')oval(f.x+Math.sin(a*4+f.v*9)*8,f.y-a*40,4+a*5,4+a*5,'#f4efe6');
@@ -600,7 +600,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   if(r.hi>t)bubble(r,'Chào hàng xóm 👋',[r.nameplate[0],tag.top-28]);
  }
  if(me.nameplate)drawNameplate(g,me.nameplate,nick||'Khách ghé thăm',{own:true,zoom:z,level:me.level,rank:rankForLevel(me.level)});
- const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;$('#hall-enter').hidden=k!=='temple'||!!me.pose||!settings.features.hall;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
+ const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;$('#hall-enter').hidden=k!=='temple'||!!me.pose||!settings.features.hall;$('#church-enter').hidden=k!=='church'||!!me.pose||!settings.features.church_hall;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>[c[0]+(px-W/2)/z,c[1]+(py-H/2)/z]}
 
 cv.onpointerdown=e=>{if(ledEditor.handlePointerDown(e))return;if(!cv.toScene||e.button!==0)return;stopTour();resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(e.clientX-r.left,e.clientY-r.top);
@@ -639,6 +639,7 @@ export function connect(h){host=h}
 export function setLevel(level){me.level=Math.max(1,Number(level)||1)}
 export function setPlayer(avatar,name,look=null){me.who=WHO[avatar]||'Chàng trai';myAvatarEmoji=avatar||'👨';nick=name;if(look!==undefined)me.look=look}
 export function goToHall(arrival){if(ridingBike)toggleBike(false);resetInput();setOverview(false);walkTo(N.temple,{k:'temple',arrival});say('Đang đi tới chính điện…');}
+export function goToChurchHall(arrival){if(ridingBike)toggleBike(false);resetInput();setOverview(false);if(dist(me.p,N.church)<34)arrival();else walkTo(N.church,{k:'church',arrival});}
 export function goToChurchActivity(kind,done){if(ridingBike)toggleBike(false);resetInput();setOverview(false);const arrive=()=>{animate(kind,'church');done?.()};if(dist(me.p,N.church)<34)arrive();else walkTo(N.church,{k:'church',arrival:arrive})}
 export function goTo(place){resetInput();setOverview(false);walkTo(N[siteOf(place)])}
 export function play(place,kind){const k=siteOf(place),type={incense:'incense',fish:'fish',bell:'bell',tree:'petal',wish:'petal',visit:'heart',church:'church',prayer:'prayer',candle:'candle'}[kind];resetInput();setOverview(false);
