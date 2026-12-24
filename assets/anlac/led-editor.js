@@ -1,6 +1,7 @@
+import {IS_PORTRAIT} from './map-layout.js?v=5.5';
 // V4.3: Công cụ căn chỉnh LED viền chung cư trực tiếp trên ảnh world.png (?led_edit=1 hoặc Shift+L)
-import {DEFAULT_LED_STRIPS} from './lighting.js?v=5.3';
-import {settings} from './cloud.js?v=5.3';
+import {DEFAULT_LED_STRIPS} from './lighting.js?v=5.5';
+import {settings} from './cloud.js?v=5.5';
 
 const LOCAL_KEY = 'anlac-led-eco-v53';
 const COLORS = [
@@ -24,6 +25,7 @@ export function loadLocalLedDraft() {
 }
 
 export function getActiveLedStrips(editor) {
+  if (IS_PORTRAIT) return DEFAULT_LED_STRIPS;
   if (editor?.active) return editor.strips;
   const local = loadLocalLedDraft();
   if (local) return local;
@@ -145,6 +147,7 @@ export function createLedEditor({ canvas, onNightPreview, onStatus }) {
   }
 
   function open() {
+    if(IS_PORTRAIT){onStatus?.("Căn LED tùy chỉnh trên bản đồ ngang (?map=landscape).");return;}
     seedStrips();
     state.active = true;
     buildPanel().hidden = false;
