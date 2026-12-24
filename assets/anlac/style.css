@@ -555,3 +555,53 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 @media(max-width:650px){#navigation-hud{top:calc(110px + env(safe-area-inset-top,0px));width:148px}#nav-stop{top:calc(253px + env(safe-area-inset-top,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:calc(157px + env(safe-area-inset-top,0px))}}
 @media(max-width:380px){#heading-tools{left:10px;bottom:calc(157px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#heading-tools button{width:32px;height:34px;min-height:34px}.direction-indicator{min-width:40px}#navigation-hud{width:138px}}
 @media(orientation:landscape) and (max-height:520px){#navigation-hud{top:calc(60px + env(safe-area-inset-top,0px));width:145px}#heading-tools{bottom:calc(140px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#nav-stop{top:auto;right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(45px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:auto}}
+
+/* V5.3 — genuinely transparent HUD, independent of background image. */
+#stage #game-toolbar button,#stage #navigation-hud,#stage #mini-toggle,#stage #heading-tools,#stage #heading-tools button,#stage #nav-stop,#stage #game-actions button,#stage #msg,#stage #bgm,#stage .joy-ring,#stage .joy-knob{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+ color:#fff!important;text-shadow:0 1px 3px #061b13,1px 0 2px #061b13,-1px 0 2px #061b13,0 -1px 2px #061b13;
+ border-color:#ffffff85;
+}
+#stage #game-toolbar button[aria-pressed=true],#stage #game-toolbar button[aria-expanded=true],#stage #game-actions button[aria-pressed=true]{border-color:#ffe499;color:#ffe499!important}
+#stage #game-toolbar .hud-account-pill{max-width:min(190px,51vw);border-radius:12px}
+#stage #game-toolbar .hud-meta small{color:#fff;text-shadow:0 1px 3px #000}
+#stage .hud-lv-badge{background:transparent;color:#ffe69d;border:1px solid #ffe69d85}
+#stage #game-toolbar{flex-wrap:nowrap;align-items:flex-start;z-index:9}
+#stage #game-toolbar #zoom{flex-wrap:wrap;max-width:400px;justify-content:flex-end;gap:4px}
+#stage #game-toolbar #zoom #bgm{position:static;width:44px;height:44px;padding:0}
+#stage #tools-toggle{display:none}
+#stage #navigation-hud{width:clamp(138px,16vw,216px);top:calc(61px + env(safe-area-inset-top,0px));overflow:visible;border:0;text-shadow:0 1px 3px #000,1px 0 2px #000,-1px 0 2px #000}
+#stage #mini-map{background:transparent;aspect-ratio:1672/941;border:1px solid #ffffff90;border-radius:8px}
+#stage #mini-toggle{min-height:36px;border-radius:8px;font-size:12px;border:1px solid #ffffff80}
+#stage #navigation-hud .nav-head{padding:0 0 4px}
+#stage #minimap-body{padding:0}
+#stage #nav-mode,#stage .mini-legend{color:#fff}
+#stage #nav-stop{top:calc(61px + env(safe-area-inset-top,0px));right:calc(clamp(138px,16vw,216px) + 16px + env(safe-area-inset-right,0px));min-height:36px}
+#stage #heading-tools{bottom:calc(166px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px));padding:2px;border:0}
+#stage #heading-tools button{min-width:44px;min-height:44px;border:1px solid #ffffff70}
+#stage .joy-knob{background:#ffffff24!important;border:2px solid #ffeab9}
+#stage .joy-arrow{color:#fff;text-shadow:0 1px 2px #000}
+#stage #game-actions{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:min(360px,calc(100% - 142px));gap:5px}
+#stage #game-actions button{min-height:44px;font-size:12px;border-radius:9px;padding:6px 9px;background:transparent!important}
+#stage #msg{white-space:normal;line-height:1.2;text-align:center;max-height:2.4em;border:0;padding:3px 6px}
+@media(max-width:800px){
+ #stage #game-toolbar #tools-toggle{display:block;margin-left:auto;flex:none;pointer-events:auto}
+ #stage #game-toolbar #zoom{display:none;position:absolute;top:50px;right:0;max-width:240px;z-index:10}
+ #stage #game-toolbar #tools-toggle[aria-expanded=true] + #zoom{display:flex}
+ #stage:has(#tools-toggle[aria-expanded=true]) #navigation-hud,#stage:has(#tools-toggle[aria-expanded=true]) #nav-stop{visibility:hidden}
+ #stage #navigation-hud{width:140px}
+ #stage #nav-stop{right:calc(156px + env(safe-area-inset-right,0px))}
+ #stage #heading-tools{bottom:calc(156px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}
+ #stage #game-actions{max-width:calc(100% - 134px)}
+}
+@media(max-width:370px){
+ #stage #game-toolbar .hud-account-pill{max-width:145px}
+ #stage #navigation-hud{width:126px}
+ #stage #nav-stop{right:calc(142px + env(safe-area-inset-right,0px))}
+ #stage #game-actions{max-width:calc(100% - 120px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #stage #navigation-hud{width:130px}
+ #stage #nav-stop{right:calc(146px + env(safe-area-inset-right,0px));bottom:auto}
+ #stage #heading-tools{bottom:calc(136px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}
+}

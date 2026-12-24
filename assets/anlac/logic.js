@@ -14,11 +14,11 @@ export function demoAction(p,kind,now=new Date()){
  n[kind+'_total']++;return n
 }
 export const LOCATIONS=[
- {id:'church',label:'Nhà thờ Ecohome',emoji:'⛪',x:16,y:46},
- {id:'home',label:'Khu cư dân',emoji:'🏡',x:29,y:80},
- {id:'temple',label:'Chùa An Lạc',emoji:'🛕',x:64,y:36},
- {id:'fish',label:'Bến thả cá',emoji:'🐟',x:62,y:75},
- {id:'garden',label:'Vườn an lạc',emoji:'🌱',x:47,y:67},
- {id:'bridge',label:'Cầu vọng cảnh',emoji:'🌉',x:77,y:40},
- {id:'bell',label:'Gác chuông',emoji:'🔔',x:57,y:20}
+ {id:'church',label:'Nhà thờ Ecohome',emoji:'⛪',x:18,y:44},
+ {id:'home',label:'Khu cư dân',emoji:'🏡',x:49,y:69},
+ {id:'temple',label:'Chùa An Lạc',emoji:'🛕',x:77,y:29},
+ {id:'fish',label:'Bến thả cá',emoji:'🐟',x:72,y:64},
+ {id:'garden',label:'Vườn an lạc',emoji:'🌱',x:58,y:66},
+ {id:'bridge',label:'Cầu vọng cảnh',emoji:'🌉',x:80,y:39},
+ {id:'bell',label:'Gác chuông',emoji:'🔔',x:66,y:28}
 ];

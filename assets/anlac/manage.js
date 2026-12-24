@@ -1,5 +1,5 @@
-import {uploadMedia,testMedia,mergeSettings,isImageKind} from './media.js?v=5.2';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=5.2';
+import {uploadMedia,testMedia,mergeSettings,isImageKind} from './media.js?v=5.3';
+import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=5.3';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);
@@ -34,7 +34,7 @@ export async function mountAnlac(root,request,initialNotice=''){
  }
  media.append(el('p',{textContent:'Âm thanh nhà thờ, nhạc nền game và nhạc chính điện chùa độc lập. Để trống sẽ không có nhạc; cư dân có thể tự tắt.'}),el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
  const ledSec=section('LED viền chung cư (Căn chỉnh chính xác)');
- const [ledF,ledInput]=field('Cấu hình tọa độ dải LED (JSON — để trống dùng mặc định)',s.led_map_version==='church-v5'&&s.led_strips?.length?JSON.stringify(s.led_strips):'','textarea',{rows:4,placeholder:'Dán mã LED đã sao chép từ công cụ căn chỉnh trên bản đồ…'});
+ const [ledF,ledInput]=field('Cấu hình tọa độ dải LED (JSON — để trống dùng mặc định)',s.led_map_version==='eco-v53'&&s.led_strips?.length?JSON.stringify(s.led_strips):'','textarea',{rows:4,placeholder:'Dán mã LED đã sao chép từ công cụ căn chỉnh trên bản đồ…'});
  const ledOpen=el('a',{href:'/anlac?led_edit=1',target:'_blank',rel:'noopener',className:'secondary',textContent:'✨ Mở công cụ căn chỉnh LED trên bản đồ ↗',style:'display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;text-decoration:none;border:1px solid #c9d8d0;font-weight:700'});
  const ledClear=el('button',{type:'button',className:'secondary',textContent:'↺ Dùng LED mặc định'});
  ledClear.onclick=()=>{ledInput.value='';status.textContent='Đã đặt lại LED mặc định trong bản nháp. Bấm Lưu & áp dụng.'};
@@ -46,7 +46,7 @@ export async function mountAnlac(root,request,initialNotice=''){
  reloadConfig.onclick=()=>{if(uploading)return;if(confirm('Bỏ bản nháp chưa lưu và tải cấu hình mới?'))mountAnlac(root,request)};
  form.onsubmit=async e=>{e.preventDefault();if(uploading){status.textContent='Đợi tải tệp hoàn thành trước khi lưu.';return}save.disabled=true;reloadConfig.disabled=true;form.inert=true;
  try{
-  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,church_hall_url:urls.church_hall_url.value,church_music_url:urls.church_music_url.value,led_map_version:'church-v5',led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
+  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,church_hall_url:urls.church_hall_url.value,church_music_url:urls.church_music_url.value,led_map_version:'eco-v53',led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
   for(const k of ['hall_url','music_url','bgm_url','church_hall_url','church_music_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(isImageKind(k)?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
   let result,rebased=false;
   try{result=await request('save',{revision,settings:draft})}catch(err){

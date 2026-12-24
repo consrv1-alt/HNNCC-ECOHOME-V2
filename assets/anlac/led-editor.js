@@ -1,8 +1,8 @@
 // V4.3: Công cụ căn chỉnh LED viền chung cư trực tiếp trên ảnh world.png (?led_edit=1 hoặc Shift+L)
-import {DEFAULT_LED_STRIPS} from './lighting.js?v=5.2';
-import {settings} from './cloud.js?v=5.2';
+import {DEFAULT_LED_STRIPS} from './lighting.js?v=5.3';
+import {settings} from './cloud.js?v=5.3';
 
-const LOCAL_KEY = 'anlac-led-church-v5';
+const LOCAL_KEY = 'anlac-led-eco-v53';
 const COLORS = [
   ['#ffe082', 'Vàng ấm'],
   ['#ffd25a', 'Vàng nắng'],
@@ -27,7 +27,7 @@ export function getActiveLedStrips(editor) {
   if (editor?.active) return editor.strips;
   const local = loadLocalLedDraft();
   if (local) return local;
-  if (settings.led_map_version==='church-v5' && Array.isArray(settings.led_strips) && settings.led_strips.length) return settings.led_strips;
+  if (settings.led_map_version==='eco-v53' && Array.isArray(settings.led_strips) && settings.led_strips.length) return settings.led_strips;
   return DEFAULT_LED_STRIPS;
 }
 
@@ -42,7 +42,7 @@ export function createLedEditor({ canvas, onNightPreview, onStatus }) {
 
   function seedStrips() {
     const src = loadLocalLedDraft()
-      || (settings.led_map_version==='church-v5' && Array.isArray(settings.led_strips) && settings.led_strips.length ? settings.led_strips : DEFAULT_LED_STRIPS);
+      || (settings.led_map_version==='eco-v53' && Array.isArray(settings.led_strips) && settings.led_strips.length ? settings.led_strips : DEFAULT_LED_STRIPS);
     state.strips = clone(src);
     if (!state.strips.length) state.strips.push({ color: '#ffe082', width: 2.8, chase: true, points: [] });
     state.selected = Math.min(state.selected, state.strips.length - 1);

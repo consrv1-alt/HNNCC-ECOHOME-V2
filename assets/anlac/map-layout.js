@@ -1,23 +1,28 @@
-// The exact uploaded artwork is 1754×896; retain its aspect ratio and
-// keep coordinates within the existing presence RPC bounds (1672×941).
-export const WORLD_W=1672,WORLD_H=896*1672/1754;
-export const MAP_VERSION='church-v5';
-export const at=(x,y)=>[x*WORLD_W/1754,y*WORLD_W/1754];
-const raw={
- plaza:[830,706],arch:[817,623],home:[770,650],a:[933,648],b:[991,590],c:[1079,538],d:[1166,503],e:[1230,452],f:[1280,413],h:[1293,375],i:[1309,337],gate:[1323,302],court:[1410,250],temple:[1438,214],
- bell1:[1271,231],bell:[1202,204],lotus:[1587,281],br0:[1394,360],br1:[1440,344],br:[1493,345],br2:[1544,355],r0:[1597,333],r1:[1644,329],r2:[1704,360],r3:[1739,433],r4:[1741,578],r5:[1713,647],r6:[1645,698],r7:[1551,738],r8:[1440,753],s1:[1323,749],s2:[1236,706],s3:[1159,649],s4:[1117,589],k0:[1197,640],k1:[1240,655],dock:[1307,651],v1:[951,707],garden:[1040,684],
- churchGate:[297,783],churchWalk:[297,605],churchLeft:[179,574],churchLeft2:[165,471],churchSteps:[274,451],church:[278,416],churchRight:[381,479],churchRight2:[390,584],
- road0:[830,835],road1:[700,835],road2:[560,833],road3:[400,830],road4:[297,830],road5:[195,826],road6:[125,780],road7:[72,715],road8:[31,640],road9:[15,560],road10:[22,464],road11:[49,370],road12:[91,276],road13:[147,200],road14:[209,147],road15:[295,106],road16:[387,76],road17:[464,65],road18:[490,95],road19:[473,170],road20:[471,280],road21:[481,395],road22:[502,495],road23:[543,577],road24:[584,659],road25:[628,741],road26:[676,807],road27:[761,835],
+// Pixel coordinates on the supplied 1672 × 941 artwork.
+export const WORLD_W=1672,WORLD_H=941;
+export const MAP_VERSION='eco-v53';
+export const at=(x,y)=>[x,y];
+export const N={
+ plaza:[812,650],arch:[804,604],home:[726,602],a:[907,600],b:[966,549],c:[1023,518],d:[1093,478],e:[1148,436],f:[1149,411],h:[1140,393],i:[1165,374],gate:[1203,357],court:[1266,300],temple:[1291,272],
+ bell1:[1175,284],bell:[1100,263],lotus:[1451,348],
+ br0:[1241,400],br1:[1287,377],br:[1331,367],br2:[1379,387],r0:[1429,365],r1:[1499,371],r2:[1553,394],r3:[1583,444],r4:[1580,506],r5:[1546,575],r6:[1500,620],r7:[1425,662],r8:[1338,680],s1:[1250,681],s2:[1160,673],s3:[1081,641],s4:[1042,589],k0:[1114,604],k1:[1150,611],dock:[1198,604],v1:[914,661],garden:[970,620],
+ churchGate:[228,577],churchWalk:[294,576],churchLeft:[224,539],churchLeft2:[224,476],churchSteps:[307,445],church:[307,411],churchRight:[387,464],churchRight2:[407,539],
+ // South and west roadway; the upper road is obscured by the skyline, so not used.
+ road0:[994,757],road1:[910,756],road2:[840,758],road3:[751,757],road4:[648,758],road5:[538,758],road6:[422,756],road7:[320,752],road8:[224,742],road9:[145,716],road10:[84,674],road11:[46,620],road12:[24,555],road13:[21,494],road14:[34,450],
+ parkEntry:[68,471],parkLane:[94,503],parkWalk:[192,560],
+ west0:[466,487],west1:[501,541],west2:[551,592],west3:[605,635],west4:[650,668],west5:[708,674],
+ south0:[917,699],south1:[933,748],
+ lake0:[1051,660],lake1:[1012,631],
 };
-export const N=Object.fromEntries(Object.entries(raw).map(([k,p])=>[k,at(...p)]));
-export const E='plaza-arch plaza-a a-b b-c c-d d-e e-f f-h h-i i-gate gate-court court-temple court-bell1 bell1-bell court-lotus h-br0 br0-br1 br1-br br-br2 br2-r0 r0-r1 r1-r2 r2-r3 r3-r4 r4-r5 r5-r6 r6-r7 r7-r8 r8-s1 s1-s2 s2-s3 s3-s4 s4-c s3-k0 k0-k1 k1-dock plaza-v1 v1-garden garden-b plaza-home churchGate-churchWalk churchWalk-churchLeft churchLeft-churchLeft2 churchLeft2-churchSteps churchSteps-church churchSteps-churchRight churchRight-churchRight2 churchRight2-churchWalk churchGate-road4'.split(' ').map(e=>e.split('-'));
-E.push(['plaza','road0'],...Array.from({length:27},(_,i)=>['road'+i,'road'+(i+1)]),['road27','road0']);
+// Separate courtyard access and landscape loop. Edges are undirected.
+export const E=('plaza-arch plaza-home plaza-a a-b b-c c-d d-e e-f f-h h-i i-gate gate-court court-temple court-bell1 bell1-bell court-lotus h-br0 br0-br1 br1-br br-br2 br2-r0 r0-r1 r1-r2 r2-r3 r3-r4 r4-r5 r5-r6 r6-r7 r7-r8 r8-s1 s1-s2 s2-s3 s3-s4 s4-c s3-k0 k0-k1 k1-dock plaza-v1 v1-garden garden-b v1-lake1 lake1-lake0 lake0-s3 plaza-west5 west5-west4 west4-west3 west3-west2 west2-west1 west1-west0 west0-churchRight2 churchGate-churchWalk churchWalk-churchLeft churchLeft-churchLeft2 churchLeft2-churchSteps churchSteps-church churchSteps-churchRight churchRight-churchRight2 churchRight2-churchWalk churchGate-parkWalk parkWalk-parkLane parkLane-parkEntry parkEntry-road14 v1-south0 south0-south1 south1-road0').split(' ').map(e=>e.split('-'));
+E.push(...Array.from({length:14},(_,i)=>['road'+i,'road'+(i+1)]));
 export const MAP_GUARDS=[{id:'west',name:'Lối vào Block – cổng bên trái',p:N.home},{id:'main',name:'Lối vào Block – cổng chính',p:N.arch},{id:'east',name:'Lối vào Block – cổng bên phải',p:N.a}];
-export const POND={center:at(1480,525),rx:103,ry:69,release:at(1329,640)};
+export const POND={center:at(1382,557),rx:108,ry:55,release:at(1217,598)};
 export function fishingPoint(i){return [POND.center[0]+Math.cos(i*2.4)*POND.rx*.82,POND.center[1]+Math.sin(i*2.4)*POND.ry*.82]}
 export function cameraCenter(position,W,H,zoom,overview=false){
  return overview?[WORLD_W/2,WORLD_H/2]:[position[0],position[1]-38/zoom];
 }
-// Encode map version and cosmetic level in the existing presence pose slot (16 chars).
-export function packPose(pose,level=1){return '5:'+String(pose||'').replace(/[^a-z]/g,'').slice(0,8)+':'+Math.min(9999,Math.max(1,Math.floor(Number(level)||1)))}
-export function unpackPose(value){const m=/^5:([a-z]{0,8}):(\d{1,4})$/.exec(value||'');return m?{pose:m[1],level:Math.max(1,Number(m[2]))}:null}
+// Do not render coordinates from clients using older artwork.
+export function packPose(pose,level=1){return '6:'+String(pose||'').replace(/[^a-z]/g,'').slice(0,8)+':'+Math.min(9999,Math.max(1,Math.floor(Number(level)||1)))}
+export function unpackPose(value){const m=/^6:([a-z]{0,8}):(\d{1,4})$/.exec(value||'');return m?{pose:m[1],level:Math.max(1,Number(m[2]))}:null}

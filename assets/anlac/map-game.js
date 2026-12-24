@@ -1,18 +1,18 @@
-import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packPose,unpackPose,at} from './map-layout.js?v=5.2';
-import {rankForLevel} from './merit.js?v=5.2';
-import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.2';
-import {PREVIEW_MS,effectiveMode,tourRoute,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.2';
+import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packPose,unpackPose,at} from './map-layout.js?v=5.3';
+import {rankForLevel} from './merit.js?v=5.3';
+import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.3';
+import {PREVIEW_MS,effectiveMode,tourRoute,TOUR_NODES,TOUR_STOPS,tourSpeed,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.3';
 import {guardEncounter} from './guard.js?v=3.8';
-import {walkDirection,activeDirections} from './controls.js?v=5.2';
-import {wrapAngle,vectorHeading,rotateTowards,legacyHeading,facingFor,directionName,compassDegrees,joystickVector,viewPoint,mapPoint,panCenter,smooth,pinchZoom,createMapGesture,clamp} from './navigation.js?v=5.2';
-import {sfxOn,sfx} from './sfx.js?v=5.2';
-import {settings} from './cloud.js?v=5.2';
-import {vnDay} from './logic.js?v=5.2';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.2';
-import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.2';
+import {walkDirection,activeDirections} from './controls.js?v=5.3';
+import {wrapAngle,vectorHeading,rotateTowards,legacyHeading,facingFor,directionName,compassDegrees,joystickVector,viewPoint,mapPoint,panCenter,smooth,pinchZoom,createMapGesture,clamp} from './navigation.js?v=5.3';
+import {sfxOn,sfx} from './sfx.js?v=5.3';
+import {settings} from './cloud.js?v=5.3';
+import {vnDay} from './logic.js?v=5.3';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.3';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.3';
 // V5: Tọa độ được căn theo bản đồ mới có nhà thờ.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
-const map=new Image();map.src='/assets/anlac/world-church.webp?v=5.2';
+const map=new Image();map.src='/assets/anlac/world-eco-v53.webp?v=5.3';
 const SITES={church:{n:'⛪ Nhà thờ',act:'⛪ Hoạt động nhà thờ',type:'church',done:'Chúc bạn bình an.'},temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
@@ -49,14 +49,14 @@ function route(from,to){const s=snap(from),t=snap(to);if(s.u===t.u&&s.v===t.v)re
 let actorSeq=0;
 const actor=(at,who,speed)=>({p:[...N[at]],path:[],who,speed,face:'front',flip:1,heading:0,targetHeading:0,step:0,pose:'',until:0,wait:0,blinkSeed:(++actorSeq)*1.37});
 const me={...actor('plaza',me_who,135),look:null};
-let ridingBike=false, touring=false, releasedFish=[], meritFloats=[],meritHook=null;
+let ridingBike=false, touring=false,tourLabel='', releasedFish=[], meritFloats=[],meritHook=null;
 function syncTour(){
  const b=$('#bike-tour');if(!b)return;b.hidden=!ridingBike;b.setAttribute('aria-pressed',String(touring));b.textContent=touring?'■ Dừng vòng dạo':'🚲 Dạo một vòng';
 }
 function stopTour(clear=true){if(!touring)return;touring=false;if(clear)me.path=[];syncTour()}
 $('#bike-tour')?.addEventListener('click',()=>{
  if(!ridingBike)return;if(touring){stopTour();say('Đã dừng chuyến dạo.');return}
- resetInput();setOverview(false);pending='';me.pose='';me.path=[...route(me.p,N.plaza),...tourRoute(N)];touring=true;syncTour();say('🚲 Đang đạp xe dạo quanh khu An Lạc. Dùng joystick để tự lái.');
+ resetInput();setOverview(false);pending='';me.pose='';const lead=route(me.p,N.plaza);me.path=[...lead,...tourRoute(N)];tourLabel='';touring=true;syncTour();say('🚲 Đang đạp xe dạo quanh khu An Lạc. Dùng joystick để tự lái.');
 });
 export function isRidingBike(){return ridingBike}
 export function setMeritHandler(fn){meritHook=fn}
@@ -506,11 +506,12 @@ function drawReleasedFish(t){
   }g.restore();
  }
 }
+const sitePin=k=>[N[k][0],N[k][1]-42];
 function near(){return Object.keys(SITES).find(k=>dist(me.p,N[k])<34)}
 function walkTo(p,site=''){stopTour();pending=site;me.pose='';me.path=route(me.p,p)}
 function animate(type,k){stopTour();me.pose=type;me.face='front';me.targetHeading=0;me.path=[];me.until=performance.now()/1000+2.6;
  if(type==='fish'){sfx('fish');releasedFish=[...releasedFish,...createReleaseBatch(performance.now()/1000)].slice(-35);return}
- const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:at(1202,160),church:[x,y-65],prayer:[x,y-65],candle:[x,y-35],petal:[x,y-30],heart:[x,y-80]}[type];
+ const [x,y]=N[k],o={incense:[x,y-20],fish:[x+70,y+40],bell:at(1100,230),church:[x,y-65],prayer:[x,y-65],candle:[x,y-35],petal:[x,y-30],heart:[x,y-80]}[type];
  for(let i=0;i<14;i++)fx.push({type,x:o[0]+(Math.random()-.5)*50,y:o[1],age:-i*.12,v:Math.random()-.5})}
 const canAct=k=>k&&(k==='church'?['church','prayer','candle','church_hall'].some(kind=>settings.features[kind]!==false):(!PLACE[k]||settings.features[SITES[k].type==='heart'?'visit':SITES[k].type==='petal'?(k==='garden'?'tree':'wish'):SITES[k].type]));
 function act(){const k=near();if(!canAct(k)||me.pose)return;if(PLACE[k])host.act(PLACE[k]);else{animate('petal',k);say(SITES[k].done)}}
@@ -557,14 +558,15 @@ if(joyEl){
 
 // Navigation overlay and a lightweight live minimap; map coordinates stay unchanged.
 const mini=$('#mini-map'),miniCtx=mini?.getContext('2d');
+$('#tools-toggle')?.addEventListener('click',()=>{const el=$('#tools-toggle'),open=el.getAttribute('aria-expanded')!=='true';el.setAttribute('aria-expanded',String(open));});
 let miniLast=-1e9,miniOpen=true,lastHeadingLabel='';
 function drawRoute(ctx,z,miniature=false){
  if(!me.path.length)return;
  const end=me.path.at(-1);
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  ctx.beginPath();ctx.moveTo(...me.p);for(const p of me.path)ctx.lineTo(...p);
- ctx.strokeStyle='rgba(15,47,38,.76)';ctx.lineWidth=(miniature?3:6)/z;ctx.stroke();
- ctx.setLineDash([(miniature?5:10)/z,(miniature?3:7)/z]);ctx.lineWidth=(miniature?1.8:3)/z;ctx.strokeStyle='#a1f9cf';ctx.stroke();
+ ctx.strokeStyle='rgba(15,47,38,.64)';ctx.lineWidth=(miniature?2.8:5)/z;ctx.stroke();
+ ctx.setLineDash([(miniature?5:10)/z,(miniature?3:7)/z]);ctx.lineWidth=(miniature?1.5:2.5)/z;ctx.strokeStyle=touring?'#ffdf80':'#b7ffda';ctx.stroke();
  ctx.setLineDash([]);ctx.beginPath();ctx.arc(end[0],end[1],(miniature?4:10)/z,0,TAU_LOCAL);ctx.fillStyle='#fff2c3';ctx.fill();ctx.strokeStyle='#185b46';ctx.lineWidth=(miniature?1.5:2.5)/z;ctx.stroke();
  if(!miniature){ctx.fillStyle='#185b46';ctx.beginPath();ctx.arc(end[0],end[1],3/z,0,TAU_LOCAL);ctx.fill()}
  ctx.restore();
@@ -581,13 +583,14 @@ function drawNavigation(ms,c,z){
  if(label!==lastHeadingLabel){lastHeadingLabel=label;$('#heading-name').textContent=label}
  $('#heading-needle').style.transform='rotate('+compassDegrees(me.heading||0)+'deg)';
  if(ms-miniLast<100)return;miniLast=ms;
- $('#nav-distance').textContent=active?'Đang đi theo đường':freeCenter?'Đang quan sát':'Chọn điểm đến';
+ const progress=touring?Math.max(0,TOUR_NODES.length-1-me.path.length):0;
+ $('#nav-distance').textContent=touring?'🚲 '+Math.round(progress/(TOUR_NODES.length-1)*100)+'%':active?'Đang đi':freeCenter?'Đang xem':'Chạm để đi';
+ if(touring){const k=TOUR_NODES[progress];if(TOUR_STOPS[k]&&tourLabel!==k){tourLabel=k;say('🚲 Tham quan · '+TOUR_STOPS[k]);}}
  if(!miniOpen||!miniCtx||!mini)return;
  const mw=mini.width||300,mh=mini.height||154,k=mw/WORLD_W,ky=mh/WORLD_H;
- miniCtx.setTransform(1,0,0,1,0,0);miniCtx.fillStyle='#214536';miniCtx.fillRect(0,0,mw,mh);
+ miniCtx.setTransform(1,0,0,1,0,0);miniCtx.clearRect(0,0,mw,mh);
  miniCtx.setTransform(k,0,0,ky,0,0);
- if(map.complete&&map.naturalWidth)miniCtx.drawImage(map,0,0,WORLD_W,WORLD_H);
- miniCtx.fillStyle='rgba(8,29,21,.15)';miniCtx.fillRect(0,0,WORLD_W,WORLD_H);
+ if(map.complete&&map.naturalWidth){miniCtx.globalAlpha=.62;miniCtx.drawImage(map,0,0,WORLD_W,WORLD_H);miniCtx.globalAlpha=1;}
  drawRoute(miniCtx,k,true);
  miniCtx.strokeStyle='#fff';miniCtx.lineWidth=1.3/k;miniCtx.strokeRect(c[0]-W/(2*z),c[1]-H/(2*z),W/z,H/z);
  for(const id of ['church','temple','dock','plaza']){const p=N[id];miniCtx.fillStyle='#ffebae';miniCtx.beginPath();miniCtx.arc(p[0],p[1],2.5/k,0,TAU_LOCAL);miniCtx.fill()}
@@ -607,7 +610,7 @@ let last=0;
 function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;
  let walking=false;
  const moving=me.path.length>0||held().size>0||(joy.active&&(joy.x||joy.y));
- const targetSpeed=ridingBike?(moving?235:155):135;me.speed+=(targetSpeed-me.speed)*Math.min(1,dt*3);
+ const targetSpeed=ridingBike?(touring?tourSpeed(me.p,me.path):moving?195:155):135;me.speed+=(targetSpeed-me.speed)*Math.min(1,dt*3);
  if(held().size||(joy.active&&(joy.x||joy.y)))walking=manual(dt);
  else walking=move(me,dt);
  turn(me,dt);
@@ -653,7 +656,12 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  drawAtmosphereAndLights(g,lightState,t,getActiveLedStrips(ledEditor));
  ledEditor.drawOverlay(g);
  $('#navigation-hud').hidden=ledEditor.active;$('#heading-tools').hidden=ledEditor.active;if(!ledEditor.active){drawFacingArrow(g,me,z);drawNavigation(ms,c,z)}else $('#nav-stop').hidden=true;
- for(const [k,s] of Object.entries(SITES)){const [x,y]=N[k],yy=y-105+Math.sin(t*2+x)*3;g.font='bold 15px system-ui';const w=g.measureText(s.n).width+18;g.fillStyle=lightState.lights>.3?'#163830ee':'#fffdf0ee';g.beginPath();g.roundRect(x-w/2,yy-13,w,26,13);g.fill();if(lightState.lights>.3){g.strokeStyle='rgba(255,226,142,.7)';g.lineWidth=1.4;g.stroke()}g.fillStyle=lightState.lights>.3?'#fff4cc':'#17433a';g.textAlign='center';g.textBaseline='middle';g.fillText(s.n,x,yy)}
+ // Transparent, uncluttered POI icons. Text appears near the player only.
+ if(!ledEditor.active)for(const [k,s] of Object.entries(SITES)){
+  const [x,y]=sitePin(k),u=Math.max(.75,1/z),close=dist(me.p,N[k])<145&&!overview;
+  g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold '+(close?14:19)*u+'px system-ui';
+  const label=close?s.n:s.n.split(' ')[0];g.lineWidth=3*u;g.strokeStyle='#163c32';g.lineJoin='round';g.strokeText(label,x,y);g.fillStyle='#fff8dc';g.fillText(label,x,y);g.restore();
+ }
  guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Bảo vệ 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Bảo vệ',n.p[0],n.p[1]+15)}});
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
@@ -669,7 +677,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
 
 function tapMap(clientX,clientY){if(!cv.toScene||ledEditor.active)return;stopTour();resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(clientX-r.left,clientY-r.top);
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}
- const site=Object.keys(SITES).find(k=>dist(p,[N[k][0],N[k][1]-105])<45);
+ const site=Object.keys(SITES).find(k=>dist(p,sitePin(k))<Math.max(25,26/(renderZoom||1)));
  const realFriend=!site&&[...remotePlayers.values()].find(n=>dist(p,[n.p[0],n.p[1]-40])<42);
  if(realFriend){realFriend.hi=performance.now()/1000+2.5;me.pose='heart';me.path=[];pending='';me.until=performance.now()/1000+1.5;chime([523,659]);say('Bạn vừa vẫy chào '+realFriend.name+' 👋');return}
  const friend=!site&&npcs.find(n=>dist(p,[n.p[0],n.p[1]-40])<42);
