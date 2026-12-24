@@ -23,6 +23,9 @@ const SOUNDS={
  bird(){const f=2300+Math.random()*900;for(let i=0;i<4;i++)tone(f,i*.13,.09,.035,f*(i%2?.75:1.35))},
  wish(){for(let i=0;i<7;i++)strike(1050+Math.random()*900,i*.17,.025,2)},
  visit(){[392,523,659].forEach((f,i)=>strike(f,i*.3,.06,2.5))},
+ launch(){tone(500+Math.random()*200,0,.55,.035,1600,.08);noise(0,.4,.05,2500,'highpass')},
+ // Nổ: tiếng trầm dội + tiếng bung + lách tách tàn lửa.
+ boom(){const f=90+Math.random()*50;tone(f,0,.9,.5,32,.004);noise(0,.8,.9,650,'lowpass');noise(0,.12,.5,1800);for(let i=0;i<14;i++)noise(.18+Math.random()*.9,.035,.08+Math.random()*.12,4000,'highpass')},
  door(){noise(0,1.8,.5,260,'lowpass');tone(95,0,1.7,.07,55,.3);noise(1.7,.3,.8,180,'lowpass');strike(196,1.9,.08,5)}
 };
 // Có file assets/anlac/audio/<tên>.mp3 (bản thu thật) thì dùng file đó.

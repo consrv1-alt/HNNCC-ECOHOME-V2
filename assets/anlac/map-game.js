@@ -1,4 +1,5 @@
 import {installViewport} from './viewport.js?v=5.5';
+import {createGlobe} from './globe.js?v=2';
 import {createFireworks} from './fireworks.js?v=5.5';
 import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packMapPose,unpackMapPose,at,IS_PORTRAIT,MAP_IMAGE,toPresence,fromPresence} from './map-layout.js?v=5.5';
 import {rankForLevel} from './merit.js?v=5.5';
@@ -15,7 +16,7 @@ import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.5';
 // V5: Tọa độ được căn theo bản đồ mới có nhà thờ.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const syncViewport=installViewport();
-const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.5';
+const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.6';
 const SITES={church:{n:'⛪ Nhà thờ',act:'⛪ Hoạt động nhà thờ',type:'church',done:'Chúc bạn bình an.'},temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
@@ -622,7 +623,8 @@ $('#mini-toggle')?.addEventListener('click',()=>{miniOpen=!miniOpen;$('#minimap-
 mini?.addEventListener('click',e=>{if(ledEditor.active)return;const r=mini.getBoundingClientRect();if(r.width<=0||r.height<=0)return;const p=mapPoint(e.clientX-r.left,e.clientY-r.top,r.width,r.height,WORLD_W,WORLD_H);resetInput();walkTo(p);setOverview(false);say('Đang đi tới điểm đã chọn trên bản đồ nhỏ.');});
 mini?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!ledEditor.active){resetInput();walkTo(N.plaza);setOverview(false);}}});
 const reducedMotion=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-const fireworks=createFireworks({lowPower:IS_PORTRAIT,reduced:reducedMotion});
+let globeOn=false;const globe=createGlobe({reduced:reducedMotion});
+const fireworks=createFireworks({lowPower:IS_PORTRAIT,reduced:reducedMotion,onSound:k=>{if(navigator.userActivation?.hasBeenActive!==false)sfx(k)}});
 let autoFireworksShown=false,fireworksWasActive=false,fireworksLastVisible=null;
 function syncFireworks(){
  const b=$('#fireworks-toggle');if(!b)return;
@@ -718,11 +720,12 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   if(r.hi>t)bubble(r,'Chào hàng xóm 👋',[r.nameplate[0],tag.top-28]);
  }
  if(me.nameplate)drawNameplate(g,me.nameplate,nick||'Khách ghé thăm',{own:true,zoom:z,level:me.level,rank:rankForLevel(me.level)});
+ {const fit=Math.min(W/WORLD_W,H/WORLD_H);globeOn=!ledEditor.active&&(overview||renderZoom<=fit*(globeOn?1.12:1.03));globe.draw(g,W,H,dpr,dt,globeOn);}
  fireworksFrame(dt);
  const k=near(),b=$('#act');if(!me.path.length&&!pending&&k!==nearest){nearest=k;if(PLACE[k])host.select?.(PLACE[k]);}b.hidden=!canAct(k)||!!me.pose;$('#hall-enter').hidden=k!=='temple'||!!me.pose||!settings.features.hall;$('#church-enter').hidden=k!=='church'||!!me.pose||!settings.features.church_hall;if(k&&b.textContent!==SITES[k].act)b.textContent=SITES[k].act;
  cv.toScene=(px,py)=>viewPoint(px,py,W,H,c,z)}
 
-function tapMap(clientX,clientY){if(!cv.toScene||ledEditor.active)return;stopTour();resetInput();cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(clientX-r.left,clientY-r.top);
+function tapMap(clientX,clientY){if(!cv.toScene||ledEditor.active)return;stopTour();resetInput();if(globe.visible){setOverview(false);zoom=Math.max(base,IS_PORTRAIT?.62:.85);cam=cameraCenter(me.p,W,H,zoom);return}cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(clientX-r.left,clientY-r.top);
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}
  const site=Object.keys(SITES).find(k=>dist(p,sitePin(k))<Math.max(25,26/(renderZoom||1)));
  const realFriend=!site&&[...remotePlayers.values()].find(n=>dist(p,[n.p[0],n.p[1]-40])<42);

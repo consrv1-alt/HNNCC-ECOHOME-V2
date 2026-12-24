@@ -1,5 +1,5 @@
 // 3D particle coordinates in a bounded stage, projected through a virtual lens.
-// This is a visual simulation only; no audio, physical fireworks or instructions.
+// This is a visual simulation only; sound is reported through onSound, no physical fireworks or instructions.
 const PALETTES=[
  ['#fff3bb','#ffc85b','#ff7848'],['#f7d9ff','#b68cff','#ff70ad'],
  ['#c1fff5','#62e9bb','#40abff'],['#fff9e3','#ffdd79','#ffb33b'],
@@ -12,12 +12,13 @@ export function projectSpark({x,y,z},width,height){
  return {x:width*.5+x*extent*scale,y:height*.30+y*extent*scale,scale};
 }
 const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function createFireworks({random=Math.random,lowPower=false,reduced=false}={}){
+export function createFireworks({random=Math.random,lowPower=false,reduced=false,onSound=()=>{}}={}){
  const max=lowPower?360:720,burstCount=lowPower?48:86;
  let active=false,elapsed=0,launchAt=0,rockets=[],sparks=[],smoke=[],serial=0;
  function launch(){
   const x=(random()-.5)*.62,y=-.18+random()*.35,z=(random()-.5)*.45;
   rockets.push({x,y:.54,z,tx:x+(random()-.5)*.12,ty:y,age:0,dur:.68+random()*.5,palette:PALETTES[serial++%PALETTES.length]});
+  onSound('launch');
  }
  function burst(r){
   const ring=serial%3===0;
@@ -26,6 +27,7 @@ export function createFireworks({random=Math.random,lowPower=false,reduced=false
    const vx=Math.cos(a)*rr*speed,vy=Math.sin(a)*rr*speed*.72,vz=cz*speed;
    sparks.push({x:r.tx,y:r.ty,z:r.z,px:r.tx,py:r.ty,pz:r.z,vx,vy,vz,age:0,life:1.4+random()*1.3,color:r.palette[i%r.palette.length],tw:random()*6.28});
   }
+  onSound('boom');
   smoke.push({x:r.tx,y:r.ty,z:r.z,age:0});
   if(smoke.length>8)smoke.shift();
  }

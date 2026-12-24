@@ -6,23 +6,15 @@ export function selectLayout({override='',...device}={}){
  return isMobileDevice(device)?'portrait':'landscape';
 }
 const override=typeof location!=='undefined'?new URLSearchParams(location.search).get('map'):'';
-export const LAYOUT=selectLayout({...deviceInfo(),override});
+// Ảnh mới chỉ có bản ngang: mọi thiết bị dùng chung.
+export const LAYOUT=selectLayout({...deviceInfo(),override:override==='portrait'?'portrait':'landscape'});
 export const IS_PORTRAIT=LAYOUT==='portrait';
 export const WORLD_W=IS_PORTRAIT?1024:1672,WORLD_H=IS_PORTRAIT?1536:941;
 export const MAP_IMAGE=IS_PORTRAIT?'world-eco-mobile-v54.webp':'world-eco-v53.webp';
 export const MAP_VERSION='eco-v53';
 export const at=(x,y)=>[x,y];
 export const LANDSCAPE_N={
- plaza:[812,650],arch:[804,604],home:[726,602],a:[907,600],b:[966,549],c:[1023,518],d:[1093,478],e:[1148,436],f:[1149,411],h:[1140,393],i:[1165,374],gate:[1203,357],court:[1266,300],temple:[1291,272],
- bell1:[1175,284],bell:[1100,263],lotus:[1451,348],
- br0:[1241,400],br1:[1287,377],br:[1331,367],br2:[1379,387],r0:[1429,365],r1:[1499,371],r2:[1553,394],r3:[1583,444],r4:[1580,506],r5:[1546,575],r6:[1500,620],r7:[1425,662],r8:[1338,680],s1:[1250,681],s2:[1160,673],s3:[1081,641],s4:[1042,589],k0:[1114,604],k1:[1150,611],dock:[1198,604],v1:[914,661],garden:[970,620],
- churchGate:[228,577],churchWalk:[294,576],churchLeft:[224,539],churchLeft2:[224,476],churchSteps:[307,445],church:[307,411],churchRight:[387,464],churchRight2:[407,539],
- // South and west roadway; the upper road is obscured by the skyline, so not used.
- road0:[994,757],road1:[910,756],road2:[840,758],road3:[751,757],road4:[648,758],road5:[538,758],road6:[422,756],road7:[320,752],road8:[224,742],road9:[145,716],road10:[84,674],road11:[46,620],road12:[24,555],road13:[21,494],road14:[34,450],
- parkEntry:[68,471],parkLane:[94,503],parkWalk:[192,560],
- west0:[466,487],west1:[501,541],west2:[551,592],west3:[605,635],west4:[650,668],west5:[708,674],
- south0:[917,699],south1:[933,748],
- lake0:[1051,660],lake1:[1012,631],
+ plaza:[811,633],arch:[808,571],home:[740,617],a:[889,601],b:[941,575],c:[993,552],d:[1045,526],e:[1081,497],f:[1110,471],h:[1133,442],i:[1152,412],gate:[1188,354],court:[1253,315],temple:[1212,273],bell1:[1136,308],bell:[1090,279],lotus:[1363,354],br0:[1214,425],br1:[1266,408],br:[1340,388],br2:[1405,404],r0:[1457,419],r1:[1509,438],r2:[1542,471],r3:[1555,520],r4:[1548,575],r5:[1522,627],r6:[1467,666],r7:[1383,683],r8:[1292,687],s1:[1201,685],s2:[1116,681],s3:[1055,649],s4:[1022,594],k0:[1097,630],k1:[1129,620],dock:[1178,607],v1:[886,675],garden:[954,669],churchGate:[221,568],churchWalk:[276,560],churchLeft:[241,529],churchLeft2:[241,484],churchSteps:[312,448],church:[307,411],churchRight:[383,490],churchRight2:[397,542],road0:[987,761],road1:[902,759],road2:[824,759],road3:[727,757],road4:[623,757],road5:[506,755],road6:[389,746],road7:[279,722],road8:[188,690],road9:[117,646],road10:[70,594],road11:[44,533],road12:[39,468],road13:[53,409],road14:[81,364],parkEntry:[97,455],parkLane:[127,513],parkWalk:[188,560],west0:[422,560],west1:[497,579],west2:[581,607],west3:[607,643],west4:[656,649],west5:[717,643],south0:[886,705],south1:[935,734],lake0:[1045,679],lake1:[987,682],
 };
 // Independent surveyed game waypoints on the supplied portrait artwork.
 export const PORTRAIT_N={
@@ -75,7 +67,7 @@ export function decodePosition(p,source,target=LAYOUT){
 export const toPresence=p=>encodePosition(p);
 export const fromPresence=(p,source='landscape')=>decodePosition(p,source);
 export const MAP_GUARDS=[{id:'west',name:'Lối vào Block – cổng bên trái',p:N.home},{id:'main',name:'Lối vào Block – cổng chính',p:N.arch},{id:'east',name:'Lối vào Block – cổng bên phải',p:N.a}];
-export const POND=IS_PORTRAIT?{center:[826,665],rx:65,ry:78,release:[808,773]}:{center:at(1382,557),rx:108,ry:55,release:at(1217,598)};
+export const POND=IS_PORTRAIT?{center:[826,665],rx:65,ry:78,release:[808,773]}:{center:at(1356,552),rx:105,ry:55,release:at(1214,590)};
 export function fishingPoint(i){return [POND.center[0]+Math.cos(i*2.4)*POND.rx*.82,POND.center[1]+Math.sin(i*2.4)*POND.ry*.82]}
 export function cameraCenter(position,W,H,zoom,overview=false){
  return overview?[WORLD_W/2,WORLD_H/2]:[position[0],position[1]-38/zoom];
