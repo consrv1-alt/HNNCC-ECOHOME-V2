@@ -127,7 +127,7 @@ function drawBike(a,t,walking,lightsOn){
 
 const guardState={inside:null,last:{}},guards=MAP_GUARDS.map(x=>({...actor('plaza','Bảo vệ',0),p:[x.p[0]+24,x.p[1]-12],guard:x}));
 let guardTimer,guardTalk=null,guardTalkUntil=0;
-function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent='Bảo vệ · '+item.name;notice.hidden=false;guardTalk=item.id;guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
+function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent='Chú Lộc BV · '+item.name;notice.hidden=false;guardTalk=item.id;guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
 $('#guard-close').onclick=()=>{$('#guard-notice').hidden=true;clearTimeout(guardTimer)};
 const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE).filter(k=>k!=='Bảo vệ')[i+1],38+i*4));
 
@@ -710,7 +710,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold '+(close?14:19)*u+'px system-ui';
   const label=close?s.n:s.n.split(' ')[0];g.lineWidth=3*u;g.strokeStyle='#163c32';g.lineJoin='round';g.strokeText(label,x,y);g.fillStyle='#fff8dc';g.fillText(label,x,y);g.restore();
  }
- guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Bảo vệ 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Bảo vệ',n.p[0],n.p[1]+15)}});
+ guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Chú Lộc BV 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Chú Lộc BV',n.p[0],n.p[1]+15)}});
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  // Render after atmosphere/particles so the names stay legible at night.

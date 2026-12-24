@@ -1,6 +1,7 @@
 import {defaults,visible,validate} from './settings.js?v=5.5';
 export let settings=defaults(),communityProfile=null;
 let db=null,token='',status='guest',auth=null,redraw,prev='',busy=false,queued=false,epoch=0,uid='';
+function applyFade(){globalThis.document?.documentElement?.style?.setProperty?.('--icon-opacity',String((100-settings.icon_fade)/100))}
 export const cloudStatus=()=>status;
 export const activitiesFor=place=>settings.activities.filter(x=>x.place===place);
 export async function request(action,data={}){const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,data})});const j=await r.json();if(!r.ok)throw Object.assign(Error(j.error||'Không kết nối được cộng đồng'),{status:r.status,code:j.code});return j}
@@ -14,8 +15,8 @@ async function refresh(){if(busy){queued=true;return}busy=true;
   if(auth&&db&&!token){const session=(await db.auth.getSession()).data.session;if(session){setSession(session);start=epoch;j=await request('snapshot')}}
   else if(auth&&db&&start!==epoch){start=epoch;j=await request('snapshot')}
   if(start!==epoch){queued=true;return}
-  if(!auth){token='';uid='';epoch++}status=j.status;communityProfile=j.profile||null;settings=validate(j.settings);const signature=JSON.stringify([settings,status,!!token,communityProfile]);if(signature!==prev){prev=signature;redraw();authUI()}document.getElementById('cloud-state').textContent=auth&&!db?'Google chưa sẵn sàng.':'Cấu hình đã đồng bộ';
- }catch(e){settings=visible(settings,false);status='guest';communityProfile=null;prev='';redraw();authUI();document.getElementById('cloud-state').textContent=e?.status===401?'Phiên đăng nhập hết hạn. Đăng xuất rồi đăng nhập lại.':'Chưa đồng bộ được máy chủ; dùng cấu hình gần nhất trên trang.'}
+  if(!auth){token='';uid='';epoch++}status=j.status;communityProfile=j.profile||null;settings=validate(j.settings);const signature=JSON.stringify([settings,status,!!token,communityProfile]);if(signature!==prev){prev=signature;applyFade();redraw();authUI()}document.getElementById('cloud-state').textContent=auth&&!db?'Google chưa sẵn sàng.':'Cấu hình đã đồng bộ';
+ }catch(e){settings=visible(settings,false);status='guest';communityProfile=null;prev='';applyFade();redraw();authUI();document.getElementById('cloud-state').textContent=e?.status===401?'Phiên đăng nhập hết hạn. Đăng xuất rồi đăng nhập lại.':'Chưa đồng bộ được máy chủ; dùng cấu hình gần nhất trên trang.'}
  finally{busy=false;if(queued){queued=false;setTimeout(refresh,0)}}
 }
 export function initCloud(cb){redraw=cb;cb();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
