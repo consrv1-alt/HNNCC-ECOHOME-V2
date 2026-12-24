@@ -1,4 +1,4 @@
-import {POND,IS_PORTRAIT} from './map-layout.js?v=5.4';
+import {POND,IS_PORTRAIT} from './map-layout.js?v=5.5';
 // Pure simulation helpers; coordinates match the 1672x941 world artwork.
 export const PREVIEW_MS=90000;
 export const effectiveMode=(mode,expires,now,editing=false)=>mode!=='auto'&&!editing&&now>=expires?'auto':mode;

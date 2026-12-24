@@ -625,3 +625,53 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 #stage.portrait-map #game-toolbar #zoom{display:none;position:absolute;top:50px;right:0;max-width:240px;z-index:10}
 #stage.portrait-map #game-toolbar #tools-toggle[aria-expanded=true] + #zoom{display:flex}
 #stage.portrait-map:has(#tools-toggle[aria-expanded=true]) #navigation-hud,#stage.portrait-map:has(#tools-toggle[aria-expanded=true]) #nav-stop{visibility:hidden}
+
+/* V5.5 — full visible viewport, including legacy mobile webviews without dvh.
+   Keep one viewport for camera, controls and chat; don't leave a blank page below. */
+:root{--app-vw:100vw;--app-vh:100vh;--app-vtop:0px;--app-vleft:0px}
+@supports(height:100dvh){:root{--app-vh:100dvh}}
+body.v40-fullscreen{width:100%;height:var(--app-vh);min-height:0;overflow:hidden;overscroll-behavior:none}
+body.v40-fullscreen main.v40{
+ position:fixed!important;top:var(--app-vtop)!important;left:var(--app-vleft)!important;
+ width:var(--app-vw)!important;height:var(--app-vh)!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+ padding:0!important;margin:0!important;overflow:hidden;background:#214b38;
+}
+body.v40-fullscreen main.v40 .layout,body.v40-fullscreen main.v40 .map-panel,body.v40-fullscreen main.v40 .world,body.v40-fullscreen main.v40 #stage{
+ display:block!important;position:relative!important;inset:auto!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;box-shadow:none!important;
+}
+body.v40-fullscreen main.v40 #stage #cv{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0}
+body.v40-fullscreen #stage{--game-safe:env(safe-area-inset-bottom,0px)}
+body.v40-fullscreen #stage #community.game-chat{left:0;right:0;bottom:0;padding-bottom:var(--game-safe)}
+body.v40-fullscreen #stage #chat-toggle{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))}
+body.v40-fullscreen #stage #chat-panel{max-height:min(320px,calc(var(--app-vh) - 80px - var(--game-safe)))}
+body.v40-fullscreen #stage.has-chat #game-actions,body.v40-fullscreen #stage #joystick{bottom:calc(38px + var(--chat-height,0px) + var(--game-safe))}
+body.v40-fullscreen #stage.has-chat #msg{bottom:calc(5px + var(--chat-height,0px) + var(--game-safe))}
+body.v40-fullscreen #stage #heading-tools{bottom:calc(162px + var(--chat-height,0px) + var(--game-safe))}
+body.v40-fullscreen #hall,body.v40-fullscreen #church-hall{width:var(--app-vw);height:var(--app-vh);max-width:none;max-height:none;top:var(--app-vtop);left:var(--app-vleft);right:auto;bottom:auto}
+#stage.compact-hud #game-toolbar #tools-toggle{display:block;margin-left:auto;flex:none;pointer-events:auto}
+#stage.compact-hud #game-toolbar #zoom{display:none;position:absolute;top:52px;right:0;max-width:min(238px,90%);gap:5px;z-index:11;padding:5px;border-radius:12px;background:rgba(12,35,28,.68);backdrop-filter:none;box-shadow:none}
+#stage.compact-hud.tools-open #game-toolbar #zoom{display:flex}
+#stage.compact-hud.tools-open #navigation-hud,#stage.compact-hud.tools-open #nav-stop{visibility:hidden}
+#stage.compact-hud #game-toolbar #zoom button{min-width:44px;min-height:44px}
+#stage.compact-hud #game-toolbar #zoom #time-mode,#stage.compact-hud #game-toolbar #zoom #map-layout-toggle{width:auto}
+#stage.compact-hud #game-toolbar .toolbar-left{max-width:calc(100% - 50px);flex:1;min-width:0}
+#stage.compact-hud #game-toolbar .hud-account-pill{min-width:0;max-width:min(190px,65%);flex:1}
+#stage.compact-hud #game-toolbar .hud-meta{min-width:0}
+#stage.compact-hud #game-toolbar .hud-meta strong,#stage.compact-hud #game-toolbar .hud-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage.compact-hud #game-toolbar #locations-toggle{flex:none}
+#stage.compact-hud #navigation-hud{top:calc(61px + env(safe-area-inset-top,0px))}
+#stage.portrait-map #mini-map{width:min(100%,calc(var(--app-vh) * .16));max-height:calc(var(--app-vh) * .24)}
+#stage.compact-hud #game-actions{max-width:calc(100% - 140px - env(safe-area-inset-right,0px));justify-content:flex-end}
+#stage.narrow-hud #game-toolbar #locations-toggle{width:44px;min-width:44px;font-size:0;padding:0}
+#stage.narrow-hud #game-toolbar #locations-toggle::before{content:"📍";font-size:19px}
+#stage.narrow-hud #game-toolbar .hud-account-pill{max-width:155px}
+#stage.narrow-hud #game-actions{max-width:calc(100% - 126px - env(safe-area-inset-right,0px))}
+body.v40-fullscreen #stage.short-hud #joystick{width:88px;height:88px;bottom:calc(30px + var(--chat-height,0px) + var(--game-safe))}
+body.v40-fullscreen #stage.short-hud #heading-tools{bottom:calc(122px + var(--chat-height,0px) + var(--game-safe))}
+body.v40-fullscreen #stage.short-hud #game-actions{bottom:calc(30px + var(--chat-height,0px) + var(--game-safe))}
+#stage.short-hud #navigation-hud{width:100px}
+#stage.short-hud #nav-stop{right:calc(113px + env(safe-area-inset-right,0px))}
+#stage.short-hud #game-toolbar #zoom{max-height:calc(var(--app-vh) - 70px);overflow:auto;pointer-events:auto}

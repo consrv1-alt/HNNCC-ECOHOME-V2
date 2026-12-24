@@ -1,11 +1,12 @@
+import {deviceInfo,isMobileDevice} from "./viewport.js?v=5.5";
 // Pixel coordinates on the supplied 1672 × 941 artwork.
 // Select once per page load to keep the character stable during rotation.
-export function selectLayout({width=1920,height=1080,coarse=false,override=''}={}){
+export function selectLayout({override='',...device}={}){
  if(override==='portrait'||override==='landscape')return override;
- return width<=767||(coarse&&Math.min(width,height)<=767)?'portrait':'landscape';
+ return isMobileDevice(device)?'portrait':'landscape';
 }
 const override=typeof location!=='undefined'?new URLSearchParams(location.search).get('map'):'';
-export const LAYOUT=selectLayout({width:globalThis.innerWidth,height:globalThis.innerHeight,coarse:globalThis.matchMedia?.('(pointer: coarse)')?.matches,override});
+export const LAYOUT=selectLayout({...deviceInfo(),override});
 export const IS_PORTRAIT=LAYOUT==='portrait';
 export const WORLD_W=IS_PORTRAIT?1024:1672,WORLD_H=IS_PORTRAIT?1536:941;
 export const MAP_IMAGE=IS_PORTRAIT?'world-eco-mobile-v54.webp':'world-eco-v53.webp';

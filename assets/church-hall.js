@@ -1,11 +1,11 @@
-import {settings} from './cloud.js?v=5.4';
-import {setHallMusicMode} from './bgm.js?v=5.4';
-import {sfxOn} from './sfx.js?v=5.4';
-import {drawHallAvatar} from './map-game.js?v=5.4';
-import {rankForLevel} from './merit.js?v=5.4';
+import {settings} from './cloud.js?v=5.5';
+import {setHallMusicMode} from './bgm.js?v=5.5';
+import {sfxOn} from './sfx.js?v=5.5';
+import {drawHallAvatar} from './map-game.js?v=5.5';
+import {rankForLevel} from './merit.js?v=5.5';
 
 export const CHURCH_SEATS=[{x:38,y:68},{x:62,y:68},{x:34,y:78},{x:66,y:78},{x:27,y:88},{x:73,y:88}];
-export const CHURCH_IMAGE='/assets/anlac/church-interior.webp?v=5.4';
+export const CHURCH_IMAGE='/assets/anlac/church-interior.webp?v=5.5';
 let box,player,audio,mediaEpoch=0,source='',wanted=false,wasHidden=false,actionTimer,seat=-1,signature='';
 const $=id=>document.getElementById(id);
 const status=t=>{if(box)box.querySelector('.church-status').textContent=t};

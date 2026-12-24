@@ -1,4 +1,4 @@
-import {at,WORLD_W,WORLD_H,fishingPoint,IS_PORTRAIT} from './map-layout.js?v=5.4';
+import {at,WORLD_W,WORLD_H,fishingPoint,IS_PORTRAIT} from './map-layout.js?v=5.5';
 // V4.7: Hiệu ứng trời sáng - tối chân thực theo thời gian thực (giờ Việt Nam UTC+7)
 // + Tự động lên đèn lung linh buổi tối (LED viền, cửa sổ căn hộ, dây đèn nháy, đèn đường, đèn lồng, đom đóm & mặt hồ lấp lánh).
 const clamp01 = v => Math.max(0, Math.min(1, v));

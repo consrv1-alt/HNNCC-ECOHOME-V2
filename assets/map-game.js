@@ -1,19 +1,21 @@
-import {createFireworks} from './fireworks.js?v=5.4';
-import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packMapPose,unpackMapPose,at,IS_PORTRAIT,MAP_IMAGE,toPresence,fromPresence} from './map-layout.js?v=5.4';
-import {rankForLevel} from './merit.js?v=5.4';
-import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.4';
-import {PREVIEW_MS,effectiveMode,tourRoute,TOUR_NODES,TOUR_STOPS,tourSpeed,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.4';
+import {installViewport} from './viewport.js?v=5.5';
+import {createFireworks} from './fireworks.js?v=5.5';
+import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packMapPose,unpackMapPose,at,IS_PORTRAIT,MAP_IMAGE,toPresence,fromPresence} from './map-layout.js?v=5.5';
+import {rankForLevel} from './merit.js?v=5.5';
+import {nameplateAnchor,drawNameplate} from './nameplate.js?v=5.5';
+import {PREVIEW_MS,effectiveMode,tourRoute,TOUR_NODES,TOUR_STOPS,tourSpeed,wheelPhase,createReleaseBatch,sampleFish,RELEASE_LIFETIME} from './world-effects.js?v=5.5';
 import {guardEncounter} from './guard.js?v=3.8';
-import {walkDirection,activeDirections} from './controls.js?v=5.4';
-import {wrapAngle,vectorHeading,rotateTowards,legacyHeading,facingFor,directionName,compassDegrees,joystickVector,viewPoint,mapPoint,panCenter,smooth,pinchZoom,createMapGesture,clamp} from './navigation.js?v=5.4';
-import {sfxOn,sfx} from './sfx.js?v=5.4';
-import {settings} from './cloud.js?v=5.4';
-import {vnDay} from './logic.js?v=5.4';
-import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.4';
-import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.4';
+import {walkDirection,activeDirections} from './controls.js?v=5.5';
+import {wrapAngle,vectorHeading,rotateTowards,legacyHeading,facingFor,directionName,compassDegrees,joystickVector,viewPoint,mapPoint,panCenter,smooth,pinchZoom,createMapGesture,clamp} from './navigation.js?v=5.5';
+import {sfxOn,sfx} from './sfx.js?v=5.5';
+import {settings} from './cloud.js?v=5.5';
+import {vnDay} from './logic.js?v=5.5';
+import {LIGHTING_MODES,resolveLighting,drawStreetPosts,drawAtmosphereAndLights} from './lighting.js?v=5.5';
+import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.5';
 // V5: Tọa độ được căn theo bản đồ mới có nhà thờ.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
-const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.4';
+const syncViewport=installViewport();
+const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.5';
 const SITES={church:{n:'⛪ Nhà thờ',act:'⛪ Hoạt động nhà thờ',type:'church',done:'Chúc bạn bình an.'},temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
@@ -492,7 +494,9 @@ function chime(notes){if(!settings.features.sound||!sfxOn())return;try{audio??=n
 const TALK=['A Di Đà Phật 🙏','Trời mát ghê!','Sen nở đẹp quá 🪷','Đi dạo không nè?','Chào hàng xóm 👋','Meo meo~'];
 let W=0,H=0,dpr=1,zoom=0,overview=false,cam=[...N.plaza],freeCenter=null,renderZoom=0,fx=[],pending='',keys=new Map(),base=1,nearest=null;
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);cv.width=W*dpr;cv.height=H*dpr;base=Math.max(W/WORLD_W,H/WORLD_H);zoom=clamp(zoom||Math.max(base*1.04,IS_PORTRAIT?.62:.85),Math.min(W/WORLD_W,H/WORLD_H),Math.max(2.4,base))}
-new ResizeObserver(size).observe(cv);
+if(globalThis.ResizeObserver)new ResizeObserver(size).observe(cv);
+addEventListener('resize',()=>{syncViewport();size()});
+globalThis.visualViewport?.addEventListener?.('resize',()=>{syncViewport();size()});
 const PLACE={church:'church',plaza:'home',temple:'temple',dock:'fish',garden:'garden',br:'bridge',bell:'bell'};
 const say=t=>$('#msg').textContent=t;
 const ledEditor=createLedEditor({canvas:cv,onNightPreview:()=>setLightMode('night'),onStatus:say});
@@ -565,7 +569,11 @@ if(mapSwitch){
  mapSwitch.textContent=IS_PORTRAIT?'↔ Ngang':'↕ Dọc';
  mapSwitch.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('map',IS_PORTRAIT?'landscape':'portrait');location.assign(url.href);});
 }
-$('#tools-toggle')?.addEventListener('click',()=>{const el=$('#tools-toggle'),open=el.getAttribute('aria-expanded')!=='true';el.setAttribute('aria-expanded',String(open));});
+const toolsToggle=$('#tools-toggle'),toolsStage=$('#stage');
+function setTools(open){toolsToggle?.setAttribute('aria-expanded',String(open));toolsStage?.classList.toggle('tools-open',open);}
+toolsToggle?.addEventListener('click',()=>setTools(toolsToggle.getAttribute('aria-expanded')!=='true'));
+for(const key of ['#full','#account-toggle','#locations-toggle','#mini-toggle'])$(key)?.addEventListener('click',()=>setTools(false));
+cv.addEventListener('pointerdown',()=>setTools(false));
 let miniLast=-1e9,miniOpen=true,lastHeadingLabel='';
 function drawRoute(ctx,z,miniature=false){
  if(!me.path.length)return;
@@ -769,7 +777,7 @@ const panel=$('#stage');
 let fullScroll=0;
 const setFull=on=>{if(on===panel.classList.contains('full'))return;resetInput();if(on)fullScroll=scrollY;panel.classList.toggle('full',on);$('#world').classList.toggle('immersive',on);document.documentElement.classList.toggle('lock',on);$('#full').textContent=on?'✕':'⛶';$('#full').setAttribute('aria-pressed',String(on));$('#full').setAttribute('aria-label',on?'Thoát toàn màn hình':'Toàn màn hình');zoom=0;renderZoom=0;size();if(!on)scrollTo(0,fullScroll)};
 function leaveFull(){setFull(false);if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
-$('#full').onclick=()=>{const on=!panel.classList.contains('full');if(!on){leaveFull();return;}setFull(true);document.documentElement.requestFullscreen?.().catch(()=>{})};
+$('#full').onclick=()=>{const on=!panel.classList.contains('full');if(!on){leaveFull();return;}setFull(true);try{document.documentElement.requestFullscreen?.()?.catch?.(()=>{})}catch{}syncViewport()};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&panel.classList.contains('full'))setFull(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&panel.classList.contains('full')&&$('#account-panel').hidden&&$('#interaction-panel').hidden&&$('#location-panel').hidden&&$('#chat-panel').hidden)leaveFull()});
 quota();size();requestAnimationFrame(frame);
