@@ -1,11 +1,11 @@
-import {labelText} from './nameplate.js?v=4.9';
-import {drawHallAvatar} from './map-game.js?v=4.9';
-import {createSeating} from './hall-seats.js?v=4.9';
-import {setHallMusicMode} from './bgm.js?v=4.9';
-import {sfx,sfxOn} from './sfx.js?v=4.9';
-import {settings,request,cloudStatus} from './cloud.js?v=4.9';
+import {labelText} from './nameplate.js?v=5.4';
+import {drawHallAvatar} from './map-game.js?v=5.4';
+import {createSeating} from './hall-seats.js?v=5.4';
+import {setHallMusicMode} from './bgm.js?v=5.4';
+import {sfx,sfxOn} from './sfx.js?v=5.4';
+import {settings,request,cloudStatus} from './cloud.js?v=5.4';
 
-let hallEpoch=0,seating,box,ctx,timer,song,run=0,mediaKey="",musicWanted=false;
+let hallEpoch=0,seating,box,ctx,song,run=0,mediaKey="",musicWanted=false;
 const AVATAR_STYLE={
  '👨':{hair:'#2f2623',robe:'#5a7fa8',female:0,hat:''},
  '👩':{hair:'#4a2f27',robe:'#6f9f90',female:1,hat:''},
@@ -18,20 +18,18 @@ const OTHER_AVATARS=['👩','👨','👵','👴','👧','👦'];
 
 function tone(f,dur,vol,type='sine',at=0){const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime+at;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+Math.min(.8,dur/4));v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+dur)}
 const bowl=()=>{if(!ctx||!settings.features.sound||!sfxOn())return;tone(196,7,.12);tone(529,5,.04)};
-function synth(){stopSynth();let i=0;const scale=[261.6,293.7,349.2,392,440,392,349.2,293.7];const play=()=>{if(i%8===0)bowl();tone(scale[i%8],3.5,.05,'triangle');tone(130.8,3,.035);i++};play();timer=setInterval(play,2400)}
-const stopSynth=()=>clearInterval(timer);
 function musicStatus(text,on){if(!box)return;const b=box.querySelector('[data-k=music]');b.textContent=on?'🎵 Tắt nhạc':'🎵 Bật nhạc';b.setAttribute('aria-pressed',String(on));box.querySelector('.hall-media-status').textContent=text}
 function music(on){
- const id=++run;stopSynth();song?.pause();musicWanted=on&&settings.features.music;
+ const id=++run;song?.pause();musicWanted=on&&settings.features.music;
  if(!musicWanted){ctx?.suspend();musicStatus('',false);return;}
- const fail=(text)=>{if(id!==run||!box.open)return;musicWanted=false;stopSynth();song?.pause();musicStatus(text,false)};
+ const fail=(text)=>{if(id!==run||!box.open)return;musicWanted=false;song?.pause();musicStatus(text,false)};
  if(settings.music_url){
   if(song?.dataset.src!==settings.music_url){song=Object.assign(new Audio(settings.music_url),{loop:true,volume:.6,preload:'metadata'});song.dataset.src=settings.music_url}
   song.onerror=()=>fail('Không phát được tệp MP3. Admin cần kiểm tra link hoặc tải lại tệp.');
   musicStatus('Đang mở nhạc…',true);
-  song.play().then(()=>{if(id===run&&box.open)musicStatus('',true)}).catch(()=>fail('Chạm Bật nhạc để phát. Nếu vẫn lỗi, kiểm tra link MP3.'));
+  const track=song;song.play().then(()=>{if(id===run&&box.open)musicStatus('',true);else if(track!==song||!box.open||!musicWanted)track.pause()}).catch(()=>fail('Chạm Bật nhạc để phát. Nếu vẫn lỗi, kiểm tra link MP3.'));
  }else{
-  try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().then(()=>{if(id===run&&box.open){synth();musicStatus('Nhạc thiền nền',true)}}).catch(()=>fail('Chạm Bật nhạc để phát.'))}catch{fail('Thiết bị không hỗ trợ âm thanh.')}
+  fail('Chưa có tệp âm thanh chính điện. Admin có thể tải MP3 riêng.');
  }
 }
 function loadHallImage(){

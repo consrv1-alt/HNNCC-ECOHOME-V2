@@ -1,4 +1,4 @@
-import {settings} from './cloud.js?v=4.9';
+import {settings} from './cloud.js?v=5.4';
 // Âm thanh tự tạo bằng Web Audio, không cần file.
 let ctx,on=true;
 try{on=localStorage.getItem('anlac-sfx')!=='0'}catch{}
@@ -30,7 +30,7 @@ export function sfx(kind){if(!on||!settings.features.sound)return;try{if(!ctx)se
  const synth=()=>SOUNDS[kind]();if(files[kind]===false)return synth();
  synth()}catch{}}
 // Tiếng chim thỉnh thoảng trong vườn, sau khi người chơi đã tương tác.
-setInterval(()=>{if(on&&settings.features.sound&&ctx&&!document.hidden)SOUNDS.bird()},9000);
+setInterval(()=>{if(on&&settings.features.sound&&ctx&&!document.hidden&&!document.querySelector('#hall[open],#church-hall[open]'))SOUNDS.bird()},9000);
 const WISHES=['Chúc gia đình bạn thân tâm an lạc, vạn sự cát tường.','Chúc ông bà, cha mẹ nhiều sức khỏe, sống lâu vui vẻ.','Chúc nhà mình trên thuận dưới hòa, ấm êm hạnh phúc.','Chúc bạn công việc hanh thông, lòng luôn nhẹ nhàng.','Chúc các cháu chăm ngoan, học hành tiến tới.','Chúc cư dân Ecohome xóm giềng thuận hòa, bình an.','Mong bạn gieo điều lành, gặp nhiều duyên tốt.','Chúc một ngày bớt lo toan, thêm nụ cười.','Cầu cho mưa thuận gió hòa, quốc thái dân an.','Mong những người bạn thương luôn được bình an.'];
 let last=-1;
 let custom=[];

@@ -1,5 +1,5 @@
-import {uploadMedia,testMedia,mergeSettings} from './media.js?v=4.9';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=4.9';
+import {uploadMedia,testMedia,mergeSettings,isImageKind} from './media.js?v=5.4';
+import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=5.4';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);
@@ -18,12 +18,12 @@ export async function mountAnlac(root,request,initialNotice=''){
  const features=section('Bật / tắt tính năng'),flags={};const grid=el('div',{className:'al-grid'});features.append(grid);for(const [k,v] of Object.entries(FEATURES)){const [f,i]=check(v,s.features[k]);flags[k]=i;grid.append(f)}
  const media=section('Hình ảnh chính điện & nhạc nền'),urls={};
  let uploading=0;
- for(const [k,label,accept] of [['hall_url','Ảnh chính điện','image/png,image/jpeg,image/webp'],['music_url','Nhạc thiền MP3','audio/mpeg,.mp3'],['bgm_url','Nhạc nền game MP3','audio/mpeg,.mp3']]){
+ for(const [k,label,accept] of [['hall_url','Ảnh chính điện','image/png,image/jpeg,image/webp'],['music_url','Nhạc thiền MP3','audio/mpeg,.mp3'],['bgm_url','Nhạc nền game MP3','audio/mpeg,.mp3'],['church_hall_url','Ảnh bên trong nhà thờ','image/png,image/jpeg,image/webp'],['church_music_url','Âm thanh riêng nhà thờ MP3','audio/mpeg,.mp3']]){
   const [f,i]=field(label+' – link tệp HTTPS trực tiếp',s[k],'url');urls[k]=i;const file=el('input',{type:'file',accept});
   const upload=el('button',{type:'button',className:'secondary',textContent:'Tải tệp lên'}),check=el('button',{type:'button',className:'secondary',textContent:'Kiểm tra link'}),clear=el('button',{type:'button',className:'secondary',textContent:'Xóa link'});
   const feedback=el('p',{className:'notice',textContent:'Chọn file hoặc dán link trực tiếp.'});feedback.setAttribute('role','status');
-  const preview=el(k==='hall_url'?'img':'audio',{hidden:true});if(k==='hall_url'){preview.alt='Xem trước chính điện';preview.style.cssText='max-width:100%;max-height:300px;object-fit:contain;border-radius:12px'}else{preview.controls=true;preview.preload='none';preview.style.width='100%'}
-  function show(url){preview.hidden=!url;if(!url){preview.removeAttribute('src');if(k!=='hall_url')preview.load();return}preview.src=url}
+  const preview=el(isImageKind(k)?'img':'audio',{hidden:true});if(isImageKind(k)){preview.alt='Xem trước '+label;preview.style.cssText='max-width:100%;max-height:300px;object-fit:contain;border-radius:12px'}else{preview.controls=true;preview.preload='none';preview.style.width='100%'}
+  function show(url){preview.hidden=!url;if(!url){preview.removeAttribute('src');if(!isImageKind(k))preview.load();return}preview.src=url}
   if(s[k])show(s[k]);preview.onerror=()=>{preview.hidden=true;feedback.textContent='Link hiện tại không đọc được. Kiểm tra link hoặc tải tệp mới.'};
   i.addEventListener('input',()=>{show('');feedback.textContent='Bấm Kiểm tra link để xem trước.'});
   clear.onclick=()=>{i.value='';show('');feedback.textContent='Đã bỏ link trong bản nháp. Bấm Lưu & áp dụng.'};
@@ -32,9 +32,9 @@ export async function mountAnlac(root,request,initialNotice=''){
    try{feedback.textContent='Đang tạo phiên tải tệp…';const url=await uploadMedia(file.files[0],k,request,n=>feedback.textContent='Đang tải '+n+'%…');i.value=url;show(url);feedback.textContent='Tải thành công. Bấm Lưu & áp dụng để dùng trong game.';status.textContent='Đã tải tệp, chưa công bố.'}catch(e){feedback.textContent=e.message;status.textContent='Tải tệp thất bại: '+e.message}finally{uploading--;upload.disabled=false;clear.disabled=false;check.disabled=false;i.disabled=false}};
   media.append(f,add(el('div',{className:'al-upload'}),file,upload,check,clear),feedback,preview);
  }
- media.append(el('p',{textContent:'Nhạc nền game và nhạc chính điện độc lập. Để trống dùng giai điệu tự tạo; cư dân có thể tự tắt nhạc.'}),el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
+ media.append(el('p',{textContent:'Âm thanh nhà thờ, nhạc nền game và nhạc chính điện chùa độc lập. Để trống sẽ không có nhạc; cư dân có thể tự tắt.'}),el('small',{textContent:'JPG/PNG/WEBP/MP3 tối đa 20 MB/tệp (chạy SQL V3.8). Tải tệp công khai mà anh có quyền sử dụng. Link trang NhacCuaTui/YouTube không phải link MP3 trực tiếp.'}));
  const ledSec=section('LED viền chung cư (Căn chỉnh chính xác)');
- const [ledF,ledInput]=field('Cấu hình tọa độ dải LED (JSON — để trống dùng mặc định)',s.led_strips?.length?JSON.stringify(s.led_strips):'','textarea',{rows:4,placeholder:'Dán mã LED đã sao chép từ công cụ căn chỉnh trên bản đồ…'});
+ const [ledF,ledInput]=field('Cấu hình tọa độ dải LED (JSON — để trống dùng mặc định)',s.led_map_version==='eco-v53'&&s.led_strips?.length?JSON.stringify(s.led_strips):'','textarea',{rows:4,placeholder:'Dán mã LED đã sao chép từ công cụ căn chỉnh trên bản đồ…'});
  const ledOpen=el('a',{href:'/anlac?led_edit=1',target:'_blank',rel:'noopener',className:'secondary',textContent:'✨ Mở công cụ căn chỉnh LED trên bản đồ ↗',style:'display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;text-decoration:none;border:1px solid #c9d8d0;font-weight:700'});
  const ledClear=el('button',{type:'button',className:'secondary',textContent:'↺ Dùng LED mặc định'});
  ledClear.onclick=()=>{ledInput.value='';status.textContent='Đã đặt lại LED mặc định trong bản nháp. Bấm Lưu & áp dụng.'};
@@ -46,8 +46,8 @@ export async function mountAnlac(root,request,initialNotice=''){
  reloadConfig.onclick=()=>{if(uploading)return;if(confirm('Bỏ bản nháp chưa lưu và tải cấu hình mới?'))mountAnlac(root,request)};
  form.onsubmit=async e=>{e.preventDefault();if(uploading){status.textContent='Đợi tải tệp hoàn thành trước khi lưu.';return}save.disabled=true;reloadConfig.disabled=true;form.inert=true;
  try{
-  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
-  for(const k of ['hall_url','music_url','bgm_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(k==='hall_url'?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
+  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,church_hall_url:urls.church_hall_url.value,church_music_url:urls.church_music_url.value,led_map_version:'eco-v53',led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
+  for(const k of ['hall_url','music_url','bgm_url','church_hall_url','church_music_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(isImageKind(k)?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
   let result,rebased=false;
   try{result=await request('save',{revision,settings:draft})}catch(err){
    if(err.status!==409)throw err;

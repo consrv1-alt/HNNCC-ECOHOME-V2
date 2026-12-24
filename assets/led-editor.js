@@ -1,8 +1,9 @@
+import {IS_PORTRAIT} from './map-layout.js?v=5.4';
 // V4.3: Công cụ căn chỉnh LED viền chung cư trực tiếp trên ảnh world.png (?led_edit=1 hoặc Shift+L)
-import {DEFAULT_LED_STRIPS} from './lighting.js?v=4.9';
-import {settings} from './cloud.js?v=4.9';
+import {DEFAULT_LED_STRIPS} from './lighting.js?v=5.4';
+import {settings} from './cloud.js?v=5.4';
 
-const LOCAL_KEY = 'anlac-led-draft-v43';
+const LOCAL_KEY = 'anlac-led-eco-v53';
 const COLORS = [
   ['#ffe082', 'Vàng ấm'],
   ['#ffd25a', 'Vàng nắng'],
@@ -24,10 +25,11 @@ export function loadLocalLedDraft() {
 }
 
 export function getActiveLedStrips(editor) {
+  if (IS_PORTRAIT) return DEFAULT_LED_STRIPS;
   if (editor?.active) return editor.strips;
   const local = loadLocalLedDraft();
   if (local) return local;
-  if (Array.isArray(settings.led_strips) && settings.led_strips.length) return settings.led_strips;
+  if (settings.led_map_version==='eco-v53' && Array.isArray(settings.led_strips) && settings.led_strips.length) return settings.led_strips;
   return DEFAULT_LED_STRIPS;
 }
 
@@ -42,7 +44,7 @@ export function createLedEditor({ canvas, onNightPreview, onStatus }) {
 
   function seedStrips() {
     const src = loadLocalLedDraft()
-      || (Array.isArray(settings.led_strips) && settings.led_strips.length ? settings.led_strips : DEFAULT_LED_STRIPS);
+      || (settings.led_map_version==='eco-v53' && Array.isArray(settings.led_strips) && settings.led_strips.length ? settings.led_strips : DEFAULT_LED_STRIPS);
     state.strips = clone(src);
     if (!state.strips.length) state.strips.push({ color: '#ffe082', width: 2.8, chase: true, points: [] });
     state.selected = Math.min(state.selected, state.strips.length - 1);
@@ -145,6 +147,7 @@ export function createLedEditor({ canvas, onNightPreview, onStatus }) {
   }
 
   function open() {
+    if(IS_PORTRAIT){onStatus?.("Căn LED tùy chỉnh trên bản đồ ngang (?map=landscape).");return;}
     seedStrips();
     state.active = true;
     buildPanel().hidden = false;
@@ -167,7 +170,7 @@ export function createLedEditor({ canvas, onNightPreview, onStatus }) {
     if (!canvas.toScene) return null;
     const r = canvas.getBoundingClientRect();
     const [x, y] = canvas.toScene(e.clientX - r.left, e.clientY - r.top);
-    return [Math.max(0, Math.min(1672, Math.round(x))), Math.max(0, Math.min(941, Math.round(y)))];
+    return [Math.max(0, Math.min(1672, Math.round(x))), Math.max(0, Math.min(854, Math.round(y)))];
   }
 
   function handlePointerDown(e) {

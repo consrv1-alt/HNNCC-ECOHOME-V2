@@ -480,3 +480,148 @@ dialog.char-studio-dialog{width:min(660px,calc(100% - 16px));padding:18px;border
 #game-actions #bike-tour{background:linear-gradient(150deg,#d4f7ea,#9addbf);color:#124c3a}
 #game-actions #bike-tour[aria-pressed="true"]{background:#ffd58c;color:#402b12}
 #game-actions #bike-tour[hidden]{display:none!important}
+
+.rank-info{display:grid;gap:4px;margin-top:8px;color:#795b24}.rank-info strong{font-size:13px}.rank-info small{font-size:11px;color:#6b776f}
+#follow{font-size:17px}
+@media(max-width:500px){#game-toolbar #zoom{max-width:100%;flex-wrap:wrap;justify-content:flex-end}#game-toolbar #zoom button{min-width:34px;width:34px}#game-toolbar #zoom #time-mode{width:auto;min-width:60px}}
+
+/* V5.1: true transparent chat. No frosted-glass blur, including in both sacred spaces. */
+#community.game-chat,#community #chat-toggle,#community #chat-panel,#community .al-chat-list,#community .al-msg,#community .al-msg.mine{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+}
+#community #chat-panel{border:0;border-top:1px solid #ffffff80}
+#community #chat-toggle{border-top:1px solid #ffffff80}
+#community .al-msg,#community .al-msg.mine{border:0;border-bottom:1px solid #ffffff40;border-radius:0}
+#community .al-msg p,#community .al-msg-meta,#community .al-msg-meta small,#community .al-msg-meta time,#community .chat-head h2,#community .chat-head span,#community #chat-state,#community .al-chat-note,#community #chat-preview,#community #chat-toggle{
+ color:#fff!important;text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000,0 -1px 2px #000,0 2px 5px #000;
+}
+#community .al-compose input{background:#fffffff0;color:#173e32}
+#community #chat-preview{opacity:1!important}
+
+/* Church interior: independent room with a cinematic opening, local seating and photo-based perspective. */
+#church-hall{border:0;margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;background:#231a14;color:#fff6df;overflow:hidden;}
+#church-hall[open]{display:flex;flex-direction:column}
+.church-top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#36271d;z-index:2}
+.church-top strong{font-size:clamp(17px,3vw,24px);display:block}.church-top small{display:block;color:#e5cfa8;font-size:12px}
+#church-hall button{min-height:42px;border-radius:10px;padding:8px 12px;background:#805a36;color:#fff5df;border:1px solid #d7b178;font-weight:700;font-size:13px}
+.church-world{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#a08a68,#291f18);container-type:size}
+.church-scene{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden;animation:church-enter 1.8s ease-out both}
+.church-art{position:absolute;width:100%;height:100%;object-fit:fill;inset:0;background:#ad966e}
+.church-light{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 31%,#ffe3a125,transparent 48%)}
+.church-character{position:absolute;z-index:3;width:clamp(45px,9%,110px);transform:translate(-50%,-89%);transition:left .8s ease,top .8s ease,transform .4s ease;pointer-events:none;display:flex;align-items:center;flex-direction:column}
+.church-character canvas{width:100%;height:auto;filter:drop-shadow(0 4px 3px #0007);transition:transform .5s}
+.church-name,.church-rank{white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;border-radius:7px;background:#17372ee6;color:white;padding:2px 5px;font-size:clamp(9px,1.2vw,13px);font-weight:bold;text-shadow:0 1px 2px #000}
+.church-rank{background:#6d441c;color:#ffe7a2}.church-rank:empty{display:none}
+.church-character.sitting canvas{transform:scale(.82,.73);transform-origin:bottom}
+.church-seats{position:absolute;inset:0;pointer-events:none}
+#church-hall .church-seats button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;width:clamp(28px,4vw,42px);height:clamp(28px,4vw,42px);min-height:0;padding:0;background:#403120ab;color:#fff;border:1px solid #ffdb93;font-size:12px;z-index:2}
+#church-hall .church-seats button[aria-pressed=true]{background:#ffe0a3;color:#422715;box-shadow:0 0 18px #ffe5ab}
+.church-controls{flex:none;background:#33261c;padding:8px 12px;text-align:center;z-index:2}
+.church-status{margin:0 0 6px;min-height:18px;color:#ffedc9;font-size:13px}
+.church-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.church-controls small{display:block;font-size:11px;color:#d4c2a3;margin-top:5px}
+.church-door{position:absolute;inset:0 auto 0 0;width:50%;z-index:20;pointer-events:none;background:repeating-linear-gradient(90deg,#4f3420 0 38px,#674b2d 38px 42px);border:5px solid #caa66b;box-sizing:border-box;animation:church-door 2s .2s ease-in-out forwards;--slide:-101%}
+.church-door.right{left:auto;right:0;--slide:101%}
+@keyframes church-door{to{transform:translateX(var(--slide))}}@keyframes church-enter{from{transform:scale(.9);filter:brightness(.45)}to{transform:scale(1);filter:brightness(1)}}
+.church-candle{position:absolute;left:50%;top:50%;display:flex;gap:12px;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.church-candle i{height:16px;width:5px;background:#ffe5a5;border-radius:50% 50% 5% 5%;box-shadow:0 0 16px 8px #ffce6f;animation:church-flicker .7s infinite alternate}
+.church-scene.candle-lit .church-candle{opacity:1}
+.church-scene.praying .church-character canvas{animation:church-prayer 2.4s ease-in-out 2;transform-origin:bottom}
+.church-scene.praying .church-light{background:radial-gradient(ellipse at 50% 30%,#ffeab05c,transparent 52%)}
+@keyframes church-flicker{to{opacity:.7;transform:scale(.85,1.15)}}@keyframes church-prayer{50%{transform:scale(.8,.65) translateY(5px)}}
+#church-hall #community{z-index:5;bottom:0;left:0;right:0}
+#church-hall #chat-panel{max-height:min(245px,48cqh)}
+@media(max-width:540px) and (orientation:portrait){.church-world{display:flex;align-items:center;justify-content:center}.church-scene{width:100%;flex:none}.church-controls{padding:8px}.church-actions button{flex:1 1 40%}.church-character{width:13%}}
+@media(prefers-reduced-motion:reduce){.church-door{display:none}.church-scene,.church-character canvas,.church-candle i{animation:none!important}.church-character{transition:none}}
+
+/* V5.2 – compact navigation HUD, directional control and live route overview */
+#navigation-hud{position:absolute;z-index:7;right:calc(10px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:clamp(146px,17vw,220px);border-radius:13px;border:1px solid #f8e5a4a6;background:#153a31e8;color:#fff8da;box-shadow:0 4px 14px #091d1870;overflow:hidden;user-select:none}
+.nav-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px}
+#mini-toggle{padding:5px 6px;min-height:32px;border-radius:7px;background:#e9f4dd;color:#164a36;font-size:11px;line-height:1;white-space:nowrap}
+#nav-mode{font:600 10px system-ui;white-space:nowrap;color:#f3e9c1}
+#minimap-body{padding:0 5px 5px}
+#mini-map{display:block;position:static;width:100%;height:auto;aspect-ratio:1672/854;border-radius:7px;background:#24483b;cursor:crosshair;touch-action:manipulation}
+.mini-legend{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 1px;font:600 10px system-ui;color:#f5ebcd;gap:3px}
+.mini-legend i{display:inline-block;width:6px;height:6px;background:#fff9d1;border-radius:50%;margin-right:2px}
+#heading-tools{position:absolute;z-index:8;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(171px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;border:1px solid #ffffff65;border-radius:16px;padding:4px;background:#163e33d9;box-shadow:0 3px 10px #142a2466;touch-action:manipulation}
+#heading-tools button{width:36px;height:36px;padding:0;min-height:36px;border-radius:12px;background:linear-gradient(#fff4cc,#dfb968);color:#174238;font-size:23px;line-height:1}
+.direction-indicator{min-width:44px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;color:#fff8dc}
+#heading-needle{display:block;font-size:15px;line-height:16px;will-change:transform;color:#ffe590;transform:rotate(180deg)}
+#heading-name{font-weight:650;font-size:9px;white-space:nowrap}
+#nav-stop{position:absolute;z-index:7;right:calc(10px + env(safe-area-inset-right,0px));top:calc(235px + env(safe-area-inset-top,0px));background:#143d32e6;color:#fff3cf;border:1px solid #f6dfa0a8;min-height:38px;padding:7px 10px;border-radius:10px;font-size:12px}
+#stage:has(#minimap-body[hidden]) #nav-stop{top:calc(119px + env(safe-area-inset-top,0px))}
+#stage:has(.game-popover:not([hidden])) #navigation-hud,#stage:has(.game-popover:not([hidden])) #nav-stop,#stage:has(#chat-panel:not([hidden])) #heading-tools,#stage:has(#chat-panel:not([hidden])) #nav-stop{visibility:hidden}
+#stage #cv{touch-action:none}
+@media(max-width:650px){#navigation-hud{top:calc(110px + env(safe-area-inset-top,0px));width:148px}#nav-stop{top:calc(253px + env(safe-area-inset-top,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:calc(157px + env(safe-area-inset-top,0px))}}
+@media(max-width:380px){#heading-tools{left:10px;bottom:calc(157px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#heading-tools button{width:32px;height:34px;min-height:34px}.direction-indicator{min-width:40px}#navigation-hud{width:138px}}
+@media(orientation:landscape) and (max-height:520px){#navigation-hud{top:calc(60px + env(safe-area-inset-top,0px));width:145px}#heading-tools{bottom:calc(140px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#nav-stop{top:auto;right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(45px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}#stage:has(#minimap-body[hidden]) #nav-stop{top:auto}}
+
+/* V5.3 — genuinely transparent HUD, independent of background image. */
+#stage #game-toolbar button,#stage #navigation-hud,#stage #mini-toggle,#stage #heading-tools,#stage #heading-tools button,#stage #nav-stop,#stage #game-actions button,#stage #msg,#stage #bgm,#stage .joy-ring,#stage .joy-knob{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+ color:#fff!important;text-shadow:0 1px 3px #061b13,1px 0 2px #061b13,-1px 0 2px #061b13,0 -1px 2px #061b13;
+ border-color:#ffffff85;
+}
+#stage #game-toolbar button[aria-pressed=true],#stage #game-toolbar button[aria-expanded=true],#stage #game-actions button[aria-pressed=true]{border-color:#ffe499;color:#ffe499!important}
+#stage #game-toolbar .hud-account-pill{max-width:min(190px,51vw);border-radius:12px}
+#stage #game-toolbar .hud-meta small{color:#fff;text-shadow:0 1px 3px #000}
+#stage .hud-lv-badge{background:transparent;color:#ffe69d;border:1px solid #ffe69d85}
+#stage #game-toolbar{flex-wrap:nowrap;align-items:flex-start;z-index:9}
+#stage #game-toolbar #zoom{flex-wrap:wrap;max-width:400px;justify-content:flex-end;gap:4px}
+#stage #game-toolbar #zoom #bgm{position:static;width:44px;height:44px;padding:0}
+#stage #tools-toggle{display:none}
+#stage #navigation-hud{width:clamp(138px,16vw,216px);top:calc(61px + env(safe-area-inset-top,0px));overflow:visible;border:0;text-shadow:0 1px 3px #000,1px 0 2px #000,-1px 0 2px #000}
+#stage #mini-map{background:transparent;aspect-ratio:1672/941;border:1px solid #ffffff90;border-radius:8px}
+#stage #mini-toggle{min-height:36px;border-radius:8px;font-size:12px;border:1px solid #ffffff80}
+#stage #navigation-hud .nav-head{padding:0 0 4px}
+#stage #minimap-body{padding:0}
+#stage #nav-mode,#stage .mini-legend{color:#fff}
+#stage #nav-stop{top:calc(61px + env(safe-area-inset-top,0px));right:calc(clamp(138px,16vw,216px) + 16px + env(safe-area-inset-right,0px));min-height:36px}
+#stage #heading-tools{bottom:calc(166px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px));padding:2px;border:0}
+#stage #heading-tools button{min-width:44px;min-height:44px;border:1px solid #ffffff70}
+#stage .joy-knob{background:#ffffff24!important;border:2px solid #ffeab9}
+#stage .joy-arrow{color:#fff;text-shadow:0 1px 2px #000}
+#stage #game-actions{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:min(360px,calc(100% - 142px));gap:5px}
+#stage #game-actions button{min-height:44px;font-size:12px;border-radius:9px;padding:6px 9px;background:transparent!important}
+#stage #msg{white-space:normal;line-height:1.2;text-align:center;max-height:2.4em;border:0;padding:3px 6px}
+@media(max-width:800px){
+ #stage #game-toolbar #tools-toggle{display:block;margin-left:auto;flex:none;pointer-events:auto}
+ #stage #game-toolbar #zoom{display:none;position:absolute;top:50px;right:0;max-width:240px;z-index:10}
+ #stage #game-toolbar #tools-toggle[aria-expanded=true] + #zoom{display:flex}
+ #stage:has(#tools-toggle[aria-expanded=true]) #navigation-hud,#stage:has(#tools-toggle[aria-expanded=true]) #nav-stop{visibility:hidden}
+ #stage #navigation-hud{width:140px}
+ #stage #nav-stop{right:calc(156px + env(safe-area-inset-right,0px))}
+ #stage #heading-tools{bottom:calc(156px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}
+ #stage #game-actions{max-width:calc(100% - 134px)}
+}
+@media(max-width:370px){
+ #stage #game-toolbar .hud-account-pill{max-width:145px}
+ #stage #navigation-hud{width:126px}
+ #stage #nav-stop{right:calc(142px + env(safe-area-inset-right,0px))}
+ #stage #game-actions{max-width:calc(100% - 120px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #stage #navigation-hud{width:130px}
+ #stage #nav-stop{right:calc(146px + env(safe-area-inset-right,0px));bottom:auto}
+ #stage #heading-tools{bottom:calc(136px + var(--chat-height,0px) + env(safe-area-inset-bottom,0px))}
+}
+
+/* V5.4 - portrait map is a separate image, with a compact vertical minimap. */
+#stage.portrait-map #navigation-hud{width:clamp(88px,22vw,124px)}
+#stage.portrait-map #mini-map{aspect-ratio:2/3;width:min(100%,16dvh);height:auto;max-height:24dvh;object-fit:contain;background:transparent}
+#stage.portrait-map #nav-stop{right:calc(clamp(88px,22vw,124px) + 16px + env(safe-area-inset-right,0px));}
+#stage.portrait-map .mini-legend{font-size:9px;flex-wrap:wrap}
+#stage #game-actions #fireworks-toggle{border-color:#ffdd9499;color:#fff!important;white-space:nowrap}
+#stage #game-actions #fireworks-toggle[aria-pressed=true]{border-color:#ffe299;color:#ffe299!important}
+@media (orientation:landscape) and (max-height:520px){
+ #stage.portrait-map #mini-map{max-height:25dvh}
+ #stage.portrait-map #navigation-hud{width:86px}
+ #stage.portrait-map #nav-stop{right:calc(102px + env(safe-area-inset-right,0px))}
+}
+
+#stage #game-toolbar #zoom #map-layout-toggle{width:auto;min-width:44px;font-size:12px;padding:4px 6px;white-space:nowrap}
+/* A rotated phone retains its compact tools even when width > 800px. */
+#stage.portrait-map #game-toolbar #tools-toggle{display:block;margin-left:auto;flex:none;pointer-events:auto}
+#stage.portrait-map #game-toolbar #zoom{display:none;position:absolute;top:50px;right:0;max-width:240px;z-index:10}
+#stage.portrait-map #game-toolbar #tools-toggle[aria-expanded=true] + #zoom{display:flex}
+#stage.portrait-map:has(#tools-toggle[aria-expanded=true]) #navigation-hud,#stage.portrait-map:has(#tools-toggle[aria-expanded=true]) #nav-stop{visibility:hidden}

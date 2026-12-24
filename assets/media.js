@@ -1,3 +1,4 @@
+export const isImageKind=kind=>['hall_url','church_hall_url'].includes(kind);
 // Media is public; only a Super Admin can obtain a short-lived single-object upload URL.
 export const MAX_MEDIA=20*1024*1024;
 export function mediaType(bytes){
@@ -11,7 +12,7 @@ export function mediaType(bytes){
 export async function inspectFile(file,kind){
  if(!file||file.size<1||file.size>MAX_MEDIA)throw Error('Chọn tệp hợp lệ, tối đa 20 MB.');
  const type=mediaType(new Uint8Array(await file.slice(0,16).arrayBuffer()));
- if(!type||(kind!=='hall_url'?type!=='audio/mpeg':!type.startsWith('image/')))throw Error(kind!=='hall_url'?'Hãy chọn tệp MP3 thật.':'Hãy chọn ảnh JPG, PNG hoặc WEBP.');
+ if(!type||(!isImageKind(kind)?type!=='audio/mpeg':!type.startsWith('image/')))throw Error(!isImageKind(kind)?'Hãy chọn tệp MP3 thật.':'Hãy chọn ảnh JPG, PNG hoặc WEBP.');
  return type;
 }
 export function directMediaUrl(value){
@@ -20,7 +21,7 @@ export function directMediaUrl(value){
 export async function testMedia(url,kind){
  const src=directMediaUrl(url);
  await new Promise((resolve,reject)=>{
-  const audio=kind!=='hall_url',m=document.createElement(audio?'audio':'img');
+  const audio=!isImageKind(kind),m=document.createElement(audio?'audio':'img');
   let timer=setTimeout(()=>finish(false),18000);
   function finish(ok){clearTimeout(timer);m.onload=m.onerror=m.onloadedmetadata=null;m.removeAttribute('src');if(audio)m.load();if(ok)resolve();else reject(Error(audio?'Không đọc được âm thanh. Dùng link MP3 trực tiếp hoặc tải tệp MP3; link trang nghe nhạc không phát được.':'Không đọc được ảnh. Dùng link ảnh trực tiếp hoặc tải tệp ảnh.'))}
   m.onerror=()=>finish(false);if(audio){m.preload='metadata';m.onloadedmetadata=()=>finish(true)}else m.onload=()=>finish(true);m.src=src;
