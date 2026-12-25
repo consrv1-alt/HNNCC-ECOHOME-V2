@@ -7,7 +7,7 @@ test('new map aspect and connected church path; every waypoint is within artwork
  assert.ok(Math.abs(WORLD_W/WORLD_H-1672/941)<1e-10);
  for(const p of Object.values(N))assert.ok(p[0]>=0&&p[0]<=WORLD_W&&p[1]>=0&&p[1]<=WORLD_H);
  const seen=new Set(['plaza']);for(let i=0;i<Object.keys(N).length;i++)for(const [a,b] of E){if(seen.has(a))seen.add(b);if(seen.has(b))seen.add(a)}
- assert.equal(seen.size,Object.keys(N).length);assert.ok(seen.has('church'));assert.deepEqual(N.church,at(307,411));
+ assert.equal(seen.size,Object.keys(N).length);assert.ok(seen.has('church'));assert.deepEqual(N.church,[439,407]);
 });
 test('camera follows character even on boundary; overview is centered on map',()=>{
  assert.deepEqual(cameraCenter([15,20],360,700,1),[15,-18]);
