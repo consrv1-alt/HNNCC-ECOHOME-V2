@@ -1,5 +1,5 @@
 // Toàn cảnh "quả địa cầu": hiện khi zoom xa nhất. Ảnh tròn + bầu trời sao, khí quyển, vành sáng xoay.
-export function createGlobe({reduced=false,src='/assets/anlac/globe.webp?v=2'}={}){
+export function createGlobe({reduced=false,src='/assets/anlac/globe.webp?v=3'}={}){
  const img=new Image();img.src=src;
  const stars=Array.from({length:150},(_,i)=>({x:(i*.6180339)%1,y:(i*.7548777)%1,r:.4+(i%5)*.3,p:i*2.4}));
  let a=0,clock=0,key='';let bg;

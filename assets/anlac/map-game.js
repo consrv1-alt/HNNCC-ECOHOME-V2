@@ -1,4 +1,5 @@
 import {installViewport} from './viewport.js?v=5.5';
+import {createPlaces,legendHit} from './places.js?v=1';
 import {createGlobe} from './globe.js?v=2';
 import {createFireworks} from './fireworks.js?v=5.5';
 import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packMapPose,unpackMapPose,at,IS_PORTRAIT,MAP_IMAGE,toPresence,fromPresence} from './map-layout.js?v=5.5';
@@ -16,7 +17,7 @@ import {createLedEditor,getActiveLedStrips} from './led-editor.js?v=5.5';
 // V5: Tọa độ được căn theo bản đồ mới có nhà thờ.
 const $=s=>document.querySelector(s),cv=$('#cv');let g=cv.getContext('2d');
 const syncViewport=installViewport();
-const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.6';
+const map=new Image();map.src='/assets/anlac/'+MAP_IMAGE+'?v=5.8';
 const SITES={church:{n:'⛪ Nhà thờ',act:'⛪ Hoạt động nhà thờ',type:'church',done:'Chúc bạn bình an.'},temple:{n:'🛕 Chùa',act:'Thắp hương',type:'incense',paid:1,done:'Nén hương thơm đã dâng. Chúc nhà mình bình an.'},dock:{n:'🐟 Hồ cá',act:'Thả cá',type:'fish',paid:1,done:'Đàn cá tung tăng xuống hồ.'},
 bell:{n:'🔔 Gác chuông',act:'Thỉnh chuông',type:'bell',done:'Tiếng chuông ngân xa.'},lotus:{n:'🪷 Hồ sen',act:'Ngắm sen',type:'petal',done:'Sen nở, lòng nhẹ.'},br:{n:'🌉 Cầu đá',act:'Chúc bình an',type:'petal',done:'Gió hồ mát rượi.'},
 garden:{n:'🌳 Vườn hoa',act:'Trồng cây',type:'petal',done:'Hoa lá xanh tươi.'},plaza:{n:'🏠 Quảng trường',act:'Ghé thăm',type:'heart',done:'Chào hàng xóm!'}};
@@ -127,10 +128,14 @@ function drawBike(a,t,walking,lightsOn){
 
 const guardState={inside:null,last:{}},guards=MAP_GUARDS.map(x=>({...actor('plaza','Bảo vệ',0),p:[x.p[0]+24,x.p[1]-12],guard:x}));
 let guardTimer,guardTalk=null,guardTalkUntil=0;
-function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent='Chú Lộc BV · '+item.name;notice.hidden=false;guardTalk=item.id;guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
+function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent=settings.characters.guard.name+' · '+item.name;notice.hidden=false;guardTalk=item.id;if(settings.characters.guard.link)places.card(settings.characters.guard);guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
 $('#guard-close').onclick=()=>{$('#guard-notice').hidden=true;clearTimeout(guardTimer)};
 const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE).filter(k=>k!=='Bảo vệ')[i+1],38+i*4));
 
+const hosts=['pickle','cafe'].filter(k=>N[k]).map(k=>({...actor(k,k==='cafe'?'Thiếu nữ':'Chàng trai',0),role:k}));
+function goPlace(k){if(!N[k])return;stopTour();resetInput();setOverview(false);walkTo(N[k],{k,arrival:()=>{if(k==='pickle'||k==='cafe')places.card(settings.characters[k])}});say('Đang dẫn đường…')}
+const places=createPlaces($('#stage'),goPlace);
+function roleFx(n,c,t){if(c.effect==='none')return;g.save();g.textAlign='center';g.font='15px system-ui';if(c.effect==='ring'){g.strokeStyle='#ffe58a';g.lineWidth=3;g.beginPath();g.ellipse(n.p[0],n.p[1],22+Math.sin(t*4)*4,9,0,0,7);g.stroke()}else for(let i=0;i<4;i++){const q=(t*.5+i/4)%1;g.globalAlpha=1-q;g.fillText(c.effect==='hearts'?'💗':'✨',n.p[0]+Math.sin(i*2.4+t)*20,n.p[1]-45-q*45)}g.restore()}
 // V4.0: Đồng bộ tối đa 50 người chơi thật ngẫu nhiên khi đã đăng nhập Google & được duyệt
 const remotePlayers=new Map();
 let presenceApi=null,presenceOn=false,presenceCb=null,presenceBusy=false,presenceTimer=null;
@@ -700,7 +705,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  for(let i=0;i<18;i++){g.globalAlpha=.25+.25*Math.sin(t*2+i);oval(...fishingPoint(i),10,1.6,'#fff')}g.globalAlpha=1;
  drawStreetPosts(g,lightState.streetLights??lightState.lights,t);
  life(t);drawReleasedFish(t);quota();lotus(t);pet(t,dt);
- [me,...remotes,...npcs,...guards].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
+ [me,...remotes,...npcs,...guards,...hosts].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
  drawAtmosphereAndLights(g,lightState,t,getActiveLedStrips(ledEditor));
  ledEditor.drawOverlay(g);
  $('#navigation-hud').hidden=ledEditor.active;$('#heading-tools').hidden=ledEditor.active;if(!ledEditor.active){drawFacingArrow(g,me,z);drawNavigation(ms,c,z)}else $('#nav-stop').hidden=true;
@@ -710,7 +715,8 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold '+(close?14:19)*u+'px system-ui';
   const label=close?s.n:s.n.split(' ')[0];g.lineWidth=3*u;g.strokeStyle='#163c32';g.lineJoin='round';g.strokeText(label,x,y);g.fillStyle='#fff8dc';g.fillText(label,x,y);g.restore();
  }
- guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ Chú Lộc BV 24/7');else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 Chú Lộc BV',n.p[0],n.p[1]+15)}});
+ guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ '+settings.characters.guard.name);else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 '+settings.characters.guard.name,n.p[0],n.p[1]+15)}});
+ hosts.forEach(n=>{const c=settings.characters[n.role];roleFx(n,c,t);g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText(c.name,n.p[0],n.p[1]+15)});guards.forEach(n=>roleFx(n,settings.characters.guard,t));
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  // Render after atmosphere/particles so the names stay legible at night.
@@ -726,6 +732,8 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  cv.toScene=(px,py)=>viewPoint(px,py,W,H,c,z)}
 
 function tapMap(clientX,clientY){if(!cv.toScene||ledEditor.active)return;stopTour();resetInput();if(globe.visible){setOverview(false);zoom=Math.max(base,IS_PORTRAIT?.62:.85);cam=cameraCenter(me.p,W,H,zoom);return}cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(clientX-r.left,clientY-r.top);
+ const host=hosts.find(n=>dist(p,[n.p[0],n.p[1]-42])<36);if(host){goPlace(host.role);return}
+ const legend=!IS_PORTRAIT&&legendHit(p);if(legend){goPlace(legend[2]);return}
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}
  const site=Object.keys(SITES).find(k=>dist(p,sitePin(k))<Math.max(25,26/(renderZoom||1)));
  const realFriend=!site&&[...remotePlayers.values()].find(n=>dist(p,[n.p[0],n.p[1]-40])<42);

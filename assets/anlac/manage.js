@@ -1,5 +1,5 @@
 import {uploadMedia,testMedia,mergeSettings,isImageKind} from './media.js?v=5.5';
-import {FEATURES,PLACES,SOUNDS,validate} from './settings.js?v=5.5';
+import {FEATURES,EFFECTS,PLACES,SOUNDS,validate} from './settings.js?v=5.5';
 const el=(tag,props={},...children)=>Object.assign(document.createElement(tag),props), add=(parent,...children)=>{parent.append(...children);return parent};
 export async function mountAnlac(root,request,initialNotice=''){
  const panel=el('section',{className:'panel anlac-admin'});root.replaceChildren(panel);
@@ -17,6 +17,7 @@ export async function mountAnlac(root,request,initialNotice=''){
  const [fadeF,fade]=field('Độ mờ icon thao tác trên điện thoại',s.icon_fade,'range',{min:0,max:90,step:5});const fadeText=el('small'),showFade=()=>{fadeText.textContent='Mờ '+fade.value+'% (0% là rõ hoàn toàn, tối đa 90%)'};fade.addEventListener('input',showFade);showFade();fadeF.append(fadeText);
  general.append(titleF,noticeF,fadeF,limitF,wishF,googleF,autoF,chatF,el('small',{textContent:'Lượt và nhật ký lưu trên thiết bị; bật Google không đồng nghĩa xác thực quyền biểu quyết HNNCC.'}));
  const features=section('Bật / tắt tính năng'),flags={};const grid=el('div',{className:'al-grid'});features.append(grid);for(const [k,v] of Object.entries(FEATURES)){const [f,i]=check(v,s.features[k]);flags[k]=i;grid.append(f)}
+ const chars={},charBox=section('Nhân vật: tên, hiệu ứng, liên kết');for(const [k,title] of [['guard','Bảo vệ'],['pickle','CLB Pickleball'],['cafe','Café 17H']]){const c=s.characters[k],[nf,name]=field(title+' · Tên nhân vật',c.name,'text',{maxLength:40}),[lf,link]=field(title+' · Link (https)',c.link,'url'),effect=el('select');for(const [v,text] of Object.entries(EFFECTS))effect.append(el('option',{value:v,textContent:text,selected:v===c.effect}));const ef=el('label',{className:'al-field'});ef.append(el('span',{textContent:title+' · Hiệu ứng'}),effect);charBox.append(nf,ef,lf);chars[k]={name,effect,link}}
  const media=section('Hình ảnh chính điện & nhạc nền'),urls={};
  let uploading=0;
  for(const [k,label,accept] of [['hall_url','Ảnh chính điện','image/png,image/jpeg,image/webp'],['music_url','Nhạc thiền MP3','audio/mpeg,.mp3'],['bgm_url','Nhạc nền game MP3','audio/mpeg,.mp3'],['church_hall_url','Ảnh bên trong nhà thờ','image/png,image/jpeg,image/webp'],['church_music_url','Âm thanh riêng nhà thờ MP3','audio/mpeg,.mp3']]){
@@ -47,7 +48,7 @@ export async function mountAnlac(root,request,initialNotice=''){
  reloadConfig.onclick=()=>{if(uploading)return;if(confirm('Bỏ bản nháp chưa lưu và tải cấu hình mới?'))mountAnlac(root,request)};
  form.onsubmit=async e=>{e.preventDefault();if(uploading){status.textContent='Đợi tải tệp hoàn thành trước khi lưu.';return}save.disabled=true;reloadConfig.disabled=true;form.inert=true;
  try{
-  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),icon_fade:Number(fade.value),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,church_hall_url:urls.church_hall_url.value,church_music_url:urls.church_music_url.value,led_map_version:'eco-v53',led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
+  const draft=validate({...s,title:title.value,notice:notice.value,daily_limit:Number(limit.value),icon_fade:Number(fade.value),characters:Object.fromEntries(Object.entries(chars).map(([k,c])=>[k,{name:c.name.value,effect:c.effect.value,link:c.link.value}])),wishes:wishes.value.split('\n'),show_journal:false,google_login:google.checked,auto_approve:auto.checked,chat_enabled:chat.checked,hall_url:urls.hall_url.value,music_url:urls.music_url.value,bgm_url:urls.bgm_url.value,church_hall_url:urls.church_hall_url.value,church_music_url:urls.church_music_url.value,led_map_version:'eco-v53',led_strips:ledInput.value.trim()?JSON.parse(ledInput.value.trim()):[],features:Object.fromEntries(Object.entries(flags).map(([k,i])=>[k,i.checked])),activities:rows.map(r=>r.read())});
   for(const k of ['hall_url','music_url','bgm_url','church_hall_url','church_music_url'])if(draft[k]&&draft[k]!==s[k]){status.textContent='Đang kiểm tra '+(isImageKind(k)?'ảnh':'âm thanh')+' trước khi lưu…';await testMedia(draft[k],k)}
   let result,rebased=false;
   try{result=await request('save',{revision,settings:draft})}catch(err){

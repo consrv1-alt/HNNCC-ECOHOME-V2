@@ -694,3 +694,8 @@ body.v40-fullscreen #stage.short-hud #game-actions{bottom:calc(30px + var(--chat
 #stage.compact-hud #joy-knob{background:radial-gradient(circle at 35% 28%,#fff,#a8e6cd 40%,#2d8266)!important;box-shadow:0 5px 8px #0008}
 
 #stage #map-layout-toggle{display:none!important}
+#place-toggle{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom));z-index:30;opacity:.8}
+#place-toggle,#place-bar button,#place-card button,#place-card a{border:1px solid #bff0db;border-radius:12px;background:#1f7058;color:#fff;padding:8px 12px;font:600 13px system-ui;white-space:nowrap}
+#place-bar{position:absolute;left:8px;right:8px;bottom:calc(50px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:6px;overflow-x:auto;padding:6px;background:#102f28e6;border-radius:14px}
+#place-card{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fff;color:#123d34;border-radius:16px;box-shadow:0 8px 24px #0006;max-width:94%}
+#place-bar[hidden],#place-card[hidden]{display:none}
