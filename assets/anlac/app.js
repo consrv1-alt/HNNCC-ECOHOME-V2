@@ -40,6 +40,7 @@ function renderMeritUI(){
  if($('merit-next-note'))$('merit-next-note').textContent=`Còn ${lv.toNext} Phước để lên LV.${lv.lv+1} · Hôm nay: +${todayPts} Phước`;
 }
 function gainMerit(kind){
+ if(kind==='chicken'){const d=vnDay();if(meritState.chickenDay!==d){meritState.chickenDay=d;meritState.chickens=0}if(meritState.chickens>=10){game.showMeritFloat('Hôm nay đã đủ 10 lượt Phước bắt gà 🐔',false);return}meritState.chickens++}
  const res=awardMerit(meritState,kind,vnDay());
  renderMeritUI();
  game.showMeritFloat(`+${res.delta} Phước 🪷`,false);

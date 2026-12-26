@@ -1,5 +1,6 @@
 import {installViewport} from './viewport.js?v=5.5';
 import {createPlaces,legendHit} from './places.js?v=1';
+import {createChickens} from './chickens.js?v=1';
 import {createGlobe} from './globe.js?v=2';
 import {createFireworks} from './fireworks.js?v=5.5';
 import {N,E,WORLD_W,WORLD_H,MAP_GUARDS,POND,fishingPoint,cameraCenter,packMapPose,unpackMapPose,at,IS_PORTRAIT,MAP_IMAGE,toPresence,fromPresence} from './map-layout.js?v=5.5';
@@ -128,12 +129,18 @@ function drawBike(a,t,walking,lightsOn){
 
 const guardState={inside:null,last:{}},guards=MAP_GUARDS.map(x=>({...actor('plaza','Bảo vệ',0),p:[x.p[0]+24,x.p[1]-12],guard:x}));
 let guardTimer,guardTalk=null,guardTalkUntil=0;
-function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent=settings.characters.guard.name+' · '+item.name;notice.hidden=false;guardTalk=item.id;if(settings.characters.guard.link)places.card(settings.characters.guard);guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},6500)}
+function showGuard(item){const notice=$('#guard-notice');$('#guard-title').textContent=settings.characters.guard.name+' · '+item.name;notice.hidden=false;guardTalk=item.id;const body=notice.querySelector?.('p'),link=settings.characters.guard.link;if(body){body.textContent=settings.guard_notice;if(link){const a=document.createElement('a');Object.assign(a,{href:link,target:'_blank',rel:'noopener noreferrer',textContent:' Xem chi tiết ↗'});body.appendChild(a)}}guardTalkUntil=performance.now()/1000+5;clearTimeout(guardTimer);guardTimer=setTimeout(()=>{notice.hidden=true},10000)}
 $('#guard-close').onclick=()=>{$('#guard-notice').hidden=true;clearTimeout(guardTimer)};
 const npcs=['a','e','r3','court','s1'].map((k,i)=>actor(k,Object.keys(PEOPLE).filter(k=>k!=='Bảo vệ')[i+1],38+i*4));
 
 const hosts=['pickle','cafe'].filter(k=>N[k]).map(k=>({...actor(k,k==='cafe'?'Thiếu nữ':'Chàng trai',0),role:k}));
-function goPlace(k){if(!N[k])return;stopTour();resetInput();setOverview(false);walkTo(N[k],{k,arrival:()=>{if(k==='pickle'||k==='cafe')places.card(settings.characters[k])}});say('Đang dẫn đường…')}
+function goPlace(k){if(!N[k])return;chase=null;stopTour();resetInput();setOverview(false);walkTo(N[k],{k,arrival:()=>{if(k==='pickle'||k==='cafe')places.card(settings.characters[k])}});say('Đang dẫn đường…')}
+const flock=createChickens({N,E});let chase=null,chaseAge=0,chaseTick=0;
+const tuyen=N.garden?{...actor('garden','Thiếu nữ',0),role:'tuyen'}:null;if(tuyen){tuyen.p=[N.garden[0]-26,N.garden[1]-8];hosts.push(tuyen)}
+function runFlock(dt){flock.update(dt,chase);if(!chase)return;chaseAge+=dt;chaseTick-=dt;
+ if(dist(me.p,chase.p)<34){flock.catch(chase);chase=null;me.path=[];chime([880,1175,1568]);say('🐔 Bắt được gà giúp Bà Tuyền rồi!');meritHook?.('chicken')}else if(chaseAge>15)chase=null;else if(chaseTick<=0){chaseTick=.4;walkTo([...chase.p])}}
+function nameTag(n,text){g.save();g.font='bold 13px system-ui';g.textAlign='center';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#0d3328';g.strokeText(text,n.p[0],n.p[1]-100);g.fillStyle='#fff';g.fillText(text,n.p[0],n.p[1]-100);g.restore()}
+for(const id of ['#joystick','#cv-none'])$(id)?.addEventListener?.('pointerdown',()=>{chase=null});
 const places=createPlaces($('#stage'),goPlace);
 function roleFx(n,c,t){if(c.effect==='none')return;g.save();g.textAlign='center';g.font='15px system-ui';if(c.effect==='ring'){g.strokeStyle='#ffe58a';g.lineWidth=3;g.beginPath();g.ellipse(n.p[0],n.p[1],22+Math.sin(t*4)*4,9,0,0,7);g.stroke()}else for(let i=0;i<4;i++){const q=(t*.5+i/4)%1;g.globalAlpha=1-q;g.fillText(c.effect==='hearts'?'💗':'✨',n.p[0]+Math.sin(i*2.4+t)*20,n.p[1]-45-q*45)}g.restore()}
 // V4.0: Đồng bộ tối đa 50 người chơi thật ngẫu nhiên khi đã đăng nhập Google & được duyệt
@@ -705,6 +712,7 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  for(let i=0;i<18;i++){g.globalAlpha=.25+.25*Math.sin(t*2+i);oval(...fishingPoint(i),10,1.6,'#fff')}g.globalAlpha=1;
  drawStreetPosts(g,lightState.streetLights??lightState.lights,t);
  life(t);drawReleasedFish(t);quota();lotus(t);pet(t,dt);
+ runFlock(dt);flock.draw(g,t,chase);
  [me,...remotes,...npcs,...guards,...hosts].sort((a,b)=>a.p[1]-b.p[1]).forEach(a=>chibi(a,t,a===me?walking:a.isRemote?a.walking:a.path.length>0,a===me));
  drawAtmosphereAndLights(g,lightState,t,getActiveLedStrips(ledEditor));
  ledEditor.drawOverlay(g);
@@ -715,8 +723,8 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold '+(close?14:19)*u+'px system-ui';
   const label=close?s.n:s.n.split(' ')[0];g.lineWidth=3*u;g.strokeStyle='#163c32';g.lineJoin='round';g.strokeText(label,x,y);g.fillStyle='#fff8dc';g.fillText(label,x,y);g.restore();
  }
- guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ '+settings.characters.guard.name);else{g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText('🛡 '+settings.characters.guard.name,n.p[0],n.p[1]+15)}});
- hosts.forEach(n=>{const c=settings.characters[n.role];roleFx(n,c,t);g.font='bold 12px system-ui';g.textAlign='center';g.fillStyle='#183f38';g.fillText(c.name,n.p[0],n.p[1]+15)});guards.forEach(n=>roleFx(n,settings.characters.guard,t));
+ guards.forEach(n=>{if(n.guard.id===guardTalk&&t<guardTalkUntil)bubble(n,'🛡️ '+settings.characters.guard.name);else nameTag(n,'🛡 '+settings.characters.guard.name)});
+ hosts.forEach(n=>{const c=settings.characters[n.role];roleFx(n,c,t);if(n===tuyen&&n.until>t)bubble(n,'Bắt hộ bà con gà! 🐔');else nameTag(n,c.name)});guards.forEach(n=>roleFx(n,settings.characters.guard,t));
  npcs.forEach((n,i)=>{const hi=n.hi>t;if(hi||(t+i*3.3)%16<2.5)bubble(n,hi?'Chào bạn nha 💗':TALK[(i+(t/16|0))%TALK.length])});
  effects(dt,t);
  // Render after atmosphere/particles so the names stay legible at night.
@@ -732,6 +740,8 @@ function frame(ms){requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.05,
  cv.toScene=(px,py)=>viewPoint(px,py,W,H,c,z)}
 
 function tapMap(clientX,clientY){if(!cv.toScene||ledEditor.active)return;stopTour();resetInput();if(globe.visible){setOverview(false);zoom=Math.max(base,IS_PORTRAIT?.62:.85);cam=cameraCenter(me.p,W,H,zoom);return}cv.focus({preventScroll:true});const r=cv.getBoundingClientRect(),p=cv.toScene(clientX-r.left,clientY-r.top);
+ chase=null;const hen=flock.at(p);if(hen){if(ridingBike)toggleBike(false);setOverview(false);chase=hen;chaseAge=chaseTick=0;say('Đuổi theo chú gà nào!');return}
+ if(tuyen&&dist(p,[tuyen.p[0],tuyen.p[1]-42])<36){tuyen.until=performance.now()/1000+5;const c=settings.characters.tuyen;if(c.link)places.card(c);say(c.name+': Bắt hộ bà đàn gà với, có Phước đó cháu!');return}
  const host=hosts.find(n=>dist(p,[n.p[0],n.p[1]-42])<36);if(host){goPlace(host.role);return}
  const legend=!IS_PORTRAIT&&legendHit(p);if(legend){goPlace(legend[2]);return}
  const guard=guards.find(n=>dist(p,[n.p[0],n.p[1]-42])<32);if(guard){showGuard(guard.guard);return}

@@ -2,6 +2,7 @@
 const STORAGE_KEY = 'ecohome-anlac-merit-v1';
 
 export const MERIT_REWARDS = {
+  chicken: 3,
   incense: 15,
   fish: 12,
   tree: 10,

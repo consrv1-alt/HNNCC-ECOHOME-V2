@@ -699,3 +699,4 @@ body.v40-fullscreen #stage.short-hud #game-actions{bottom:calc(30px + var(--chat
 #place-bar{position:absolute;left:8px;right:8px;bottom:calc(50px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:6px;overflow-x:auto;padding:6px;background:#102f28e6;border-radius:14px}
 #place-card{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fff;color:#123d34;border-radius:16px;box-shadow:0 8px 24px #0006;max-width:94%}
 #place-bar[hidden],#place-card[hidden]{display:none}
+#guard-notice a{pointer-events:auto;font-weight:700;text-decoration:underline;color:inherit}
