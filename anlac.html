@@ -4,14 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#123d34">
-<link rel="manifest" href="/assets/anlac/anlac-full.webmanifest">
+<link rel="manifest" href="/assets/anlac/app.webmanifest">
 <link rel="icon" href="/assets/anlac/icon.webp">
 <link rel="apple-touch-icon" href="/assets/anlac/icon.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>An Lạc mỗi ngày | Ecohome Nhơn Bình</title>
-<link rel="stylesheet" href="/assets/anlac/style.css?v=5.5">
+<link rel="stylesheet" href="/assets/anlac/style.css?v=5.6">
 </head>
 <body class="v40-fullscreen">
 <main class="v33 v40">
@@ -36,6 +34,7 @@
     <button type="button" id="in" aria-label="Phóng to">+</button>
     <button type="button" id="out" aria-label="Thu nhỏ">−</button>
     <button type="button" id="follow" aria-pressed="true" title="Định vị nhân vật" aria-label="Định vị nhân vật">📍</button>
+    <button type="button" id="planet-toggle" aria-label="Hành tinh Ecohome 3D" title="Hành tinh Ecohome 3D" aria-pressed="false">🌐</button>
     <button type="button" id="all" aria-label="Bật hoặc tắt toàn cảnh" aria-pressed="false" title="Toàn cảnh">▧</button>
     <button type="button" id="sound" aria-label="Âm thanh hoạt động">🔊</button>
     <button id="bgm" type="button" aria-label="Bật nhạc nền" aria-pressed="false">♪</button>
@@ -43,6 +42,10 @@
   </div>
 </div>
 
+<section id="planet-toolbar" hidden aria-label="Điều khiển hành tinh Ecohome">
+  <strong>Hành tinh Ecohome</strong><small>Kéo để xoay · Chụm/mở hai ngón để zoom</small>
+  <div class="planet-buttons"><button id="planet-out" type="button" aria-label="Zoom xa">−</button><button id="planet-in" type="button" aria-label="Zoom gần">+</button><button id="planet-reset" type="button" aria-label="Xoay về mặt trước">⟳</button><button id="planet-return" type="button">📍 Về nhân vật</button></div>
+</section>
 <aside id="navigation-hud" aria-label="Điều hướng bản đồ">
   <div class="nav-head">
     <button type="button" id="mini-toggle" aria-expanded="true" aria-controls="minimap-body" title="Thu gọn bản đồ nhỏ">⌄ Bản đồ</button>
@@ -140,7 +143,7 @@
   <button type="button" id="interaction-toggle" aria-expanded="false" aria-controls="interaction-panel">✦ Tương tác</button>
 </div>
 
-<div id="guard-notice" hidden role="status"><span class="guard-icon" aria-hidden="true">🛡️</span><div><strong id="guard-title">Chú Lộc BV</strong><p>Khu vực được bảo vệ 24/7. Vui lòng xuất trình giấy tờ.</p><small>Nhắc nhở mô phỏng trong game, không cần gửi giấy tờ.</small></div><button type="button" id="guard-close" aria-label="Đóng lời nhắc">×</button></div>
+<div id="guard-notice" hidden role="status"><span class="guard-icon" aria-hidden="true">🛡️</span><div><strong id="guard-title">Bảo vệ khu dân cư</strong><p>Khu vực được bảo vệ 24/7. Vui lòng xuất trình giấy tờ.</p><small>Nhắc nhở mô phỏng trong game, không cần gửi giấy tờ.</small></div><button type="button" id="guard-close" aria-label="Đóng lời nhắc">×</button></div>
 <p id="action-feedback" role="status" hidden></p>
 <p id="msg" role="status">Chạm đường để đi · Kéo để xem · Chụm để zoom</p>
 
@@ -212,6 +215,5 @@
   <p id="profile-error" role="status"></p>
   <div class="form-buttons"><button type="button" class="quiet" id="cancel">Hủy</button><button id="profile-save" type="submit">Lưu nhân vật</button></div>
 </form></dialog>
-<script type="module" src="/assets/anlac/app.js?v=5.5"></script>
-<script type="module" src="/assets/anlac/mobile-full.js?v=1"></script>
+<script type="module" src="/assets/anlac/app.js?v=5.6"></script>
 </body></html>
