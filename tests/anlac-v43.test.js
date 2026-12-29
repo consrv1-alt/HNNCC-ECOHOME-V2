@@ -24,9 +24,9 @@ test('V4.3 integrates live LED editor and Admin LED config with v=4.3 cache bust
   const html = readFileSync('anlac.html', 'utf8');
   const mg = readFileSync('assets/anlac/map-game.js', 'utf8');
   const admin = readFileSync('assets/anlac/manage.js', 'utf8');
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
-  assert.match(mg, /led-editor\.js\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
+  assert.match(mg, /led-editor\.js\?v=5\.6/);
   assert.match(admin, /led_edit=1/);
   assert.match(admin, /led_strips/);
 });

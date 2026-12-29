@@ -10,6 +10,6 @@ test('V4.6 fixes movement eye-blink bug and renders realistic Koi fish', () => {
   assert.match(mg, /blinkSeed/);
   assert.match(mg, /KOI_PALETTES/);
   assert.match(mg, /function drawKoi/);
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
 });

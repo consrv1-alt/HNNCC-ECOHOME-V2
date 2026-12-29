@@ -27,8 +27,8 @@ test('V4.5 wires bicycle rental, synchronized sky effects, and LV/merit HUD', ()
   assert.ok(html.includes('id="bike-toggle"'));
   assert.ok(html.includes('id="hud-lv-pill"'));
   assert.ok(html.includes('id="merit-bar-fill"'));
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
   assert.match(mg, /export function toggleBike/);
   assert.match(mg, /function drawBike/);
   assert.match(light, /function drawSkyEffects/);

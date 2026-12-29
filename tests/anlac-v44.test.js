@@ -36,6 +36,6 @@ test('V4.4 character customization normalizes options and wires studio UI', () =
   assert.ok(html.includes('id="char-preview"'));
   assert.ok(html.includes('id="char-hair-styles"'));
   assert.ok(html.includes('id="char-robe-colors"'));
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
 });

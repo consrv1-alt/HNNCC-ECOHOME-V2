@@ -23,6 +23,6 @@ test('V4.7 realistic 24h multiply ambient color grading and automatic sparkling 
   assert.match(lightSrc, /globalCompositeOperation = 'multiply'/);
   assert.match(lightSrc, /drawFairyStrings/);
   const html = readFileSync('anlac.html', 'utf8');
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
 });

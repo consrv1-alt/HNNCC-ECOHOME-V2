@@ -27,5 +27,5 @@ test('mobile controls and all dynamic interactions live within stage',()=>{
  assert.match(css,/#joystick[^}]*touch-action:none/);
  for(const event of ['pointerup','pointercancel','lostpointercapture','visibilitychange','blur'])assert.ok(js.includes(event));
  assert.match(js,/setPointerCapture/);assert.match(js,/walkDirection\(N,E/);
- assert.match(html,/app\.js\?v=5\.5/);
+ assert.match(html,/app\.js\?v=5\.6/);
 });

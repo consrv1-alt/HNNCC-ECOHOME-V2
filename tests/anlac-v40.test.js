@@ -10,8 +10,8 @@ test('V4.0 fullscreen layout integrates account HUD and 360 joystick inside stag
     assert.ok(stage.includes('id="' + id + '"'), 'Missing inside #stage: ' + id);
   }
   assert.doesNotMatch(html, /id="dpad"/);
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
 });
 
 test('V4.0 SQL presence RPC enforces service role, approved Google user, and 50-player cap', () => {

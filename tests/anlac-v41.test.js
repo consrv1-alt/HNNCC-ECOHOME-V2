@@ -8,8 +8,8 @@ test('V4.1 includes animated welcome banner inside stage and bumps assets to v=4
   for (const id of ['welcome-banner', 'welcome-avatar', 'welcome-title', 'welcome-sub', 'welcome-close']) {
     assert.ok(stage.includes('id="' + id + '"'), 'Missing in stage: ' + id);
   }
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
 });
 
 test('V4.1 renders seated character on hall scene with 3-bow realistic worship animation', () => {

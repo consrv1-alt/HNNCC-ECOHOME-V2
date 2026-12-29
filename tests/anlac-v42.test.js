@@ -32,9 +32,9 @@ test('V4.2 wires lighting module and time-mode pill into HTML and map-game', () 
   const html = readFileSync('anlac.html', 'utf8');
   const mg = readFileSync('assets/anlac/map-game.js', 'utf8');
   assert.ok(html.includes('id="time-mode"'));
-  assert.match(html, /app\.js\?v=5\.5/);
-  assert.match(html, /style\.css\?v=5\.5/);
-  assert.match(mg, /lighting\.js\?v=5\.5/);
+  assert.match(html, /app\.js\?v=5\.6/);
+  assert.match(html, /style\.css\?v=5\.6/);
+  assert.match(mg, /lighting\.js\?v=5\.6/);
   assert.match(mg, /drawStreetPosts/);
   assert.match(mg, /drawAtmosphereAndLights/);
 });
