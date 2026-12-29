@@ -1,7 +1,13 @@
 'use strict';
-import {mountAnlac} from '../assets/anlac/manage.js?v=5.5';
+import {createOceanLogin} from './ocean-login.js?v=2.9.18';
+import {mountAnlac} from '../assets/anlac/manage.js?v=5.6';
 import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
+const loginMotion=createOceanLogin($('login'));
+const passwordToggle=$('loginShowPassword');
+passwordToggle?.addEventListener('click',()=>{const input=$('password'),show=input.type==='password';input.type=show?'text':'password';passwordToggle.textContent=show?'Ẩn':'Hiện';passwordToggle.setAttribute('aria-pressed',String(show));passwordToggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
+function resetPasswordVisibility(){const p=$('password');p.type='password';if(passwordToggle){passwordToggle.textContent='Hiện';passwordToggle.setAttribute('aria-pressed','false');passwordToggle.setAttribute('aria-label','Hiện mật khẩu')}}
+
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>Number(x||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
 const date=x=>x?new Date(x).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—';
@@ -24,13 +30,13 @@ async function api(action,data={},keepModalOn401=false){
  return result;
 }
 async function run(task){if(busy)return false;busy=true;try{await task();return true}catch(e){toast(e.message||'Có lỗi xảy ra',true);return false}finally{busy=false}}
-function logout(){confReport=null;confData=null;confSelected='';confPage='sessions';confSeq++;keyFilters={status:'pending',q:'',page:1};keyLoadSeq++;token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';if($('dialog').open)$('dialog').close();closeMenu()}
+function logout(){confReport=null;confData=null;confSelected='';confPage='sessions';confSeq++;keyFilters={status:'pending',q:'',page:1};keyLoadSeq++;token='';role='';model=null;tab='overview';$('dashboard').hidden=true;$('login').hidden=false;$('content').innerHTML='';$('password').value='';resetPasswordVisibility();loginMotion.reset();if($('dialog').open)$('dialog').close();closeMenu()}
 function closeMenu(){$('sidebar').classList.remove('open');$('overlay').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');$('adminMore')?.setAttribute('aria-expanded','false')}
 $('menuToggle').onclick=()=>{const x=$('sidebar').classList.toggle('open');$('overlay').hidden=!x;$('menuToggle').setAttribute('aria-expanded',String(x));$('adminMore')?.setAttribute('aria-expanded',String(x))};
 $('overlay').onclick=closeMenu;
 $('logout').onclick=logout;
 $('refresh').onclick=()=>run(async()=>{await load();toast('Dữ liệu đã được cập nhật')});
-$('loginForm').onsubmit=e=>{e.preventDefault();if(busy)return;$('loginBtn').disabled=true;run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;if(role==='super'&&new URLSearchParams(location.search).get('tab')==='anlac')tab='anlac';$('password').value='';await load();$('login').hidden=true;$('dashboard').hidden=false;toast('Đăng nhập thành công')}).finally(()=>{$('loginBtn').disabled=false})};
+$('loginForm').onsubmit=e=>{e.preventDefault();if(busy)return;loginMotion.begin();run(async()=>{const r=await api('login',{email:$('email').value,password:$('password').value});token=r.token;role=r.role;if(role==='super'&&new URLSearchParams(location.search).get('tab')==='anlac')tab='anlac';$('password').value='';resetPasswordVisibility();await load();await loginMotion.success();$('login').hidden=true;$('dashboard').hidden=false;toast('Đăng nhập thành công')}).then(ok=>{if(!ok)loginMotion.reset()}).finally(()=>{$('loginBtn').disabled=false})};
 async function load(){model=await api('summary');render()}
 const button=(label,action,cls='secondary',disabled=false,id='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+(id?'data-id="'+esc(id)+'" ':'')+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
 const pill=(label,type='')=>'<span class="pill '+type+'">'+esc(label)+'</span>';
