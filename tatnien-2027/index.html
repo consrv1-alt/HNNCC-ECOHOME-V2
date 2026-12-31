@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=2.2.0">
+  <link rel="stylesheet" href="./style.css?v=2.5.0">
 </head>
 <body>
   <canvas id="tetFx" aria-hidden="true"></canvas>
@@ -33,7 +33,7 @@
         <p class="hero-sub">Chương trình gặp mặt & tiệc cư dân Ecohome Nhơn Bình</p>
         <div class="chips"><span>📅 <b id="eventDate">Thứ Bảy, 23/01/2027</b></span><span>⏰ <b>15:00 – 21:00</b></span><span>📍 <b id="eventPlace">Sân sinh hoạt chung nội khu</b></span></div>
         <div class="countdown" id="countdown" data-at="2027-01-23T15:00:00+07:00"><div><b>--</b>ngày</div><div><b>--</b>giờ</div><div><b>--</b>phút</div><div><b>--</b>giây</div></div>
-        <div class="cta-row"><a class="gold-cta" href="#register">ĐĂNG KÝ THAM GIA <span>↗</span></a><a class="ghost-cta" href="#schedule">Xem lịch trình</a></div>
+        <div class="cta-row"><a class="gold-cta" href="#register">CHUYỂN KHOẢN ĐĂNG KÝ <span>↗</span></a><a class="ghost-cta" href="#schedule">Xem lịch trình</a></div>
       </div>
     </section>
 
@@ -41,51 +41,31 @@
       <div class="section-kicker">MỘT BUỔI CHIỀU SUM VẦY</div><h2>Lịch trình chương trình</h2>
       <ol class="timeline"><li class="reveal"><i>🍗</i><div><time>15:00 – 17:00</time><h3>Lễ cúng tất niên</h3><p>Dâng mâm cỗ, cầu an lành, tài lộc cho toàn thể tòa nhà.</p></div></li><li class="reveal"><i>📋</i><div><time>17:00 – 17:30</time><h3>Đón tiếp cư dân</h3><p>Đón các hộ gia đình, ổn định khu vực bàn tiệc.</p></div></li><li class="reveal"><i>🎤</i><div><time>17:30 – 18:00</time><h3>Khai mạc & chúc Tết</h3><p>Đại diện BQT & BQL phát biểu, tri ân và chúc Tết cư dân.</p></div></li><li class="reveal"><i>🎸</i><div><time>18:00 – 20:00</time><h3>Khai tiệc & giao lưu văn nghệ</h3><p>Tiệc liên hoan, văn nghệ cư dân, lì xì các cháu thiếu nhi.</p></div></li><li class="reveal"><i>🎁</i><div><time>20:00 – 20:30</time><h3>Bốc thăm may mắn</h3><p>Bốc thăm trúng thưởng, trao quà cho cư dân may mắn.</p></div></li><li class="reveal"><i>📸</i><div><time>20:30 – 21:00</time><h3>Chụp ảnh lưu niệm & bế mạc</h3><p>Chụp ảnh tập thể, kết thúc và dọn dẹp vệ sinh chung.</p></div></li></ol>
       <div class="notes">
-        <article class="reveal"><h3>👨‍👩‍👧 Đăng ký tham gia</h3><p>Đăng ký số người và tiết mục văn nghệ qua Trưởng tầng trước ngày <b>16/01/2027</b>.</p></article>
+        <article class="reveal"><h3>👨‍👩‍👧 Đăng ký tham gia</h3><p>Chuyển khoản với nội dung <b>MÃ CĂN_SỐ NGƯỜI_UNG HO TATNIEN2027</b> trước ngày <b>16/01/2027</b>. Tiết mục văn nghệ báo Trưởng tầng.</p></article>
         <article class="reveal"><h3>🤝 Kinh phí & lưu ý</h3><p>Tự nguyện, xã hội hóa và đóng góp của cư dân (không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p></article>
       </div>
       <a class="poster reveal" href="./hero-tet-2027.webp?v=2301" target="_blank" rel="noopener"><img src="./hero-tet-2027.webp?v=2301" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy"><span>Chạm để xem poster đầy đủ ↗</span></a>
     </section>
 
-    <section class="register-layout" id="register">
-      <div class="register-intro">
-        <div class="section-kicker">THAM GIA CÙNG CHÚNG TÔI</div>
-        <h2>Đăng ký giữ chỗ<br><span>cho gia đình bạn</span></h2>
-        <p>Vui lòng nhập thông tin chính xác để Ban Quản Trị xác thực cư dân và tổng hợp danh sách tham dự.</p>
-        <div class="trust-list">
-          <div><span>01</span><p><b>Xác thực căn hộ</b><small>Mã căn và mã xác thực do BQT cấp.</small></p></div>
-          <div><span>02</span><p><b>Nhận mã thanh toán</b><small>Mỗi đăng ký có nội dung chuyển khoản riêng.</small></p></div>
-          <div><span>03</span><p><b>Nhận vé QR</b><small>Vé được xác nhận sau khi BQT đối soát thanh toán.</small></p></div>
-        </div>
-      </div>
-
+    <section class="register-layout pay-only" id="register">
       <section class="form-card">
-        <div class="form-head"><div><span class="form-icon">🧧</span><h2>Thông tin đăng ký</h2><p>Các mục có dấu * là bắt buộc</p><p id="feeLabel" class="fee-label"></p></div><span class="secure-tag">🔒 BẢO MẬT</span></div><div id="eventNotice" class="notice" hidden></div>
-        <div id="closedNotice" class="notice warning" hidden>Hiện tại cổng đăng ký đang tạm đóng. BQT sẽ thông báo khi mở đăng ký.</div>
-        <form id="registrationForm" autocomplete="on">
-          <label>Họ và tên <b>*</b><input name="full_name" required minlength="2" maxlength="100" placeholder="Nhập họ và tên người đại diện"></label>
-          <div class="form-grid">
-            <label>Số điện thoại <b>*</b><input name="phone" required inputmode="tel" autocomplete="tel" pattern="[0-9+ .()-]{9,18}" maxlength="18" placeholder="09xx xxx xxx"></label>
-            <label>Mã căn hộ <b>*</b><input name="apartment" required maxlength="24" autocapitalize="characters" placeholder="Ví dụ: B1-0716"></label>
-          </div>
-          <div class="form-grid">
-            <label>Người lớn <b>*</b><input name="adults" type="number" inputmode="numeric" required min="0" max="20" step="1" value="1"></label>
-            <label>Trẻ em<input name="children" type="number" inputmode="numeric" min="0" max="20" step="1" value="0"></label>
-          </div>
-          <p class="party" id="partyTotal" aria-live="polite"></p>
-          <label>Mã xác thực cư dân <b>*</b><input name="verification_code" required minlength="4" maxlength="40" autocomplete="one-time-code" placeholder="Nhập mã xác thực do BQT cấp"><small>Mã xác thực dùng để kiểm tra đăng ký thuộc cư dân Ecohome.</small></label>
-          <label>Mã giao dịch thanh toán <span class="optional">(nếu đã chuyển khoản)</span><input name="payment_txn" maxlength="80" placeholder="Nhập mã tham chiếu giao dịch ngân hàng nếu đã thanh toán"></label>
-          <label class="agree"><input type="checkbox" name="agree" required><span>Tôi xác nhận thông tin đăng ký là chính xác và đồng ý để BQT sử dụng thông tin cho công tác tổ chức, đối soát và check-in tiệc tất niên.</span></label>
-          <button class="submit-btn" type="submit" id="submitBtn"><span>GỬI ĐĂNG KÝ</span><b>→</b></button>
-          <p class="form-foot">Thông tin chỉ phục vụ chương trình Tất niên Ecohome Nhơn Bình 2027.</p>
-        </form>
-        <div id="resultPanel" class="result-panel" hidden aria-live="polite"></div>
+        <h2>🧧 Đăng ký bằng chuyển khoản</h2>
+        <p>Không cần điền mẫu. Chỉ cần chuyển khoản với nội dung:</p>
+        <p class="party">MÃ CĂN_SỐ NGƯỜI_UNG HO TATNIEN2027</p>
+        <p class="pay-hint">Ví dụ: <b>B1-0716_4_UNG HO TATNIEN2027</b></p>
+        <div class="pay-inputs">
+          <label>Mã căn hộ<input id="apt" maxlength="12" autocapitalize="characters" placeholder="B1-0716"></label>
+          <label>Số người tham gia<input id="qty" type="number" inputmode="numeric" min="1" max="20" value="1"></label>
+        </div>
+        <div id="bankBox" class="bank-box" aria-live="polite">Đang tải thông tin tài khoản…</div>
       </section>
     </section>
 
+    <section class="guest-list" id="list"><h2>📋 Danh sách căn hộ đã đăng ký</h2><p class="party" id="listTotal">Đang tải danh sách…</p><input id="listFind" placeholder="Tìm mã căn, ví dụ B1-0716"><div class="guest-scroll"><table><thead><tr><th>STT</th><th>Căn hộ</th><th>Số người</th></tr></thead><tbody id="listBody"></tbody></table></div></section>
+
     <footer class="footer"><b>BAN QUẢN TRỊ NHÀ CHUNG CƯ ECOHOME NHƠN BÌNH</b><span>Không gian sống xanh · Cộng đồng an lành · Kết nối bền vững</span></footer>
   </main>
-  <script type="module" src="./app.js?v=2.2.0"></script>
-  <a class="float-cta" href="#register">🧧 Đăng ký ngay</a>
+  <script type="module" src="./app.js?v=2.5.0"></script>
+  <a class="float-cta" href="#register">🧧 Chuyển khoản</a>
 </body>
 </html>
