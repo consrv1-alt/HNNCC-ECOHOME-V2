@@ -31,3 +31,16 @@ th{position:sticky;top:0}tbody tr:hover{background:#fff8e8}
 .csv-box p{margin:0;font-size:11px;color:#7a6760;line-height:1.5}
 .csv-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .csv-mode{border:1px solid #ddd5cc;border-radius:8px;background:#fff;padding:9px 10px;font:600 11px inherit;color:#2e1820;min-height:40px}
+
+/* v3.3 - Quản lý Logo Nhà Tài Trợ (Lồng đèn 2 bên web) */
+.sponsor-preview-wrap{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:radial-gradient(circle at 20% 50%,#8d1b26,#481019);color:#ffe7a3;border:1px solid #e9ce8d}
+.mini-lantern{flex:0 0 64px;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;padding:7px;background:radial-gradient(circle at 32% 28%,rgba(255,246,210,.28),rgba(182,38,44,.22) 60%,rgba(74,10,19,.34));border:2px solid rgba(248,217,141,.85);box-shadow:0 0 16px rgba(245,209,123,.38);overflow:hidden}
+.mini-lantern img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+.sponsor-list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.sponsor-card-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid #eadfd2;background:#faf7f2}
+.sponsor-card-item .mini-lantern{flex:0 0 54px;width:54px;height:54px;background:radial-gradient(circle at 32% 28%,#a51e27,#4a0a13)}
+.sponsor-card-meta{flex:1;min-width:0}
+.sponsor-card-meta strong{display:block;font-size:12px;color:#2e1820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sponsor-card-meta small{display:block;font-size:10px;color:#7a6760;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sponsor-card-actions{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.sponsor-card-actions button{font-size:10px;padding:5px 8px;min-height:28px}

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./tatnien.css?v=3.2.0">
+  <link rel="stylesheet" href="./tatnien.css?v=3.3.0">
 </head>
 <body>
   <div class="wrap">
@@ -174,7 +174,65 @@
       </div>
     </section>
 
-    <!-- 3. Cấu hình thông tin chuyển khoản & sự kiện -->
+        <!-- 3. Quản lý Logo Nhà Tài Trợ (Lồng đèn tròn 2 bên web) -->
+    <section class="card" id="sponsorsCard">
+      <div class="card-title">
+        <div>
+          <h2>🏮 Quản lý Logo Nhà Tài Trợ (Lồng đèn tròn 2 bên web)</h2>
+          <p>Tải lên logo nhà tài trợ (PNG nền trong suốt hoặc JPG/WebP) để hiển thị trong khung lồng đèn tròn dọc 2 bên trang Tất niên.</p>
+        </div>
+        <span class="state open" id="sponsorCountBadge">0 nhà tài trợ</span>
+      </div>
+
+      <form id="sponsorForm" class="grid grid-3" autocomplete="off">
+        <input type="hidden" id="sEditId">
+        <label>
+          Tên nhà tài trợ *
+          <input id="sName" required maxlength="80" placeholder="VD: Cà phê Ecohome / Anh Minh B1">
+        </label>
+        <label>
+          Vị trí lồng đèn
+          <select id="sSide">
+            <option value="auto">Tự động chia đều 2 bên</option>
+            <option value="left">Cột lồng đèn bên TRÁI</option>
+            <option value="right">Cột lồng đèn bên PHẢI</option>
+          </select>
+        </label>
+        <label>
+          Hạng tài trợ / Ghi chú ngắn
+          <input id="sTier" maxlength="50" placeholder="VD: Tài trợ Vàng / 2.000.000đ">
+        </label>
+        <label>
+          Chọn file Logo từ máy (PNG/JPG/WebP)
+          <input id="sLogoFile" type="file" accept="image/*">
+        </label>
+        <label>
+          Hoặc dán đường dẫn ảnh Logo (URL)
+          <input id="sLogoUrl" type="url" placeholder="https://... (nếu không up file)">
+        </label>
+        <label>
+          Liên kết khi bấm vào logo (tùy chọn)
+          <input id="sLink" type="url" placeholder="https://facebook.com/... hoặc Zalo">
+        </label>
+
+        <div class="wide sponsor-preview-wrap">
+          <div class="mini-lantern" id="sPreviewOrb"><span>🏮</span></div>
+          <div>
+            <strong id="sPreviewName" style="display:block;font-size:13px">Xem trước lồng đèn nhà tài trợ</strong>
+            <small id="sPreviewHint" style="color:#f1d9c2;font-size:11px">Ảnh tải lên sẽ tự động tối ưu kích thước (240×240, giữ nền trong suốt) để lưu gọn trong file participants.json.</small>
+          </div>
+        </div>
+
+        <div class="actions wide">
+          <button class="primary" type="submit" id="saveSponsorBtn">🏮 Lưu logo nhà tài trợ</button>
+          <button class="secondary" type="button" id="cancelSponsorEditBtn" hidden>Hủy sửa</button>
+        </div>
+      </form>
+
+      <div class="sponsor-list-grid" id="sponsorListGrid"></div>
+    </section>
+
+    <!-- 4. Cấu hình thông tin chuyển khoản & sự kiện -->
     <section class="card">
       <div class="card-title">
         <div>
@@ -231,6 +289,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./tatnien.js?v=3.2.0"></script>
+  <script type="module" src="./tatnien.js?v=3.3.0"></script>
 </body>
 </html>

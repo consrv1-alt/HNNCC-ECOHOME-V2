@@ -14,7 +14,8 @@ const defaultState=()=>({
     account_name:'',
     notice:'Mức đóng góp 400.000 đồng/người, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch).'
   },
-  participants:[]
+  participants:[],
+  sponsors:[]
 });
 
 let state=defaultState();
@@ -437,6 +438,13 @@ function buildPublicPayload(){
   return {
     updated_at:new Date().toISOString(),
     config:state.config,
+    sponsors:state.sponsors.map(s=>({
+      name:s.name,
+      side:s.side||'auto',
+      tier:s.tier||'',
+      url:s.url||'',
+      logo:s.logo||''
+    })),
     participants:state.participants.map(p=>({
       apartment_code:p.apartment_code,
       full_name:p.full_name,
@@ -467,11 +475,13 @@ $('#importJsonFile').addEventListener('change',async e=>{
   try{
     const j=JSON.parse(await file.text());
     if(j.config)state.config=Object.assign(state.config,j.config);
+    if(Array.isArray(j.sponsors))state.sponsors=j.sponsors.map(normalizeSponsor).filter(Boolean);
     const arr=Array.isArray(j)?j:(j.participants||j.list||[]);
     state.participants=arr.map(normalizeRow).filter(x=>x.apartment_code||x.full_name);
     saveLocal();
     fillConfigForm();
     renderTable();
+    renderSponsorsAdmin();
     toast(`Đã nạp ${state.participants.length} căn hộ từ file JSON`);
   }catch(err){
     alert('File JSON không hợp lệ: '+err.message);
@@ -544,6 +554,7 @@ $('#filterSearch').addEventListener('input',renderTable);
       const parsed=JSON.parse(saved);
       if(parsed?.config)state.config=Object.assign(state.config,parsed.config);
       if(Array.isArray(parsed?.participants))state.participants=parsed.participants.map(normalizeRow);
+      if(Array.isArray(parsed?.sponsors))state.sponsors=parsed.sponsors.map(normalizeSponsor).filter(Boolean);
     }
   }catch(_){}
 
@@ -553,6 +564,7 @@ $('#filterSearch').addEventListener('input',renderTable);
       if(r.ok){
         const j=await r.json();
         if(j?.config)state.config=Object.assign(state.config,j.config);
+        if(!state.sponsors.length&&Array.isArray(j?.sponsors))state.sponsors=j.sponsors.map(normalizeSponsor).filter(Boolean);
         const arr=Array.isArray(j)?j:(j.participants||[]);
         if(arr.length)state.participants=arr.map(normalizeRow);
       }
@@ -572,4 +584,168 @@ $('#filterSearch').addEventListener('input',renderTable);
   fillConfigForm();
   resetForm();
   renderTable();
+  renderSponsorsAdmin();
 })();
+
+// ===== QUẢN LÝ LOGO NHÀ TÀI TRỢ (LỒNG ĐÈN TRÒN 2 BÊN) =====
+let pendingLogoData='';
+
+function normalizeSponsor(s){
+  if(!s||typeof s!=='object')return null;
+  return {
+    id:s.id||uid(),
+    name:String(s.name||'').trim(),
+    side:['left','right','auto'].includes(s.side)?s.side:'auto',
+    tier:String(s.tier||'').trim(),
+    url:String(s.url||'').trim(),
+    logo:String(s.logo||'').trim()
+  };
+}
+
+function compressLogoFile(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('Không đọc được file ảnh'));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error('File ảnh không hợp lệ'));
+      img.onload=()=>{
+        const maxSide=240;
+        const scale=Math.min(1,maxSide/Math.max(img.width||1,img.height||1));
+        const cw=Math.max(1,Math.round(img.width*scale));
+        const ch=Math.max(1,Math.round(img.height*scale));
+        const cv=document.createElement('canvas');
+        cv.width=cw;cv.height=ch;
+        const ctx=cv.getContext('2d');
+        ctx.clearRect(0,0,cw,ch);
+        ctx.drawImage(img,0,0,cw,ch);
+        let dataUrl=cv.toDataURL('image/webp',0.86);
+        if(!dataUrl.startsWith('data:image/webp'))dataUrl=cv.toDataURL('image/png');
+        resolve(dataUrl);
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateSponsorPreview(){
+  const logo=pendingLogoData||$('#sLogoUrl').value.trim();
+  const name=$('#sName').value.trim()||'Xem trước lồng đèn nhà tài trợ';
+  const orb=$('#sPreviewOrb');
+  orb.innerHTML=logo?`<img src="${esc(logo)}" alt="${esc(name)}">`:'<span>🏮</span>';
+  $('#sPreviewName').textContent=name;
+}
+
+function resetSponsorForm(){
+  $('#sponsorForm').reset();
+  $('#sEditId').value='';
+  pendingLogoData='';
+  $('#saveSponsorBtn').textContent='🏮 Lưu logo nhà tài trợ';
+  $('#cancelSponsorEditBtn').hidden=true;
+  updateSponsorPreview();
+}
+
+function renderSponsorsAdmin(){
+  const grid=$('#sponsorListGrid');
+  const badge=$('#sponsorCountBadge');
+  if(!grid)return;
+  badge.textContent=`${state.sponsors.length} nhà tài trợ`;
+  if(!state.sponsors.length){
+    grid.innerHTML='<p class="muted" style="grid-column:1/-1;margin:4px 0">Chưa có logo nhà tài trợ nào. Hãy tải logo ở form phía trên để hiển thị vào lồng đèn tròn 2 bên web.</p>';
+    return;
+  }
+  const sideLabel={auto:'Tự động 2 bên',left:'Bên TRÁI',right:'Bên PHẢI'};
+  grid.innerHTML=state.sponsors.map(s=>`
+    <div class="sponsor-card-item">
+      <div class="mini-lantern">${s.logo?`<img src="${esc(s.logo)}" alt="${esc(s.name)}">`:'<span>🏮</span>'}</div>
+      <div class="sponsor-card-meta">
+        <strong>${esc(s.name)}</strong>
+        <small>${sideLabel[s.side]||'Tự động 2 bên'}${s.tier?' · '+esc(s.tier):''}</small>
+        <div class="sponsor-card-actions">
+          <button class="secondary" type="button" data-sact="side" data-sid="${s.id}">⇄ Đổi bên</button>
+          <button class="secondary" type="button" data-sact="edit" data-sid="${s.id}">Sửa</button>
+          <button class="secondary danger" type="button" data-sact="del" data-sid="${s.id}">Xóa</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+$('#sLogoFile')?.addEventListener('change',async e=>{
+  const file=e.target.files?.[0];
+  if(!file)return;
+  try{
+    pendingLogoData=await compressLogoFile(file);
+    $('#sLogoUrl').value='';
+    updateSponsorPreview();
+    toast('Đã nạp & tối ưu logo nhà tài trợ ✓');
+  }catch(err){
+    alert(err.message);
+  }
+});
+$('#sLogoUrl')?.addEventListener('input',()=>{pendingLogoData='';updateSponsorPreview()});
+$('#sName')?.addEventListener('input',updateSponsorPreview);
+$('#cancelSponsorEditBtn')?.addEventListener('click',resetSponsorForm);
+
+$('#sponsorForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=$('#sEditId').value.trim();
+  const name=$('#sName').value.trim();
+  const logo=pendingLogoData||$('#sLogoUrl').value.trim();
+  if(!name){toast('Vui lòng nhập tên nhà tài trợ');return}
+  if(!logo){toast('Vui lòng chọn file ảnh logo hoặc dán đường dẫn ảnh');return}
+  const item=normalizeSponsor({
+    id:id||undefined,
+    name,
+    side:$('#sSide').value,
+    tier:$('#sTier').value,
+    url:$('#sLink').value,
+    logo
+  });
+  if(id){
+    const idx=state.sponsors.findIndex(x=>x.id===id);
+    if(idx>-1)state.sponsors[idx]=item;
+    toast(`Đã cập nhật nhà tài trợ ${item.name}`);
+  }else{
+    state.sponsors.push(item);
+    toast(`Đã thêm logo ${item.name} vào lồng đèn 2 bên ✓`);
+  }
+  saveLocal();
+  renderSponsorsAdmin();
+  resetSponsorForm();
+});
+
+$('#sponsorListGrid')?.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-sact]');
+  if(!btn)return;
+  const {sact,sid}=btn.dataset;
+  const idx=state.sponsors.findIndex(x=>x.id===sid);
+  if(idx<0)return;
+  const s=state.sponsors[idx];
+  if(sact==='del'){
+    if(!confirm(`Xóa logo nhà tài trợ "${s.name}"?`))return;
+    state.sponsors.splice(idx,1);
+    saveLocal();
+    renderSponsorsAdmin();
+    toast(`Đã xóa ${s.name}`);
+  }else if(sact==='side'){
+    const order=['auto','left','right'];
+    s.side=order[(order.indexOf(s.side||'auto')+1)%order.length];
+    saveLocal();
+    renderSponsorsAdmin();
+    toast(`Đã chuyển vị trí ${s.name}`);
+  }else if(sact==='edit'){
+    $('#sEditId').value=s.id;
+    $('#sName').value=s.name;
+    $('#sSide').value=s.side||'auto';
+    $('#sTier').value=s.tier||'';
+    $('#sLink').value=s.url||'';
+    if(s.logo.startsWith('data:')){pendingLogoData=s.logo;$('#sLogoUrl').value=''}
+    else{pendingLogoData='';$('#sLogoUrl').value=s.logo}
+    $('#saveSponsorBtn').textContent='💾 Cập nhật logo';
+    $('#cancelSponsorEditBtn').hidden=false;
+    updateSponsorPreview();
+    $('#sponsorsCard').scrollIntoView({behavior:'smooth'});
+  }
+});
