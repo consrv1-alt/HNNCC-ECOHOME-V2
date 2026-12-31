@@ -4,7 +4,7 @@
 
 /* v2 */
 .hero2{display:grid;grid-template-columns:1fr 1fr;border:2px solid #f8d98d88;border-radius:28px;overflow:hidden;background:linear-gradient(150deg,#9d1a22,#4a0a13);box-shadow:0 24px 70px #1c050a99}
-.hero2-art{min-height:520px;background:url(./hero-tet-2027.webp?v=2.4.0) center 17%/cover;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.hero2-art{min-height:520px;background:url(./hero-tet-2027.webp?v=2.6.0) center 17%/cover;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .hero2-copy{align-self:center;padding:34px;text-align:center}
 .hero2 h1{font-family:'Playfair Display',serif;font-size:clamp(40px,6vw,68px);line-height:1.05;margin:14px 0;color:#ffe7a3;text-shadow:0 3px 0 #9c6418,0 10px 28px #000a}
 .hero2 h1 em{font-style:normal;display:inline-block;background:linear-gradient(100deg,#fff6cf 30%,#e8a62f 50%,#fff6cf 70%) 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:shine 4s linear infinite}
@@ -81,3 +81,10 @@
 .refresh-btn:disabled{opacity:.6;cursor:wait}
 @media(max-width:920px){.thamgia-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.card-light{padding:17px;border-radius:17px}.stats-row{grid-template-columns:repeat(3,1fr);gap:7px}.stat-box{padding:9px 5px}.stat-box b{font-size:17px}.p-table{min-width:420px;font-size:11px}}
+
+/* v2.5 - Per-person fee calculator */
+.memo-inputs{display:grid;grid-template-columns:1.2fr .8fr;gap:10px}
+.memo-amount-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e6c57d;border-radius:10px;padding:9px 12px;font-size:12px}
+.memo-amount-row span{color:#7a625b;font-weight:700}
+.memo-amount-row strong{color:#8b1720;font-size:16px;font-weight:900}
+@media(max-width:560px){.memo-inputs{grid-template-columns:1fr}}

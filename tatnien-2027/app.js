@@ -11,7 +11,6 @@ let settings={
   notice:''
 };
 let allParticipants=[];
-let activeFilter='all';
 
 const api=async(action,data={})=>{
   const r=await fetch('/api/tatnien',{
@@ -27,25 +26,38 @@ const api=async(action,data={})=>{
 
 const money=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0)+' đ';
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stripVN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+
+function getPeopleCount(){
+  const n=Math.floor(Number($('#memoPeople')?.value)||1);
+  return Math.min(20,Math.max(1,n));
+}
 
 function buildMemo(){
   const raw=($('#memoApt')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
-  return raw?`TATNIEN ${raw}`:'TATNIEN [MA CAN HO]';
+  const people=getPeopleCount();
+  return raw?`TATNIEN ${raw} ${people}N`:`TATNIEN [MA CAN HO] ${people}N`;
 }
 
 function updateTransferQr(){
   const c=settings||{};
-  const fee=Number(c.fee)||400000;
+  const feePerPerson=Number(c.fee)||400000;
+  const people=getPeopleCount();
+  const totalAmount=feePerPerson*people;
   const memo=buildMemo();
+
+  $('#calcFormula').textContent=`${people} người × ${money(feePerPerson)}`;
+  $('#transferTotalAmount').textContent=money(totalAmount);
   $('#transferMemoText').textContent=memo;
+
   const img=$('#vietQrImg');
   const hint=$('#qrHint');
-  if(fee>0&&c.bank_id&&c.bank_account){
-    const addInfo=memo.includes('[')?'TATNIEN ECOHOME':memo;
-    const p=new URLSearchParams({amount:String(fee),addInfo,accountName:c.account_name||''});
+  if(totalAmount>0&&c.bank_id&&c.bank_account){
+    const addInfo=memo.includes('[')?`TATNIEN ECOHOME ${people}N`:memo;
+    const p=new URLSearchParams({amount:String(totalAmount),addInfo,accountName:c.account_name||''});
     img.src=`https://img.vietqr.io/image/${encodeURIComponent(c.bank_id)}-${encodeURIComponent(c.bank_account)}-compact2.png?${p}`;
     img.hidden=false;
-    hint.textContent='Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh (tự điền số tiền và nội dung).';
+    hint.textContent='Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh (tự điền đúng tổng số tiền và nội dung).';
   }else{
     img.hidden=true;
     hint.textContent='Mã VietQR sẽ tự động hiển thị ngay khi BQT cập nhật thông tin ngân hàng trong mục Quản trị.';
@@ -62,8 +74,8 @@ function paintConfig(c){
   const fee=Number(settings.fee)||400000;
   $('#eventDate').textContent=settings.event_date||'Thứ Bảy, 23/01/2027 (16 tháng Chạp)';
   $('#eventPlace').textContent=settings.event_place||'Nhà sinh hoạt cộng đồng Ecohome Nhơn Bình';
-  $('#feeBadge').textContent=money(fee)+' / hộ';
-  $('#feeValue').textContent=money(fee)+' / hộ';
+  $('#feeBadge').textContent=money(fee)+' / người';
+  $('#feeValue').textContent=money(fee)+' / người';
   $('#bankName').textContent=settings.bank_name||'BQT sẽ cập nhật';
   $('#bankAccount').textContent=settings.bank_account||'BQT sẽ cập nhật';
   $('#accountName').textContent=settings.account_name||'BQT sẽ cập nhật';
@@ -73,16 +85,72 @@ function paintConfig(c){
   updateTransferQr();
 }
 
+function parseCsvText(text){
+  const clean=String(text||'').replace(/^\uFEFF/,'').trim();
+  if(!clean)return [];
+  const firstLine=clean.split(/\r?\n/)[0]||'';
+  const delim=(firstLine.split(';').length>firstLine.split(',').length)?';':',';
+  const rows=[];let cur=[],val='',inQ=false;
+  for(let i=0;i<clean.length;i++){
+    const ch=clean[i];
+    if(inQ){
+      if(ch==='"'&&clean[i+1]==='"'){val+='"';i++}
+      else if(ch==='"')inQ=false;
+      else val+=ch;
+    }else{
+      if(ch==='"')inQ=true;
+      else if(ch===delim){cur.push(val.trim());val=''}
+      else if(ch==='\n'){cur.push(val.trim());rows.push(cur);cur=[];val=''}
+      else if(ch!=='\r')val+=ch;
+    }
+  }
+  if(val.length||cur.length){cur.push(val.trim());rows.push(cur)}
+  if(rows.length<2)return [];
+  const headers=rows[0].map(stripVN);
+  const idxOf=keys=>headers.findIndex(h=>keys.some(k=>h.includes(k)));
+  const iApt=idxOf(['can ho','ma can','apartment','apt']);
+  const iName=idxOf(['ho ten','ho va ten','dai dien','ten','full_name','name']);
+  const iAdults=idxOf(['nguoi lon','adult']);
+  const iChildren=idxOf(['tre em','child']);
+  const iTotal=idxOf(['tong nguoi','so nguoi','attendee']);
+  const iAmt=idxOf(['so tien','tien','amount','dong gop']);
+  const iStatus=idxOf(['trang thai','status']);
+  const iNote=idxOf(['ghi chu','note']);
+  const out=[];
+  for(let r=1;r<rows.length;r++){
+    const cols=rows[r];
+    if(!cols||cols.every(c=>!c))continue;
+    const apt=iApt>=0?cols[iApt]:cols[1]||cols[0]||'';
+    const name=iName>=0?cols[iName]:cols[2]||cols[1]||'';
+    if(!apt&&!name)continue;
+    const adults=iAdults>=0?Number(cols[iAdults])||0:0;
+    const children=iChildren>=0?Number(cols[iChildren])||0:0;
+    const total=iTotal>=0?Number(cols[iTotal])||0:(adults+children||1);
+    const amtRaw=iAmt>=0?String(cols[iAmt]||'').replace(/[^0-9]/g,''):'';
+    out.push({
+      apartment_code:apt,
+      full_name:name,
+      adults:adults||total,
+      children,
+      attendees:Math.max(adults+children,total),
+      payment_status:'paid',
+      amount:amtRaw?Number(amtRaw):undefined,
+      note:iNote>=0?cols[iNote]:''
+    });
+  }
+  return out;
+}
+
 function normalizeItem(x){
+  const feeUnit=Number(settings.fee)||400000;
   const apt=String(x.apartment_code||x.apartment||x.can_ho||'').trim().toUpperCase();
   const name=String(x.full_name||x.name||x.ho_ten||'Cư dân').trim();
   const adults=Math.max(0,Number(x.adults??x.nguoi_lon??0)||0);
   const children=Math.max(0,Number(x.children??x.tre_em??0)||0);
-  const attendees=Math.max(adults+children,Number(x.attendees??x.so_nguoi??0)||0);
-  const rawStatus=String(x.payment_status||x.status||x.trang_thai||'').toLowerCase();
-  const paid=Boolean(x.paid===true||['paid','confirmed','approved','done','da_dong','đã đóng','đã xác nhận'].includes(rawStatus));
-  const amount=Number(x.amount??x.so_tien??(paid?(settings.fee||400000):0))||0;
-  return {apt,name,adults,children,attendees,paid,amount,note:String(x.note||x.ghi_chu||'').trim()};
+  const attendees=Math.max(adults+children,Number(x.attendees??x.so_nguoi??0)||0,1);
+  const rawAmt=x.amount??x.so_tien;
+  const amount=(rawAmt!==undefined&&rawAmt!==null&&rawAmt!=='')?Math.max(0,Number(rawAmt)||0):(attendees*feeUnit);
+  return {apt,name,adults,children,attendees,paid:true,amount,note:String(x.note||x.ghi_chu||'').trim()};
 }
 
 function renderParticipants(){
@@ -96,7 +164,7 @@ function renderParticipants(){
     totalPeople+=p.attendees;
     if(p.paid){
       paidCount++;
-      totalCollected+=p.amount>0?p.amount:feeUnit;
+      totalCollected+=p.amount>0?p.amount:(p.attendees*feeUnit);
     }
   }
   $('#statApts').textContent=String(allParticipants.length);
@@ -106,8 +174,6 @@ function renderParticipants(){
   $('#statTotalFee').textContent=money(totalCollected);
 
   const filtered=allParticipants.filter(p=>{
-    if(activeFilter==='paid'&&!p.paid)return false;
-    if(activeFilter==='pending'&&p.paid)return false;
     if(q&&!p.apt.toLowerCase().includes(q)&&!p.name.toLowerCase().includes(q))return false;
     return true;
   });
@@ -124,18 +190,20 @@ function renderParticipants(){
 
   const rows=filtered.map((p,idx)=>{
     const peopleText=p.adults||p.children?`<b>${p.attendees}</b> <span style="color:#7c635c">(${p.adults} NL${p.children?`, ${p.children} TE`:''})</span>`:`<b>${p.attendees||1}</b>`;
-    const badge=p.paid?'<span class="status-pill status-paid">✓ Đã đóng phí</span>':'<span class="status-pill status-pending">⏳ Chờ đối soát</span>';
+    const amtText=p.amount>0?`<b>${money(p.amount)}</b>`:'<span style="color:#8c746c">—</span>';
+    const badge='<span class="status-pill status-paid">✓ Đã đóng</span>';
     return `<tr>
       <td>${idx+1}</td>
       <td><span class="apt-tag">${escapeHtml(p.apt||'—')}</span></td>
       <td><b>${escapeHtml(p.name)}</b>${p.note?`<div style="font-size:10px;color:#7c635c;margin-top:2px">${escapeHtml(p.note)}</div>`:''}</td>
       <td>${peopleText}</td>
+      <td>${amtText}</td>
       <td>${badge}</td>
     </tr>`;
   }).join('');
 
   wrap.innerHTML=`<table class="p-table">
-    <thead><tr><th>#</th><th>Căn hộ</th><th>Đại diện hộ gia đình</th><th>Số người</th><th>Trạng thái</th></tr></thead>
+    <thead><tr><th>#</th><th>Căn hộ</th><th>Đại diện hộ gia đình</th><th>Số người</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
@@ -147,7 +215,7 @@ async function fetchAllData(){
     let list=null;
     let cfg=null;
 
-    // 1. Thử đọc từ file participants.json (Admin xuất/đẩy lên host)
+    // 1. Đọc từ file participants.json
     try{
       const r=await fetch('./participants.json?t='+Date.now(),{cache:'no-store'});
       if(r.ok){
@@ -158,7 +226,18 @@ async function fetchAllData(){
       }
     }catch(_){}
 
-    // 2. Thử đồng bộ từ API /api/tatnien nếu có
+    // 2. Nếu chưa có danh sách, thử đọc từ ./participants.csv
+    if(!list){
+      try{
+        const r=await fetch('./participants.csv?t='+Date.now(),{cache:'no-store'});
+        if(r.ok){
+          const parsed=parseCsvText(await r.text());
+          if(parsed.length)list=parsed;
+        }
+      }catch(_){}
+    }
+
+    // 3. Thử đồng bộ từ API /api/tatnien nếu có
     try{
       const apiCfg=await api('config');
       if(apiCfg){
@@ -178,7 +257,7 @@ async function fetchAllData(){
       }
     }
 
-    // 3. Dự phòng đọc dữ liệu xem trước trên cùng trình duyệt (Admin nhập thủ công)
+    // 4. Dự phòng xem trước trên cùng trình duyệt (Admin nhập thủ công)
     if(!list){
       try{
         const raw=localStorage.getItem(LS_KEY);
@@ -201,6 +280,7 @@ async function fetchAllData(){
 }
 
 $('#memoApt')?.addEventListener('input',updateTransferQr);
+$('#memoPeople')?.addEventListener('input',updateTransferQr);
 $('#copyMemoBtn')?.addEventListener('click',async()=>{
   const text=$('#transferMemoText').textContent;
   await navigator.clipboard.writeText(text);
@@ -214,13 +294,6 @@ $('#copyAccBtn')?.addEventListener('click',async()=>{
   setTimeout(()=>b.textContent='Sao chép STK',1800);
 });
 $('#searchParticipant')?.addEventListener('input',renderParticipants);
-$('#filterPills')?.addEventListener('click',e=>{
-  const btn=e.target.closest('.filter-pill');
-  if(!btn)return;
-  activeFilter=btn.dataset.filter||'all';
-  document.querySelectorAll('.filter-pill').forEach(x=>x.classList.toggle('active',x===btn));
-  renderParticipants();
-});
 $('#refreshListBtn')?.addEventListener('click',fetchAllData);
 
 fetchAllData();

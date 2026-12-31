@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=2.4.0">
+  <link rel="stylesheet" href="./style.css?v=2.6.0">
 </head>
 <body>
   <canvas id="tetFx" aria-hidden="true"></canvas>
@@ -109,11 +109,11 @@
         </article>
         <article class="reveal">
           <h3>🤝 Kinh phí &amp; tài trợ</h3>
-          <p>Mỗi hộ đóng góp <b>400.000 đồng</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
+          <p>Mức đóng góp <b>400.000 đồng / người</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
         </article>
       </div>
-      <a class="poster reveal" href="./hero-tet-2027.webp?v=2.4.0" target="_blank" rel="noopener">
-        <img src="./hero-tet-2027.webp?v=2.4.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
+      <a class="poster reveal" href="./hero-tet-2027.webp?v=2.6.0" target="_blank" rel="noopener">
+        <img src="./hero-tet-2027.webp?v=2.6.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
         <span>Chạm để xem poster đầy đủ ↗</span>
       </a>
     </section>
@@ -122,7 +122,7 @@
       <div class="section-head">
         <div class="section-kicker">CÔNG KHAI · MINH BẠCH</div>
         <h2>Thông tin chuyển khoản &amp; Danh sách tham gia</h2>
-        <p>Cư dân chuyển khoản đóng góp kinh phí theo đúng cú pháp để Ban Quản Trị đối soát và cập nhật công khai vào danh sách tham dự.</p>
+        <p>Cư dân chuyển khoản đóng góp kinh phí (400.000 đ/người) theo đúng cú pháp để Ban Quản Trị đối soát và cập nhật công khai vào danh sách tham dự.</p>
       </div>
 
       <div class="thamgia-grid">
@@ -136,7 +136,7 @@
                 <p>Thu – chi công khai minh bạch</p>
               </div>
             </div>
-            <span class="fee-badge" id="feeBadge">400.000 đ / hộ</span>
+            <span class="fee-badge" id="feeBadge">400.000 đ / người</span>
           </div>
 
           <div id="eventNotice" class="notice warning" hidden style="margin-bottom:14px"></div>
@@ -159,19 +159,29 @@
             </div>
             <div class="bank-row">
               <span>Mức đóng góp</span>
-              <strong id="feeValue" style="color:#8b1720">400.000 đ / hộ</strong>
+              <strong id="feeValue" style="color:#8b1720">400.000 đ / người</strong>
             </div>
           </div>
 
           <div class="memo-helper">
-            <label>
-              Nhập mã căn hộ để tạo nội dung &amp; mã QR chuyển khoản nhanh:
-              <input id="memoApt" type="text" maxlength="20" autocapitalize="characters" placeholder="Ví dụ: B1-0716">
-            </label>
+            <div class="memo-inputs">
+              <label>
+                Mã căn hộ:
+                <input id="memoApt" type="text" maxlength="20" autocapitalize="characters" placeholder="Ví dụ: B1-0716">
+              </label>
+              <label>
+                Số người tham gia:
+                <input id="memoPeople" type="number" inputmode="numeric" min="1" max="20" step="1" value="1">
+              </label>
+            </div>
+            <div class="memo-amount-row">
+              <span id="calcFormula">1 người × 400.000 đ</span>
+              <strong id="transferTotalAmount">400.000 đ</strong>
+            </div>
             <div class="memo-preview">
               <div>
                 <small>NỘI DUNG CHUYỂN KHOẢN</small>
-                <b id="transferMemoText">TATNIEN [MA CAN HO]</b>
+                <b id="transferMemoText">TATNIEN [MA CAN HO] 1N</b>
               </div>
               <button class="copy-btn-sm" id="copyMemoBtn" type="button">Sao chép nội dung</button>
             </div>
@@ -179,7 +189,7 @@
 
           <div class="qr-box" id="qrBox">
             <img id="vietQrImg" alt="Mã QR chuyển khoản VietQR" hidden>
-            <p id="qrHint">Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh và chính xác nội dung.</p>
+            <p id="qrHint">Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh và chính xác số tiền, nội dung.</p>
           </div>
         </article>
 
@@ -209,18 +219,14 @@
             </div>
             <div class="stat-box">
               <b id="statPaid">0</b>
-              <span>Đã đóng phí</span>
+              <span>Đã đóng</span>
               <small id="statTotalFee">0 đ</small>
             </div>
           </div>
 
           <div class="list-toolbar">
             <input class="search-input" id="searchParticipant" type="search" placeholder="Tìm theo mã căn hộ hoặc họ tên...">
-            <div class="filter-pills" id="filterPills">
-              <button class="filter-pill active" type="button" data-filter="all">Tất cả</button>
-              <button class="filter-pill" type="button" data-filter="paid">Đã đóng phí</button>
-              <button class="filter-pill" type="button" data-filter="pending">Chờ đối soát</button>
-            </div>
+
           </div>
 
           <div class="table-wrap" id="participantsTableWrap">
@@ -237,7 +243,7 @@
 
     <footer class="footer"><b>BAN QUẢN TRỊ NHÀ CHUNG CƯ ECOHOME NHƠN BÌNH</b><span>Không gian sống xanh · Cộng đồng an lành · Kết nối bền vững</span></footer>
   </main>
-  <script type="module" src="./app.js?v=2.4.0"></script>
+  <script type="module" src="./app.js?v=2.6.0"></script>
   <a class="float-cta" href="#thamgia">💳 Chuyển khoản &amp; DS</a>
 </body>
 </html>
