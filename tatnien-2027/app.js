@@ -11,6 +11,74 @@ let settings={
   notice:''
 };
 let allParticipants=[];
+let allSponsors=[];
+
+function normalizeSponsor(s){
+  if(!s||typeof s!=='object')return null;
+  const logo=String(s.logo||s.image||s.logo_url||'').trim();
+  const name=String(s.name||s.title||'Nhà tài trợ').trim();
+  const side=['left','right','auto'].includes(String(s.side||'auto').toLowerCase())?String(s.side||'auto').toLowerCase():'auto';
+  const url=String(s.url||s.link||'').trim();
+  const tier=String(s.tier||s.note||'').trim();
+  if(!logo&&!name)return null;
+  return {logo,name,side,url,tier};
+}
+
+function lanternItemHtml(s,isPlaceholder=false){
+  const tag=(!isPlaceholder&&s.url)?'a':'div';
+  const attrs=(!isPlaceholder&&s.url)?` href="${escapeHtml(s.url)}" target="_blank" rel="noopener"`:'';
+  const inner=s.logo
+    ?`<img src="${escapeHtml(s.logo)}" alt="${escapeHtml(s.name)}" loading="lazy">`
+    :`<div class="lantern-placeholder"><span>🏮</span>${escapeHtml(s.name||'Tài trợ')}</div>`;
+  const titleAttr=escapeHtml(s.tier?`${s.name} · ${s.tier}`:s.name);
+  return `<${tag} class="sponsor-lantern"${attrs} title="${titleAttr}">
+    <span class="lantern-cord" aria-hidden="true"></span>
+    <span class="lantern-cap" aria-hidden="true"></span>
+    <div class="lantern-orb">${inner}</div>
+    <span class="lantern-cap lantern-cap-bot" aria-hidden="true"></span>
+    <span class="lantern-tassel" aria-hidden="true"></span>
+    ${!isPlaceholder&&s.name?`<span class="lantern-name">${escapeHtml(s.name)}</span>`:''}
+    ${!isPlaceholder&&s.tier?`<span class="lantern-tier">${escapeHtml(s.tier)}</span>`:''}
+  </${tag}>`;
+}
+
+function renderSponsors(){
+  const leftRail=$('#sponsorRailLeft');
+  const rightRail=$('#sponsorRailRight');
+  const mobileSec=$('#sponsorMobileSection');
+  const mobileRow=$('#sponsorMobileRow');
+  if(!leftRail||!rightRail)return;
+
+  if(!allSponsors.length){
+    const ph=[{name:'Nhà tài trợ',logo:''},{name:'Đồng hành',logo:''}];
+    leftRail.innerHTML=ph.map(x=>lanternItemHtml(x,true)).join('');
+    rightRail.innerHTML=ph.map(x=>lanternItemHtml(x,true)).join('');
+    if(mobileSec&&mobileRow){
+      mobileRow.innerHTML=ph.map(x=>lanternItemHtml(x,true)).join('');
+      mobileSec.hidden=false;
+    }
+    return;
+  }
+
+  const leftItems=[],rightItems=[];
+  let autoToggle=0;
+  for(const s of allSponsors){
+    if(s.side==='left')leftItems.push(s);
+    else if(s.side==='right')rightItems.push(s);
+    else{
+      if(autoToggle%2===0)leftItems.push(s);
+      else rightItems.push(s);
+      autoToggle++;
+    }
+  }
+  leftRail.innerHTML=leftItems.map(x=>lanternItemHtml(x,false)).join('');
+  rightRail.innerHTML=rightItems.map(x=>lanternItemHtml(x,false)).join('');
+  if(mobileSec&&mobileRow){
+    mobileRow.innerHTML=allSponsors.map(x=>lanternItemHtml(x,false)).join('');
+    mobileSec.hidden=false;
+  }
+}
+
 
 const api=async(action,data={})=>{
   const r=await fetch('/api/tatnien',{
@@ -214,13 +282,17 @@ async function fetchAllData(){
   try{
     let list=null;
     let cfg=null;
+    let sponsors=null;
+    let remoteTime=0;
 
     // 1. Đọc từ file participants.json
     try{
       const r=await fetch('./participants.json?t='+Date.now(),{cache:'no-store'});
       if(r.ok){
         const j=await r.json();
+        if(j&&j.updated_at)remoteTime=Date.parse(j.updated_at)||0;
         if(j&&j.config)cfg=j.config;
+        if(j&&Array.isArray(j.sponsors)&&j.sponsors.length)sponsors=j.sponsors;
         const arr=Array.isArray(j)?j:(j.participants||j.list);
         if(Array.isArray(arr)&&arr.length)list=arr;
       }
@@ -242,6 +314,7 @@ async function fetchAllData(){
       const apiCfg=await api('config');
       if(apiCfg){
         cfg=Object.assign({},cfg||{},apiCfg);
+        if(Array.isArray(apiCfg.sponsors)&&apiCfg.sponsors.length)sponsors=apiCfg.sponsors;
         const embedded=apiCfg.participants||apiCfg.registrations||apiCfg.list;
         if(Array.isArray(embedded)&&embedded.length)list=embedded;
       }
@@ -257,21 +330,24 @@ async function fetchAllData(){
       }
     }
 
-    // 4. Dự phòng xem trước trên cùng trình duyệt (Admin nhập thủ công)
-    if(!list){
-      try{
-        const raw=localStorage.getItem(LS_KEY);
-        if(raw){
-          const saved=JSON.parse(raw);
-          if(saved?.config)cfg=Object.assign({},cfg||{},saved.config);
-          if(Array.isArray(saved?.participants)&&saved.participants.length)list=saved.participants;
-        }
-      }catch(_){}
-    }
+    // 4. Ưu tiên dữ liệu mới hơn từ Admin trên cùng trình duyệt (hoặc dự phòng khi file JSON trống)
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(raw){
+        const saved=JSON.parse(raw);
+        const localTime=Date.parse(saved?.updated_at||'')||0;
+        const useLocal=localTime>remoteTime;
+        if((useLocal||!cfg)&&saved?.config)cfg=Object.assign({},cfg||{},saved.config);
+        if((useLocal||!list)&&Array.isArray(saved?.participants)&&saved.participants.length)list=saved.participants;
+        if((useLocal||!sponsors)&&Array.isArray(saved?.sponsors)&&saved.sponsors.length)sponsors=saved.sponsors;
+      }
+    }catch(_){}
 
     paintConfig(cfg||settings);
     allParticipants=(list||[]).map(normalizeItem).filter(x=>x.apt||x.name);
+    allSponsors=(sponsors||[]).map(normalizeSponsor).filter(Boolean);
     renderParticipants();
+    renderSponsors();
     const now=new Date();
     $('#listUpdatedAt').textContent='Cập nhật lúc '+now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' · '+now.toLocaleDateString('vi-VN');
   }finally{
@@ -296,7 +372,9 @@ $('#copyAccBtn')?.addEventListener('click',async()=>{
 $('#searchParticipant')?.addEventListener('input',renderParticipants);
 $('#refreshListBtn')?.addEventListener('click',fetchAllData);
 
+renderSponsors();
 fetchAllData();
+addEventListener('storage',e=>{if(e.key===LS_KEY)fetchAllData()});
 
 // Lightweight 3D-feel Tet ambience: parallax sparks and fireworks, no external animation library.
 const canvas=$('#tetFx'),ctx=canvas.getContext('2d');let w=0,h=0,particles=[],last=0;

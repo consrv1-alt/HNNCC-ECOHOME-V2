@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=2.6.0">
+  <link rel="stylesheet" href="./style.css?v=2.8.0">
 </head>
 <body>
   <canvas id="tetFx" aria-hidden="true"></canvas>
-  <div class="lantern lantern-a" aria-hidden="true">🏮</div>
-  <div class="lantern lantern-b" aria-hidden="true">🏮</div>
-  <div class="lantern lantern-c" aria-hidden="true">🏮</div>
+  <!-- Khung lồng đèn tròn trong suốt dọc 2 bên hiển thị logo Nhà tài trợ -->
+  <aside class="sponsor-rail sponsor-rail-left" id="sponsorRailLeft" aria-label="Nhà tài trợ bên trái"></aside>
+  <aside class="sponsor-rail sponsor-rail-right" id="sponsorRailRight" aria-label="Nhà tài trợ bên phải"></aside>
   <div id="petals" aria-hidden="true"></div>
   <main class="page-shell">
     <header class="topbar">
@@ -47,6 +47,12 @@
           <a class="ghost-cta" href="#schedule">Xem lịch trình</a>
         </div>
       </div>
+    </section>
+
+    <section class="sponsor-mobile-section" id="sponsorMobileSection">
+      <div class="section-kicker">TRI ÂN ĐỒNG HÀNH</div>
+      <h3>Đơn vị tài trợ Tất niên 2027</h3>
+      <div class="sponsor-mobile-row" id="sponsorMobileRow"></div>
     </section>
 
     <section class="schedule" id="schedule">
@@ -112,8 +118,8 @@
           <p>Mức đóng góp <b>400.000 đồng / người</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
         </article>
       </div>
-      <a class="poster reveal" href="./hero-tet-2027.webp?v=2.6.0" target="_blank" rel="noopener">
-        <img src="./hero-tet-2027.webp?v=2.6.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
+      <a class="poster reveal" href="./hero-tet-2027.webp?v=2.8.0" target="_blank" rel="noopener">
+        <img src="./hero-tet-2027.webp?v=2.8.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
         <span>Chạm để xem poster đầy đủ ↗</span>
       </a>
     </section>
@@ -241,9 +247,9 @@
       </div>
     </section>
 
-    <footer class="footer"><b>BAN QUẢN TRỊ NHÀ CHUNG CƯ ECOHOME NHƠN BÌNH</b><span>Không gian sống xanh · Cộng đồng an lành · Kết nối bền vững</span></footer>
+        <footer class="footer"><b>BAN QUẢN TRỊ NHÀ CHUNG CƯ ECOHOME NHƠN BÌNH</b><span>Không gian sống xanh · Cộng đồng an lành · Kết nối bền vững</span></footer>
   </main>
-  <script type="module" src="./app.js?v=2.6.0"></script>
+  <script type="module" src="./app.js?v=2.8.0"></script>
   <a class="float-cta" href="#thamgia">💳 Chuyển khoản &amp; DS</a>
 </body>
 </html>
