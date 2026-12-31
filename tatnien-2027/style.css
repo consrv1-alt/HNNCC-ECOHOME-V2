@@ -4,7 +4,7 @@
 
 /* v2 */
 .hero2{display:grid;grid-template-columns:1fr 1fr;border:2px solid #f8d98d88;border-radius:28px;overflow:hidden;background:linear-gradient(150deg,#9d1a22,#4a0a13);box-shadow:0 24px 70px #1c050a99}
-.hero2-art{min-height:520px;background:url(./hero-tet-2027.webp?v=2.6.0) center 17%/cover;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.hero2-art{min-height:520px;background:url(./hero-tet-2027.webp?v=2.7.0) center 17%/cover;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .hero2-copy{align-self:center;padding:34px;text-align:center}
 .hero2 h1{font-family:'Playfair Display',serif;font-size:clamp(40px,6vw,68px);line-height:1.05;margin:14px 0;color:#ffe7a3;text-shadow:0 3px 0 #9c6418,0 10px 28px #000a}
 .hero2 h1 em{font-style:normal;display:inline-block;background:linear-gradient(100deg,#fff6cf 30%,#e8a62f 50%,#fff6cf 70%) 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:shine 4s linear infinite}
@@ -88,3 +88,34 @@
 .memo-amount-row span{color:#7a625b;font-weight:700}
 .memo-amount-row strong{color:#8b1720;font-size:16px;font-weight:900}
 @media(max-width:560px){.memo-inputs{grid-template-columns:1fr}}
+
+/* v2.7 - Khung lồng đèn tròn trong suốt dọc 2 bên hiển thị logo Nhà tài trợ */
+.sponsor-rail{position:fixed;top:68px;bottom:24px;z-index:4;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:14px;width:112px;pointer-events:none;overflow-y:auto;scrollbar-width:none;padding:6px 4px 16px}
+.sponsor-rail::-webkit-scrollbar{display:none}
+.sponsor-rail-left{left:10px}
+.sponsor-rail-right{right:10px}
+.sponsor-lantern{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#ffe7a3;transform-origin:top center;animation:lanternSwing 5.4s ease-in-out infinite;transition:transform .25s ease}
+.sponsor-lantern:nth-child(even){animation-delay:-2.4s;animation-duration:6.1s}
+.sponsor-lantern:hover{transform:scale(1.07);z-index:6}
+.lantern-cord{width:2px;height:16px;background:linear-gradient(180deg,rgba(248,217,141,.35),#f5d17b);box-shadow:0 0 6px rgba(245,209,123,.5)}
+.lantern-cap{width:38px;height:8px;border-radius:6px 6px 2px 2px;background:linear-gradient(90deg,#a66c1a,#ffe9a3 50%,#a66c1a);border:1px solid rgba(255,244,200,.7);box-shadow:0 2px 8px rgba(0,0,0,.35);position:relative;z-index:2}
+.lantern-cap-bot{width:32px;height:7px;border-radius:2px 2px 6px 6px;margin-top:-2px}
+.lantern-orb{position:relative;width:86px;height:86px;margin-top:-2px;border-radius:50%;display:grid;place-items:center;padding:10px;background:radial-gradient(circle at 32% 28%,rgba(255,246,210,.28),rgba(182,38,44,.22) 58%,rgba(74,10,19,.34));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:2px solid rgba(248,217,141,.78);box-shadow:0 0 22px rgba(245,209,123,.32),inset 0 0 18px rgba(255,240,187,.24);overflow:hidden;transition:box-shadow .25s ease,border-color .25s ease}
+.sponsor-lantern:hover .lantern-orb{border-color:#fff0bb;box-shadow:0 0 30px rgba(255,224,130,.58),inset 0 0 22px rgba(255,246,210,.36)}
+.lantern-orb:before,.lantern-orb:after{content:"";position:absolute;inset:3px 16px;border-radius:50%;border:1px solid rgba(255,233,163,.22);pointer-events:none}
+.lantern-orb:after{inset:3px 28px;border-color:rgba(255,233,163,.16)}
+.lantern-orb img{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;border-radius:50%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35))}
+.lantern-placeholder{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:rgba(255,235,179,.82);font-size:9px;font-weight:800;line-height:1.25;letter-spacing:.04em}
+.lantern-placeholder span{font-size:20px;margin-bottom:2px;opacity:.9}
+.lantern-tassel{width:3px;height:18px;background:linear-gradient(180deg,#f5d17b,#d83c3c 45%,rgba(245,209,123,.65));border-radius:0 0 4px 4px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lantern-tassel:before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#f5d17b;box-shadow:0 0 6px rgba(245,209,123,.6)}
+.lantern-name{margin-top:4px;max-width:104px;padding:2px 7px;border-radius:10px;background:rgba(48,12,18,.62);border:1px solid rgba(245,209,123,.38);color:#ffe7a3;font-size:9.5px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(4px)}
+.lantern-tier{font-size:8.5px;color:#f4d17b;opacity:.85;margin-top:2px;text-align:center;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes lanternSwing{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
+
+/* Responsive cho màn hình nhỏ hơn 1360px: hiện dải lồng đèn ngang gọn gàng không che nội dung */
+.sponsor-mobile-section{margin:10px 8px 26px;padding:22px 16px;border-radius:20px;border:1px solid #f5d17b55;background:rgba(52,10,16,.48);text-align:center;backdrop-filter:blur(6px)}
+.sponsor-mobile-section h3{font-family:'Playfair Display',serif;font-size:22px;color:#ffe7a3;margin:6px 0 16px}
+.sponsor-mobile-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px}
+@media(min-width:1360px){.sponsor-mobile-section{display:none!important}}
+@media(max-width:1359px){.sponsor-rail{display:none!important}}
