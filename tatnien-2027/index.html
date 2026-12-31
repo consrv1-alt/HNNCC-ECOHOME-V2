@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=3.1.0">
+  <link rel="stylesheet" href="./style.css?v=3.2.0">
 </head>
 <body>
   <canvas id="tetFx" aria-hidden="true"></canvas>
@@ -121,8 +121,8 @@
           <p>Mức đóng góp <b>400.000 đồng / người</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
         </article>
       </div>
-      <a class="poster reveal" href="./hero-tet-2027.webp?v=3.1.0" target="_blank" rel="noopener">
-        <img src="./hero-tet-2027.webp?v=3.1.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
+      <a class="poster reveal" href="./hero-tet-2027.webp?v=3.2.0" target="_blank" rel="noopener">
+        <img src="./hero-tet-2027.webp?v=3.2.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
         <span>Chạm để xem poster đầy đủ ↗</span>
       </a>
     </section>
@@ -283,10 +283,10 @@
       <div class="adm-dialog-head">
         <div>
           <h3 id="admPanelTitle">🧧 Quản trị Tất niên Ecohome 2027</h3>
-          <p>Mọi thay đổi hiển thị ngay · Bấm <b>☁️ Đồng bộ 1 chạm</b> để tự động cập nhật công khai lên GitHub</p>
+          <p>Mọi thay đổi hiển thị ngay · Đồng bộ tức thì qua <b>Supabase</b> — mọi điện thoại thấy ngay lập tức</p>
         </div>
         <div class="adm-head-btns">
-          <button class="adm-btn-primary adm-btn-sm" type="button" id="admSyncGithubTop">☁️ Đồng bộ 1 chạm</button>
+          <button class="adm-btn-primary adm-btn-sm" type="button" id="admSyncSbTop">☁️ Đồng bộ Supabase</button>
           <button class="adm-btn-sec adm-btn-sm" type="button" id="admExportJsonTop">⬇️ Tải JSON</button>
           <button class="adm-btn-sec adm-btn-sm" type="button" id="admLogoutBtn">🚪 Đăng xuất</button>
           <button class="adm-close" type="button" data-close="adminPanelModal" aria-label="Đóng">✕</button>
@@ -390,26 +390,18 @@
             <label class="adm-wide">Thông báo nổi bật<textarea id="admCNotice" rows="2"></textarea></label>
             <div class="adm-sync-box adm-wide">
               <div class="adm-sync-head">
-                <strong>☁️ Cấu hình Đồng bộ 1 chạm lên GitHub</strong>
-                <small id="admSyncStatus">Chưa cấu hình GitHub Token</small>
-              </div>
-              <div class="adm-grid-3">
-                <label>Kho GitHub (owner/repo)<input id="admGhRepo" value="consrv1-alt/HNNCC-ECOHOME-V2" placeholder="consrv1-alt/HNNCC-ECOHOME-V2"></label>
-                <label>Nhánh (Branch)<input id="admGhBranch" value="main" placeholder="main"></label>
-                <label>Đường dẫn file dữ liệu<input id="admGhPath" value="tatnien-2027/participants.json" placeholder="tatnien-2027/participants.json"></label>
-                <label class="adm-wide">GitHub Personal Access Token (chỉ lưu riêng trên máy này, không xuất công khai)
-                  <input id="admGhToken" type="password" placeholder="Dán mã ghp_... hoặc github_pat_... (quyền Contents: Read &amp; Write)">
-                </label>
+                <strong>⚡ Đồng bộ tức thì qua Supabase</strong>
+                <small id="admSyncStatus">Sẵn sàng đồng bộ Supabase ✓</small>
               </div>
               <label class="adm-check-row">
-                <input type="checkbox" id="admGhAutoSync" checked>
-                <span>Tự động đồng bộ lên GitHub mỗi khi bấm Lưu danh sách / Logo / Cấu hình</span>
+                <input type="checkbox" id="admSbAutoSync" checked>
+                <span>Tự động đồng bộ lên Supabase ngay mỗi khi bấm Lưu danh sách / Logo / Cấu hình</span>
               </label>
             </div>
 
             <div class="adm-actions adm-wide">
-              <button class="adm-btn-primary" type="submit">💾 Lưu cấu hình &amp; Token</button>
-              <button class="adm-btn-primary" type="button" id="admSyncGithubBtn">☁️ Đồng bộ 1 chạm ngay</button>
+              <button class="adm-btn-primary" type="submit">💾 Lưu cấu hình</button>
+              <button class="adm-btn-primary" type="button" id="admSyncSbBtn">☁️ Đồng bộ Supabase ngay</button>
               <button class="adm-btn-sec" type="button" id="admImportJsonBtn">⬆️ Nạp file JSON</button>
               <input type="file" id="admImportJsonFile" accept=".json,application/json" hidden>
             </div>
@@ -420,7 +412,7 @@
   </div>
 
   <div class="adm-toast" id="admToast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=3.1.0"></script>
+  <script type="module" src="./app.js?v=3.2.0"></script>
   <a class="float-cta" href="#thamgia">💳 Chuyển khoản &amp; DS</a>
 </body>
 </html>

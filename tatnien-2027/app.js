@@ -285,18 +285,34 @@ async function fetchAllData(){
     let sponsors=null;
     let remoteTime=0;
 
-    // 1. Đọc từ file participants.json
+    // 0. Ưu tiên đọc dữ liệu trực tiếp từ Supabase (/api/tatnien-sync)
     try{
-      const r=await fetch('./participants.json?t='+Date.now(),{cache:'no-store'});
+      const r=await fetch('/api/tatnien-sync?t='+Date.now(),{cache:'no-store'});
       if(r.ok){
         const j=await r.json();
-        if(j&&j.updated_at)remoteTime=Date.parse(j.updated_at)||0;
-        if(j&&j.config)cfg=j.config;
-        if(j&&Array.isArray(j.sponsors)&&j.sponsors.length)sponsors=j.sponsors;
-        const arr=Array.isArray(j)?j:(j.participants||j.list);
-        if(Array.isArray(arr)&&arr.length)list=arr;
+        if(j&&!j.error){
+          if(j.updated_at)remoteTime=Date.parse(j.updated_at)||0;
+          if(j.config)cfg=j.config;
+          if(Array.isArray(j.sponsors))sponsors=j.sponsors;
+          if(Array.isArray(j.participants))list=j.participants;
+        }
       }
     }catch(_){}
+
+    // 1. Dự phòng đọc từ file participants.json nếu Supabase chưa có dữ liệu
+    if(!list&&!sponsors){
+      try{
+        const r=await fetch('./participants.json?t='+Date.now(),{cache:'no-store'});
+        if(r.ok){
+          const j=await r.json();
+          if(j&&j.updated_at)remoteTime=Math.max(remoteTime,Date.parse(j.updated_at)||0);
+          if(!cfg&&j&&j.config)cfg=j.config;
+          if(j&&Array.isArray(j.sponsors)&&j.sponsors.length)sponsors=j.sponsors;
+          const arr=Array.isArray(j)?j:(j.participants||j.list);
+          if(Array.isArray(arr)&&arr.length)list=arr;
+        }
+      }catch(_){}
+    }
 
     // 2. Nếu chưa có danh sách, thử đọc từ ./participants.csv
     if(!list){
@@ -610,6 +626,394 @@ $('#adminLoginForm')?.addEventListener('submit',e=>{
     sessionStorage.setItem(SESSION_KEY,'1');
     $('#adminLoginModal').hidden=true;
     updateAdminBtnState();
+
+function checkAdminHash(){
+  if(location.hash==='#admin'){
+    $('#openAdminBtn')?.click();
+  }
+}
+addEventListener('hashchange',checkAdminHash);
+setTimeout(checkAdminHash,150);
+
+    openAdminPanel();
+    admToast('Đăng nhập Quản trị thành công ✓');
+  }else{
+    $('#adminLoginErr').hidden=false;
+  }
+});
+
+$('#admLogoutBtn')?.addEventListener('click',()=>{
+  sessionStorage.removeItem(SESSION_KEY);
+  $('#adminPanelModal').hidden=true;
+  updateAdminBtnState();
+
+function checkAdminHash(){
+  if(location.hash==='#admin'){
+    $('#openAdminBtn')?.click();
+  }
+}
+addEventListener('hashchange',checkAdminHash);
+setTimeout(checkAdminHash,150);
+
+  admToast('Đã đăng xuất Quản trị');
+});
+
+$('#admTabs')?.addEventListener('click',e=>{
+  const tab=e.target.closest('.adm-tab');
+  if(!tab)return;
+  const target=tab.dataset.tab;
+  document.querySelectorAll('.adm-tab').forEach(x=>x.classList.toggle('active',x===tab));
+  document.querySelectorAll('.adm-pane').forEach(x=>x.classList.toggle('active',x.dataset.pane===target));
+});
+
+$('#admAdults')?.addEventListener('input',admRecalcAmount);
+$('#admChildren')?.addEventListener('input',admRecalcAmount);
+
+$('#admPartForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=$('#admEditId').value.trim();
+  const apt=$('#admApt').value.trim().toUpperCase();
+  const name=$('#admName').value.trim();
+  const phone=$('#admPhone').value.trim();
+  const adults=Math.max(0,Number($('#admAdults').value)||0);
+  const children=Math.max(0,Number($('#admChildren').value)||0);
+  const attendees=Math.max(1,adults+children);
+  const amount=Math.max(0,Number($('#admAmount').value)||0);
+  const note=$('#admNote').value.trim();
+  if(!apt||!name){admToast('Vui lòng nhập Mã căn hộ và Họ tên');return}
+  const item={id:id||uid(),apt,name,phone,adults,children,attendees,paid:true,amount,note};
+  if(id){
+    const idx=allParticipants.findIndex(x=>x.id===id);
+    if(idx>-1)allParticipants[idx]=item;
+    admToast(`Đã cập nhật căn hộ ${apt} ✓`);
+  }else{
+    const dup=allParticipants.findIndex(x=>x.apt===apt);
+    if(dup>-1){
+      if(!confirm(`Căn hộ ${apt} đã có. Cập nhật đè thông tin mới?`))return;
+      item.id=allParticipants[dup].id||uid();
+      allParticipants[dup]=item;
+    }else{
+      allParticipants.unshift(item);
+    }
+    admToast(`Đã thêm căn hộ ${apt} ✓`);
+  }
+  saveAndRefreshLive();
+  resetAdmPartForm();
+  $('#admApt').focus();
+});
+
+$('#admCancelPartBtn')?.addEventListener('click',resetAdmPartForm);
+
+$('#admPartTbody')?.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-pact]');
+  if(!btn)return;
+  const {pact,pid}=btn.dataset;
+  const idx=allParticipants.findIndex(x=>x.id===pid);
+  if(idx<0)return;
+  const p=allParticipants[idx];
+  if(pact==='del'){
+    if(!confirm(`Xóa căn hộ ${p.apt} (${p.name})?`))return;
+    allParticipants.splice(idx,1);
+    saveAndRefreshLive();
+    admToast(`Đã xóa căn hộ ${p.apt}`);
+  }else if(pact==='edit'){
+    $('#admEditId').value=p.id;
+    $('#admApt').value=p.apt;
+    $('#admName').value=p.name;
+    $('#admPhone').value=p.phone||'';
+    $('#admAdults').value=String(p.adults);
+    $('#admChildren').value=String(p.children);
+    $('#admAmount').value=String(p.amount);
+    $('#admNote').value=p.note||'';
+    $('#admSavePartBtn').textContent='💾 Cập nhật căn hộ';
+    $('#admCancelPartBtn').hidden=false;
+  }
+});
+
+// CSV Import / Export / Sample
+function handleAdmCsv(file){
+  if(!file)return;
+  file.text().then(text=>{
+    const items=parseCsvText(text).map(x=>Object.assign(normalizeItem(x),{id:uid()}));
+    if(!items.length){alert('Không đọc được dòng dữ liệu hợp lệ trong file CSV.');return}
+    const mode=$('#admCsvMode').value;
+    if(mode==='replace'){
+      if(allParticipants.length&&!confirm(`Thay thế toàn bộ ${allParticipants.length} căn hộ bằng ${items.length} căn hộ từ CSV?`))return;
+      allParticipants=items;
+    }else{
+      for(const it of items){
+        const dup=allParticipants.findIndex(x=>x.apt&&x.apt===it.apt);
+        if(dup>-1)allParticipants[dup]=Object.assign(allParticipants[dup],it,{id:allParticipants[dup].id||uid()});
+        else allParticipants.push(it);
+      }
+    }
+    saveAndRefreshLive();
+    admToast(`Đã nạp ${items.length} căn hộ từ file CSV ✓`);
+  }).catch(err=>alert('Lỗi đọc CSV: '+err.message));
+}
+
+$('#admUploadCsvBtn')?.addEventListener('click',()=>$('#admCsvFile').click());
+$('#admCsvFile')?.addEventListener('change',e=>{handleAdmCsv(e.target.files?.[0]);e.target.value=''});
+const admDrop=$('#admCsvDrop');
+if(admDrop){
+  ['dragenter','dragover'].forEach(ev=>admDrop.addEventListener(ev,e=>{e.preventDefault();admDrop.classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev=>admDrop.addEventListener(ev,e=>{e.preventDefault();admDrop.classList.remove('drag')}));
+  admDrop.addEventListener('drop',e=>handleAdmCsv(e.dataTransfer?.files?.[0]));
+}
+
+$('#admSampleCsvBtn')?.addEventListener('click',()=>{
+  const unit=Number(settings.fee)||400000;
+  const csv=[
+    ['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Trang thai','Ghi chu'],
+    [1,'B1-0716','Phạm Văn Còn','0901234567',2,0,2,unit*2,'Đã đóng','Đăng ký 1 tiết mục hát'],
+    [2,'B1-0708','Vũ Tuấn Anh','0907654321',1,0,1,unit,'Đã đóng','']
+  ].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mau-danh-sach-tatnien-2027.csv';a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('#admExportCsvBtn')?.addEventListener('click',()=>{
+  const lines=[['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Trang thai','Ghi chu'].join(',')];
+  allParticipants.forEach((p,i)=>{
+    lines.push([i+1,p.apt,p.name,p.phone||'',p.adults,p.children,p.attendees,p.amount,'Đã đóng',p.note||''].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  });
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='danh-sach-tatnien-2027.csv';a.click();
+  URL.revokeObjectURL(a.href);
+  admToast('Đã xuất file CSV ✓');
+});
+
+$('#admCopyZaloBtn')?.addEventListener('click',async()=>{
+  let totalPeople=0,totalMoney=0;
+  const lines=allParticipants.map((p,i)=>{
+    totalPeople+=p.attendees;totalMoney+=p.amount;
+    return `${i+1}. ${p.apt} - ${p.name} (${p.attendees} người - ${money(p.amount)}) ✅ Đã đóng${p.note?' - '+p.note:''}`;
+  });
+  const txt=`🧧 DANH SÁCH THAM GIA TẤT NIÊN ECOHOME 2027\n📅 ${settings.event_date}\n📍 ${settings.event_place}\n💰 Mức đóng: ${money(settings.fee)}/người\n-------------------------\n${lines.join('\n')||'Chưa có căn hộ nào.'}\n-------------------------\n📊 Tổng: ${allParticipants.length} căn hộ | ${totalPeople} người | Tổng thu: ${money(totalMoney)}`;
+  await navigator.clipboard.writeText(txt);
+  admToast('Đã sao chép báo cáo Zalo ✓');
+});
+
+// Sponsor Management
+function compressAdmLogo(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('Không đọc được ảnh'));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error('Ảnh không hợp lệ'));
+      img.onload=()=>{
+        const maxSide=240;
+        const sc=Math.min(1,maxSide/Math.max(img.width||1,img.height||1));
+        const cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(img.width*sc));
+        cv.height=Math.max(1,Math.round(img.height*sc));
+        const ctx=cv.getContext('2d');
+        ctx.clearRect(0,0,cv.width,cv.height);
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        let d=cv.toDataURL('image/webp',0.86);
+        if(!d.startsWith('data:image/webp'))d=cv.toDataURL('image/png');
+        resolve(d);
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateAdmSPreview(){
+  const logo=admPendingLogo||$('#admSUrl').value.trim();
+  const name=$('#admSName').value.trim()||'Xem trước lồng đèn nhà tài trợ';
+  $('#admSPreviewOrb').innerHTML=logo?`<img src="${escapeHtml(logo)}" alt="${escapeHtml(name)}">`:'<span>🏮</span>';
+  $('#admSPreviewName').textContent=name;
+}
+
+function resetAdmSForm(){
+  $('#admSponsorForm').reset();
+  $('#admSEditId').value='';
+  admPendingLogo='';
+  $('#admSaveSponsorBtn').textContent='🏮 Lưu logo nhà tài trợ';
+  $('#admCancelSponsorBtn').hidden=true;
+  updateAdmSPreview();
+}
+
+$('#admSFile')?.addEventListener('change',async e=>{
+  const f=e.target.files?.[0];
+  if(!f)return;
+  try{
+    admPendingLogo=await compressAdmLogo(f);
+    $('#admSUrl').value='';
+    updateAdmSPreview();
+    admToast('Đã nạp & tối ưu logo ✓');
+  }catch(err){alert(err.message)}
+});
+$('#admSUrl')?.addEventListener('input',()=>{admPendingLogo='';updateAdmSPreview()});
+$('#admSName')?.addEventListener('input',updateAdmSPreview);
+$('#admCancelSponsorBtn')?.addEventListener('click',resetAdmSForm);
+
+$('#admSponsorForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const idxStr=$('#admSEditId').value.trim();
+  const name=$('#admSName').value.trim();
+  const logo=admPendingLogo||$('#admSUrl').value.trim();
+  if(!name||!logo){admToast('Vui lòng nhập tên và chọn ảnh logo');return}
+  const item={name,side:$('#admSSide').value,tier:$('#admSTier').value.trim(),url:$('#admSLink').value.trim(),logo};
+  if(idxStr!==''){
+    allSponsors[Number(idxStr)]=item;
+    admToast(`Đã cập nhật logo ${name} ✓`);
+  }else{
+    allSponsors.push(item);
+    admToast(`Đã thêm logo ${name} vào lồng đèn 2 bên ✓`);
+  }
+  saveAndRefreshLive();
+  resetAdmSForm();
+});
+
+$('#admSponsorGrid')?.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-sact]');
+  if(!btn)return;
+  const {sact,sidx}=btn.dataset;
+  const idx=Number(sidx);
+  const s=allSponsors[idx];
+  if(!s)return;
+  if(sact==='del'){
+    if(!confirm(`Xóa logo "${s.name}"?`))return;
+    allSponsors.splice(idx,1);
+    saveAndRefreshLive();
+    admToast(`Đã xóa ${s.name}`);
+  }else if(sact==='side'){
+    const ord=['auto','left','right'];
+    s.side=ord[(ord.indexOf(s.side||'auto')+1)%ord.length];
+    saveAndRefreshLive();
+    admToast(`Đã đổi vị trí ${s.name}`);
+  }else if(sact==='edit'){
+    $('#admSEditId').value=String(idx);
+    $('#admSName').value=s.name;
+    $('#admSSide').value=s.side||'auto';
+    $('#admSTier').value=s.tier||'';
+    $('#admSLink').value=s.url||'';
+    if(s.logo.startsWith('data:')){admPendingLogo=s.logo;$('#admSUrl').value=''}
+    else{admPendingLogo='';$('#admSUrl').value=s.logo}
+    $('#admSaveSponsorBtn').textContent='💾 Cập nhật logo';
+    $('#admCancelSponsorBtn').hidden=false;
+    updateAdmSPreview();
+  }
+});
+
+// Config & Export / Import JSON
+$('#admConfigForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  settings.event_date=$('#admCDate').value.trim();
+  settings.event_place=$('#admCPlace').value.trim();
+  settings.fee=Math.max(0,Number($('#admCFee').value)||400000);
+  settings.bank_id=$('#admCBankId').value.trim();
+  settings.bank_name=$('#admCBankName').value.trim();
+  settings.bank_account=$('#admCBankAcc').value.trim();
+  settings.account_name=$('#admCAccName').value.trim();
+  settings.notice=$('#admCNotice').value.trim();
+  const newPass=$('#admCNewPass').value.trim();
+  if(newPass){
+    localStorage.setItem(PASS_KEY,newPass);
+    $('#admCNewPass').value='';
+  }
+  saveGhConfigFromForm();
+  saveAndRefreshLive();
+  admToast('Đã lưu cấu hình chuyển khoản & đồng bộ ✓');
+});
+
+$('#admExportJsonTop')?.addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(buildFullPayload(),null,2)],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='participants.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  admToast('Đã xuất participants.json — tải lên thư mục tatnien-2027/ trên GitHub để công khai');
+});
+
+$('#admImportJsonBtn')?.addEventListener('click',()=>$('#admImportJsonFile').click());
+$('#admImportJsonFile')?.addEventListener('change',async e=>{
+  const f=e.target.files?.[0];
+  if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(j.config)settings=Object.assign(settings,j.config);
+    if(Array.isArray(j.sponsors))allSponsors=j.sponsors.map(normalizeSponsor).filter(Boolean);
+    const arr=Array.isArray(j)?j:(j.participants||j.list||[]);
+    allParticipants=arr.map(x=>Object.assign(normalizeItem(x),{id:uid()})).filter(x=>x.apt||x.name);
+    saveAndRefreshLive();
+    fillAdmConfigForm();
+    admToast(`Đã nạp ${allParticipants.length} căn hộ & ${allSponsors.length} logo ✓`);
+  }catch(err){alert('File JSON không hợp lệ: '+err.message)}
+  finally{e.target.value=''}
+});
+
+const SB_AUTO_KEY='tatnien_2027_sb_autosync';
+let autoSyncTimer=null;
+
+function isSbAutoSync(){
+  return localStorage.getItem(SB_AUTO_KEY)!=='0';
+}
+
+function updateSbStatusBadge(msg,isWarn=false){
+  const el=$('#admSyncStatus');
+  if(!el)return;
+  el.textContent=msg;
+  el.classList.toggle('warn',isWarn);
+}
+
+function fillGhConfigForm(){
+  if($('#admSbAutoSync'))$('#admSbAutoSync').checked=isSbAutoSync();
+}
+
+function saveGhConfigFromForm(){
+  const on=Boolean($('#admSbAutoSync')?.checked);
+  localStorage.setItem(SB_AUTO_KEY,on?'1':'0');
+}
+
+async function syncToSupabase(silent=false){
+  const btns=[$('#admSyncSbTop'),$('#admSyncSbBtn')].filter(Boolean);
+  btns.forEach(b=>{b.disabled=true;b.dataset.oldText=b.textContent;b.textContent='⏳ Đang đồng bộ...'});
+  updateSbStatusBadge('Đang lưu lên Supabase...',true);
+
+  try{
+    const r=await fetch('/api/tatnien-sync',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-Admin-Pass':getAdminPass()
+      },
+      body:JSON.stringify({payload:buildFullPayload()}),
+      cache:'no-store'
+    });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||`Lỗi máy chủ (${r.status})`);
+    const timeStr=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    updateSbStatusBadge(`Đã đồng bộ Supabase lúc ${timeStr} ✓`,false);
+    admToast('⚡ Đã đồng bộ Supabase thành công ✓ (Mọi máy thấy ngay lập tức)');
+    return true;
+  }catch(err){
+    updateSbStatusBadge('Lỗi đồng bộ Supabase',true);
+    if(!silent)alert('Không thể đồng bộ Supabase: '+err.message+'\n\nKiểm tra đã chạy file SQL tạo bảng tatnien_2027_state trên Supabase và đã tải file api/tatnien-sync.js lên GitHub chưa.');
+    else admToast('Lỗi đồng bộ Supabase: '+err.message);
+    return false;
+  }finally{
+    btns.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||'☁️ Đồng bộ Supabase'});
+  }
+}
+
+function scheduleAutoSync(){
+  if(!isSbAutoSync())return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer=setTimeout(()=>syncToSupabase(true),600);
+}
+
+$('#admSyncSbTop')?.addEventListener('click',()=>syncToSupabase(false));
+$('#admSyncSbBtn')?.addEventListener('click',()=>{saveGhConfigFromForm();syncToSupabase(false)});
+$('#admSbAutoSync')?.addEventListener('change',saveGhConfigFromForm);
+
+updateAdminBtnState();
 
 function checkAdminHash(){
   if(location.hash==='#admin'){
