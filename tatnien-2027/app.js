@@ -121,9 +121,12 @@ function updateTransferQr(){
   const img=$('#vietQrImg');
   const hint=$('#qrHint');
   if(totalAmount>0&&c.bank_id&&c.bank_account){
+    const bankKey=stripVN(c.bank_id).replace(/\s+/g,'');
+    const bankAlias={tpbank:'TPB',tienphong:'TPB',mbbank:'MB',vietcombank:'VCB',vietinbank:'ICB',techcombank:'TCB',sacombank:'STB',agribank:'VBA',vpbank:'VPB',hdbank:'HDB',ocb:'OCB',shb:'SHB',vib:'VIB',eximbank:'EIB',msb:'MSB',seabank:'SEAB'};
+    const qrBankId=bankAlias[bankKey]||c.bank_id.trim();
     const addInfo=memo.includes('[')?`TATNIEN ECOHOME ${people}N`:memo;
     const p=new URLSearchParams({amount:String(totalAmount),addInfo,accountName:c.account_name||''});
-    img.src=`https://img.vietqr.io/image/${encodeURIComponent(c.bank_id)}-${encodeURIComponent(c.bank_account)}-compact2.png?${p}`;
+    img.src=`https://img.vietqr.io/image/${encodeURIComponent(qrBankId)}-${encodeURIComponent(c.bank_account.replace(/\s+/g,''))}-compact2.png?${p}`;
     img.hidden=false;
     hint.textContent='Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh (tự điền đúng tổng số tiền và nội dung).';
   }else{
@@ -135,7 +138,12 @@ function updateTransferQr(){
 function paintConfig(c){
   if(c&&typeof c==='object'){
     for(const k of ['event_date','event_place','bank_name','bank_id','bank_account','account_name','notice']){
-      if(c[k]!==undefined&&c[k]!==null&&String(c[k]).trim()!=='')settings[k]=c[k];
+      if(c[k]!==undefined&&c[k]!==null){
+        const val=String(c[k]).trim();
+        if(val!==''||['bank_name','bank_id','bank_account','account_name','notice'].includes(k)){
+          settings[k]=val;
+        }
+      }
     }
     if(c.fee!==undefined&&c.fee!==null&&Number(c.fee)>0)settings.fee=Number(c.fee);
   }
@@ -284,23 +292,28 @@ async function fetchAllData(){
     let cfg=null;
     let sponsors=null;
     let remoteTime=0;
+    let sbOk=false;
+    let sbError='';
 
-    // 0. Ưu tiên đọc dữ liệu trực tiếp từ Supabase (/api/tatnien-sync)
+    // 1. Ưu tiên đọc dữ liệu trực tiếp từ Supabase (/api/tatnien-sync)
     try{
       const r=await fetch('/api/tatnien-sync?t='+Date.now(),{cache:'no-store'});
-      if(r.ok){
-        const j=await r.json();
-        if(j&&!j.error){
-          if(j.updated_at)remoteTime=Date.parse(j.updated_at)||0;
-          if(j.config)cfg=j.config;
-          if(Array.isArray(j.sponsors))sponsors=j.sponsors;
-          if(Array.isArray(j.participants))list=j.participants;
-        }
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j&&!j.error){
+        sbOk=true;
+        if(j.updated_at)remoteTime=Date.parse(j.updated_at)||0;
+        if(j.config)cfg=j.config;
+        if(Array.isArray(j.sponsors))sponsors=j.sponsors;
+        if(Array.isArray(j.participants))list=j.participants;
+      }else{
+        sbError=j.error||`HTTP ${r.status}`;
       }
-    }catch(_){}
+    }catch(err){
+      sbError=err.message||'Không kết nối được /api/tatnien-sync';
+    }
 
-    // 1. Dự phòng đọc từ file participants.json nếu Supabase chưa có dữ liệu
-    if(!list&&!sponsors){
+    // 2. Dự phòng đọc từ file participants.json nếu Supabase chưa có dữ liệu
+    if(!sbOk){
       try{
         const r=await fetch('./participants.json?t='+Date.now(),{cache:'no-store'});
         if(r.ok){
@@ -314,8 +327,8 @@ async function fetchAllData(){
       }catch(_){}
     }
 
-    // 2. Nếu chưa có danh sách, thử đọc từ ./participants.csv
-    if(!list){
+    // 3. Nếu chưa có danh sách, thử đọc từ ./participants.csv
+    if(!sbOk&&!list){
       try{
         const r=await fetch('./participants.csv?t='+Date.now(),{cache:'no-store'});
         if(r.ok){
@@ -325,37 +338,16 @@ async function fetchAllData(){
       }catch(_){}
     }
 
-    // 3. Thử đồng bộ từ API /api/tatnien nếu có
-    try{
-      const apiCfg=await api('config');
-      if(apiCfg){
-        cfg=Object.assign({},cfg||{},apiCfg);
-        if(Array.isArray(apiCfg.sponsors)&&apiCfg.sponsors.length)sponsors=apiCfg.sponsors;
-        const embedded=apiCfg.participants||apiCfg.registrations||apiCfg.list;
-        if(Array.isArray(embedded)&&embedded.length)list=embedded;
-      }
-    }catch(_){}
-
-    if(!list){
-      for(const act of ['public_list','participants','list']){
-        try{
-          const res=await api(act);
-          const arr=Array.isArray(res)?res:(res.participants||res.registrations||res.list||res.data);
-          if(Array.isArray(arr)&&arr.length){list=arr;break}
-        }catch(_){}
-      }
-    }
-
-    // 4. Ưu tiên dữ liệu mới hơn từ Admin trên cùng trình duyệt (hoặc dự phòng khi file JSON trống)
+    // 4. Chỉ dùng localStorage nếu Supabase lỗi HOẶC dữ liệu cục bộ mới hơn Supabase (đang soạn dở)
     try{
       const raw=localStorage.getItem(LS_KEY);
       if(raw){
         const saved=JSON.parse(raw);
         const localTime=Date.parse(saved?.updated_at||'')||0;
-        const useLocal=localTime>remoteTime;
-        if((useLocal||!cfg)&&saved?.config)cfg=Object.assign({},cfg||{},saved.config);
-        if(Array.isArray(saved?.participants)&&(useLocal||!list))list=saved.participants;
-        if(Array.isArray(saved?.sponsors)&&(useLocal||!sponsors))sponsors=saved.sponsors;
+        const useLocal=!sbOk||(localTime>remoteTime+2000);
+        if(useLocal&&saved?.config)cfg=Object.assign({},cfg||{},saved.config);
+        if(useLocal&&Array.isArray(saved?.participants))list=saved.participants;
+        if(useLocal&&Array.isArray(saved?.sponsors))sponsors=saved.sponsors;
       }
     }catch(_){}
 
@@ -364,8 +356,14 @@ async function fetchAllData(){
     allSponsors=(sponsors||[]).map(normalizeSponsor).filter(Boolean);
     renderParticipants();
     renderSponsors();
+
     const now=new Date();
-    $('#listUpdatedAt').textContent='Cập nhật lúc '+now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' · '+now.toLocaleDateString('vi-VN');
+    const timeTxt=now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' · '+now.toLocaleDateString('vi-VN');
+    $('#listUpdatedAt').textContent=sbOk?`Đồng bộ Supabase lúc ${timeTxt}`:`Cập nhật lúc ${timeTxt}`;
+    if(typeof updateSbStatusBadge==='function'){
+      if(sbOk)updateSbStatusBadge(`Đã kết nối Supabase (${allParticipants.length} căn hộ · ${allSponsors.length} logo) ✓`,false);
+      else if(sbError)updateSbStatusBadge(`Chưa kết nối Supabase: ${sbError}`,true);
+    }
   }finally{
     if(btn){btn.disabled=false;btn.textContent='🔄 Cập nhật'}
   }
@@ -477,7 +475,7 @@ function buildFullPayload(){
   };
 }
 
-function saveAndRefreshLive(){
+function saveAndRefreshLive(skipAutoSync=false){
   const payload=buildFullPayload();
   // Lưu thêm SĐT nội bộ vào localStorage nhưng không xuất ra file JSON công khai
   const localPayload=Object.assign({},payload,{
@@ -504,7 +502,7 @@ function saveAndRefreshLive(){
   renderSponsors();
   renderAdmTable();
   renderAdmSponsors();
-  scheduleAutoSync();
+  if(!skipAutoSync)scheduleAutoSync();
 }
 
 function admRecalcAmount(){
@@ -627,14 +625,6 @@ $('#adminLoginForm')?.addEventListener('submit',e=>{
     $('#adminLoginModal').hidden=true;
     updateAdminBtnState();
 
-function checkAdminHash(){
-  if(location.hash==='#admin'){
-    $('#openAdminBtn')?.click();
-  }
-}
-addEventListener('hashchange',checkAdminHash);
-setTimeout(checkAdminHash,150);
-
     openAdminPanel();
     admToast('Đăng nhập Quản trị thành công ✓');
   }else{
@@ -646,14 +636,6 @@ $('#admLogoutBtn')?.addEventListener('click',()=>{
   sessionStorage.removeItem(SESSION_KEY);
   $('#adminPanelModal').hidden=true;
   updateAdminBtnState();
-
-function checkAdminHash(){
-  if(location.hash==='#admin'){
-    $('#openAdminBtn')?.click();
-  }
-}
-addEventListener('hashchange',checkAdminHash);
-setTimeout(checkAdminHash,150);
 
   admToast('Đã đăng xuất Quản trị');
 });
@@ -901,25 +883,34 @@ $('#admSponsorGrid')?.addEventListener('click',e=>{
   }
 });
 
-// Config & Export / Import JSON
-$('#admConfigForm')?.addEventListener('submit',e=>{
-  e.preventDefault();
-  settings.event_date=$('#admCDate').value.trim();
-  settings.event_place=$('#admCPlace').value.trim();
-  settings.fee=Math.max(0,Number($('#admCFee').value)||400000);
-  settings.bank_id=$('#admCBankId').value.trim();
-  settings.bank_name=$('#admCBankName').value.trim();
-  settings.bank_account=$('#admCBankAcc').value.trim();
-  settings.account_name=$('#admCAccName').value.trim();
-  settings.notice=$('#admCNotice').value.trim();
-  const newPass=$('#admCNewPass').value.trim();
+// Đọc dữ liệu đang nhập trên form Cấu hình vào settings (tránh mất thay đổi khi bấm Đồng bộ ngay)
+function readConfigFormIntoSettings(){
+  if(!$('#admConfigForm'))return;
+  const d=$('#admCDate')?.value.trim();
+  const pl=$('#admCPlace')?.value.trim();
+  const fee=Number($('#admCFee')?.value);
+  if(d)settings.event_date=d;
+  if(pl)settings.event_place=pl;
+  if(fee>0)settings.fee=fee;
+  if($('#admCBankId'))settings.bank_id=$('#admCBankId').value.trim();
+  if($('#admCBankName'))settings.bank_name=$('#admCBankName').value.trim();
+  if($('#admCBankAcc'))settings.bank_account=$('#admCBankAcc').value.trim();
+  if($('#admCAccName'))settings.account_name=$('#admCAccName').value.trim();
+  if($('#admCNotice'))settings.notice=$('#admCNotice').value.trim();
+  const newPass=($('#admCNewPass')?.value||'').trim();
   if(newPass){
     localStorage.setItem(PASS_KEY,newPass);
     $('#admCNewPass').value='';
   }
+}
+
+// Config & Export / Import JSON
+$('#admConfigForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  readConfigFormIntoSettings();
   saveGhConfigFromForm();
   saveAndRefreshLive();
-  admToast('Đã lưu cấu hình chuyển khoản & đồng bộ ✓');
+  admToast('Đã lưu cấu hình chuyển khoản & đang đồng bộ Supabase ✓');
 });
 
 $('#admExportJsonTop')?.addEventListener('click',()=>{
@@ -989,6 +980,16 @@ async function syncToSupabase(silent=false){
     });
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||`Lỗi máy chủ (${r.status})`);
+    if(j&&j.updated_at){
+      try{
+        const raw=localStorage.getItem(LS_KEY);
+        if(raw){
+          const saved=JSON.parse(raw);
+          saved.updated_at=j.updated_at;
+          localStorage.setItem(LS_KEY,JSON.stringify(saved));
+        }
+      }catch(_){}
+    }
     const timeStr=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
     updateSbStatusBadge(`Đã đồng bộ Supabase lúc ${timeStr} ✓`,false);
     admToast('⚡ Đã đồng bộ Supabase thành công ✓ (Mọi máy thấy ngay lập tức)');
@@ -1009,8 +1010,8 @@ function scheduleAutoSync(){
   autoSyncTimer=setTimeout(()=>syncToSupabase(true),600);
 }
 
-$('#admSyncSbTop')?.addEventListener('click',()=>syncToSupabase(false));
-$('#admSyncSbBtn')?.addEventListener('click',()=>{saveGhConfigFromForm();syncToSupabase(false)});
+$('#admSyncSbTop')?.addEventListener('click',()=>{readConfigFormIntoSettings();saveGhConfigFromForm();saveAndRefreshLive(true);syncToSupabase(false)});
+$('#admSyncSbBtn')?.addEventListener('click',()=>{readConfigFormIntoSettings();saveGhConfigFromForm();saveAndRefreshLive(true);syncToSupabase(false)});
 $('#admSbAutoSync')?.addEventListener('change',saveGhConfigFromForm);
 
 updateAdminBtnState();
