@@ -1,5 +1,5 @@
 'use strict';
-import {createOceanLogin} from './ocean-login.js?v=2.9.18';
+import {createOceanLogin} from './ocean-login.js?v=2.9.19';
 import {mountAnlac} from '../assets/anlac/manage.js?v=5.6';
 import {defaultMenu,menuIcons,validateMenu} from '../assets/menu-v281.js?v=2.8.3';
 const $=id=>document.getElementById(id);
@@ -20,7 +20,7 @@ let token='',role='',model=null,tab='overview',busy=false,dialogHandler=null,sta
 const filters={residents:{q:'',status:'all',page:1},candidates:{q:'',status:'all',page:1},eval:{q:'',status:'all',page:1},qa:{q:'',status:'all',page:1}};
 const editable=()=>['super','bqt'].includes(role);
 const isSuper=()=>role==='super';
-const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['residentmenu','☷','Menu cư dân'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['anlac','☆','Quản trị An Lạc'],['backup','↓','Sao lưu & nhật ký']];
+const tabs=[['overview','▦','Tổng quan'],['meeting','▣','Thiết lập hội nghị'],['conference','▦','Check-in & tiện ích'],['residentmenu','☷','Menu cư dân'],['branding','◈','Nhận diện website'],['themes','◐','Chủ đề giao diện'],['questions','☷','Nội dung biểu quyết'],['regulations','▤','Soạn thảo quy chế'],['residents','▤','Danh sách căn hộ'],['keyrequests','◆','Yêu cầu cấp KEY'],['candidates','♙','Ứng cử / đề cử'],['incumbent','♚','BQT đương nhiệm'],['criteria','☆','Tiêu chí đánh giá'],['eval','◉','Kết quả đánh giá BQL'],['qa','◌','Hỏi đáp cư dân'],['anlac','☆','Quản trị An Lạc'],['tatnien','🧧','Tất niên 2027'],['backup','↓','Sao lưu & nhật ký']];
 const roles={super:'Super Admin',bqt:'Ban quản trị',count:'Ban kiểm phiếu',monitor:'Giám sát'};
 function toast(message,error=false){$('status').textContent=message;$('status').className=error?'error':'';clearTimeout(statusTimer);statusTimer=setTimeout(()=>{$('status').textContent=''},6400)}
 async function api(action,data={},keepModalOn401=false){
@@ -50,15 +50,15 @@ const val=id=>$(id).value;
 const saveFile=(name,data,type='application/json')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const csvCell=x=>{let s=String(x??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const csv=(name,rows)=>saveFile(name,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
-const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',residentmenu:'menu',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',anlac:'star',backup:'backup',menu:'menu'};
+const iconMap={overview:'chart',meeting:'calendar',conference:'checklist',residentmenu:'menu',branding:'picture',themes:'palette',questions:'vote',regulations:'document',residents:'building',keyrequests:'shield',candidates:'people',incumbent:'shield',criteria:'checklist',eval:'star',qa:'chat',anlac:'star',tatnien:'calendar',backup:'backup',menu:'menu'};
 const icon3d=(name,cls='eco-admin-icon')=>'<img class="'+cls+'" src="/assets/icons3d/'+(iconMap[name]||name||'chart')+'.png" width="40" height="40" alt="" aria-hidden="true" decoding="async">';
 function render(){
  window.applySiteBrand?.(model.config.siteBrand);
- const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference','residentmenu','anlac'].includes(x[0])||isSuper()));
+ const allowed=tabs.filter(x=>x[0]==='overview'||editable()&&(!['backup','branding','themes','keyrequests','conference','residentmenu','anlac','tatnien'].includes(x[0])||isSuper()));
  if(!allowed.some(x=>x[0]===tab))tab='overview';
  $('role').textContent=roles[role]||role;$('meetingName').textContent=model.config.meetingTitle;$('title').textContent=tabs.find(x=>x[0]===tab)?.[2]||'Tổng quan';
  $('gateBadge').className='pill '+(gateOpen(model.config)?'green':'amber');$('gateBadge').textContent=gateOpen(model.config)?'● Đang mở':'● Đang đóng';
- const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Hệ thống',['branding','themes','residentmenu','anlac','backup']]];
+ const groups=[['',['overview']],['Hội nghị',['meeting','conference','questions','regulations']],['Cư dân & nhân sự',['residents','keyrequests','candidates','incumbent']],['Vận hành',['criteria','eval','qa']],['Sự kiện',['tatnien']],['Hệ thống',['branding','themes','residentmenu','anlac','backup']]];
  const navItem=([id,icon,label])=>'<button type="button" class="nav-btn '+(id===tab?'active':'')+'" data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon3d(id)+'</span>'+esc(label)+'</button>';
  $('tabs').innerHTML=groups.map(([label,ids])=>{const items=ids.map(id=>allowed.find(x=>x[0]===id)).filter(Boolean);return items.length?'<div class="admin-nav-group">'+(label?'<div class="nav-label">'+label+'</div>':'')+items.map(navItem).join('')+'</div>':''}).join('');
  const selectTab=b=>{if(!allowed.some(x=>x[0]===b.dataset.tab))return;tab=b.dataset.tab;closeMenu();render();window.scrollTo({top:0})};
@@ -72,7 +72,7 @@ function render(){
  }
  renderContent();
 }
-function renderContent(){({overview,meeting,conference,residentmenu,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup,anlac})[tab]()}
+function renderContent(){({overview,meeting,conference,residentmenu,branding,themes,questions,regulations,residents,keyrequests,candidates,incumbent,criteria,eval:evaluations,qa,backup,anlac,tatnien})[tab]()}
 function metric(label,num,note,icon){return '<div class="metric-card"><div class="metric-label"><span>'+esc(label)+'</span>'+icon3d(icon||(tab==='candidates'?'people':tab==='eval'?'star':'chart'),'eco-metric-icon')+'</div><div class="metric-number">'+esc(num)+'</div><div class="metric-note">'+esc(note)+'</div></div>'}
 function overview(){
  const {config:c,residentCount:r,ballotCount:b,eligibleWeight:w,results}=model;const rr=results||[];
@@ -782,3 +782,4 @@ async function residentmenu(){
 }
 
 function anlac(){const session=token;mountAnlac($('content'),async(action,data={})=>{if(!session||session!==token||role!=='super')throw Error('Phiên quản trị đã hết');const r=await fetch('/api/anlac',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify({action,data})});const j=await r.json().catch(()=>({error:'API An Lạc chưa sẵn sàng'}));if(!r.ok)throw Object.assign(Error(j.error||'Không xử lý được yêu cầu'),{status:r.status});return j})}
+function tatnien(){if(!isSuper()){$('content').innerHTML=notice('Chỉ Super Admin BQT được quản lý đăng ký tất niên.',true);return}$('content').innerHTML=panel('Quản trị Tất niên Ecohome Nhơn Bình 2027','Đăng ký cư dân, mã xác thực căn hộ, đối soát thanh toán và check-in QR.','<div class="panel-inner">'+notice('Trang quản trị sự kiện sử dụng xác thực Google và kiểm tra lại quyền Super Admin ở máy chủ. Phiên quản trị hiện tại không tự động cấp quyền cho trang sự kiện.')+'<p>Quản lý ngày tổ chức, mức phí, thông tin tài khoản nhận tiền, tạo mã xác thực riêng cho từng căn hộ, duyệt giao dịch và quét QR check-in.</p><a class="primary" href="/admin/tatnien.html">Mở quản trị Tất niên 2027 ↗</a></div>')}
