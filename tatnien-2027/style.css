@@ -273,3 +273,20 @@ html,body{max-width:100%;overflow-x:clip}
   from{opacity:.4;transform:translateY(18px)}
   to{opacity:1;transform:translateY(0)}
 }
+
+/* v3.2.6 - Fix triệt để lỗi tràn ngang trên điện thoại (CSS Grid min-width:0) */
+.page-shell,.page-shell>*,.thamgia-section,.thamgia-grid,.thamgia-grid>*,.card-light,.table-wrap,.bank-info-list,.memo-helper,.qr-box{min-width:0;max-width:100%}
+.thamgia-section{padding-inline:0}
+.qr-box img{aspect-ratio:auto!important;width:min(100%,240px);height:auto}
+@media(max-width:920px){
+  .thamgia-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:767px){
+  .card-head{flex-wrap:wrap;gap:8px}
+  .card-head-title{min-width:0;flex:1 1 200px}
+  .stats-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .stat-box{min-width:0;overflow:hidden}
+  .stat-box b,.stat-box span,.stat-box small{overflow-wrap:anywhere}
+  .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .p-table{min-width:440px}
+}
