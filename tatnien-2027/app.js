@@ -104,7 +104,7 @@ function getPeopleCount(){
 function buildMemo(){
   const raw=($('#memoApt')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
   const people=getPeopleCount();
-  return raw?`TATNIEN ${raw} ${people}N`:`TATNIEN [MA CAN HO] ${people}N`;
+  return raw?`UNG HO TAT NIEN CC ${raw} ${people}N`:`UNG HO TAT NIEN CC [MA CAN HO] ${people}N`;
 }
 
 function updateTransferQr(){
@@ -124,7 +124,7 @@ function updateTransferQr(){
     const bankKey=stripVN(c.bank_id).replace(/\s+/g,'');
     const bankAlias={tpbank:'TPB',tienphong:'TPB',mbbank:'MB',vietcombank:'VCB',vietinbank:'ICB',techcombank:'TCB',sacombank:'STB',agribank:'VBA',vpbank:'VPB',hdbank:'HDB',ocb:'OCB',shb:'SHB',vib:'VIB',eximbank:'EIB',msb:'MSB',seabank:'SEAB'};
     const qrBankId=bankAlias[bankKey]||c.bank_id.trim();
-    const addInfo=memo.includes('[')?`TATNIEN ECOHOME ${people}N`:memo;
+    const addInfo=memo.includes('[')?`UNG HO TAT NIEN CC ECOHOME ${people}N`:memo;
     const p=new URLSearchParams({amount:String(totalAmount),addInfo,accountName:c.account_name||''});
     img.src=`https://img.vietqr.io/image/${encodeURIComponent(qrBankId)}-${encodeURIComponent(c.bank_account.replace(/\s+/g,''))}-compact2.png?${p}`;
     img.hidden=false;
