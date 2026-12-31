@@ -8,13 +8,26 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  const anonKey = process.env.SUPABASE_ANON_KEY || serviceKey;
+  const supabaseUrl = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    ''
+  ).replace(/\/+$/, '');
+
+  const serviceKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_KEY ||
+    ''
+  ).trim();
 
   if (!supabaseUrl || !serviceKey) {
     return res.status(500).json({
-      error: 'Thiếu biến môi trường SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trên Vercel'
+      error: 'Thiếu biến môi trường SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trên Vercel',
+      has_url: Boolean(supabaseUrl),
+      has_service_key: Boolean(serviceKey)
     });
   }
 
@@ -25,18 +38,22 @@ export default async function handler(req, res) {
     try {
       const r = await fetch(`${tableUrl}?id=eq.main&select=payload,updated_at`, {
         headers: {
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`
         }
       });
       if (!r.ok) {
         const txt = await r.text();
-        return res.status(500).json({ error: `Lỗi đọc Supabase (${r.status}): ${txt}` });
+        return res.status(500).json({
+          error: `Lỗi đọc Supabase (${r.status}): ${txt.slice(0, 220)}`
+        });
       }
       const rows = await r.json();
       const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
       const payload = (row && row.payload) || {};
       return res.status(200).json({
+        ok: true,
+        source: 'supabase',
         updated_at: (row && row.updated_at) || payload.updated_at || null,
         config: payload.config || null,
         sponsors: Array.isArray(payload.sponsors) ? payload.sponsors : [],
@@ -51,11 +68,13 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-      const expectedPass = process.env.TATNIEN_ADMIN_PASS || 'ecohome2027';
+      const expectedPass = (process.env.TATNIEN_ADMIN_PASS || 'ecohome2027').trim();
       const providedPass = String(req.headers['x-admin-pass'] || body.admin_pass || '').trim();
 
       if (providedPass !== expectedPass) {
-        return res.status(401).json({ error: 'Mật khẩu quản trị không đúng (không được phép ghi Supabase)' });
+        return res.status(401).json({
+          error: 'Mật khẩu quản trị không khớp với cấu hình máy chủ (mặc định: ecohome2027)'
+        });
       }
 
       const payload = body.payload || body.data || {};
@@ -84,7 +103,9 @@ export default async function handler(req, res) {
 
       if (!r.ok) {
         const txt = await r.text();
-        return res.status(500).json({ error: `Lỗi ghi Supabase (${r.status}): ${txt}` });
+        return res.status(500).json({
+          error: `Lỗi ghi Supabase (${r.status}): ${txt.slice(0, 220)}`
+        });
       }
 
       return res.status(200).json({ ok: true, updated_at: nowIso });
