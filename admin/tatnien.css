@@ -23,3 +23,11 @@ th{position:sticky;top:0}tbody tr:hover{background:#fff8e8}
 .bulk-box{margin-top:14px;padding-top:14px;border-top:1px dashed #e4d8c8}
 .bulk-box summary{cursor:pointer;font-size:12px;font-weight:800;color:#7c1b22}
 @media(max-width:700px){.grid-3{grid-template-columns:1fr}.grid select{font-size:16px}}
+
+/* v3.1 - Khung Up file CSV */
+.csv-box{margin-top:16px;padding:15px 16px;border:2px dashed #d8b56c;border-radius:14px;background:#fffaf0;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.csv-box.drag{background:#fff1cf;border-color:#9d1f2a}
+.csv-box h3{margin:0 0 4px;font-size:14px;color:#7c1b22}
+.csv-box p{margin:0;font-size:11px;color:#7a6760;line-height:1.5}
+.csv-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.csv-mode{border:1px solid #ddd5cc;border-radius:8px;background:#fff;padding:9px 10px;font:600 11px inherit;color:#2e1820;min-height:40px}

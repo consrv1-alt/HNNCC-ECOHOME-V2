@@ -7,20 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./tatnien.css?v=3.0.0">
+  <link rel="stylesheet" href="./tatnien.css?v=3.2.0">
 </head>
 <body>
   <div class="wrap">
     <header>
       <a class="back" href="../index.html">← Xem trang Tất niên công khai</a>
-      <span class="tag">ADMIN · NHẬP THỦ CÔNG</span>
+      <span class="tag">ADMIN · 400.000Đ/NGƯỜI · UP CSV</span>
     </header>
 
     <section class="hero">
       <div>
         <small>BAN QUẢN TRỊ CHUNG CƯ ECOHOME NHƠN BÌNH</small>
         <h1>QUẢN TRỊ <em>TẤT NIÊN 2027</em></h1>
-        <p>Nhập thủ công danh sách căn hộ tham gia, đối soát kinh phí 400.000đ/hộ và đồng bộ thông tin chuyển khoản.</p>
+        <p>Nhập thủ công hoặc tải lên danh sách file CSV, tự động tính kinh phí 400.000đ/người và đồng bộ thông tin chuyển khoản.</p>
       </div>
       <div class="hero-icon" aria-hidden="true">🧧</div>
     </section>
@@ -37,9 +37,9 @@
         <small id="stSplit">0 người lớn · 0 trẻ em</small>
       </article>
       <article>
-        <small>ĐÃ ĐÓNG PHÍ</small>
+        <small>ĐÃ ĐÓNG</small>
         <b id="stPaid">0</b>
-        <small id="stPending">0 chờ đối soát</small>
+        <small>căn hộ đã đóng</small>
       </article>
       <article>
         <small>TỔNG KINH PHÍ ĐÃ THU</small>
@@ -47,14 +47,14 @@
       </article>
     </section>
 
-    <!-- 1. Form nhập thủ công căn hộ tham gia -->
+    <!-- 1. Form nhập thủ công & Up file CSV -->
     <section class="card" id="manualEntryCard">
       <div class="card-title">
         <div>
           <h2 id="formModeTitle">➕ Nhập thủ công căn hộ tham gia</h2>
-          <p>Dùng cho BQT nhập trực tiếp hộ gia đình đã đăng ký qua Trưởng tầng hoặc đã chuyển khoản.</p>
+          <p>Tự động tính số tiền theo mức <b>400.000 đ / người</b> (có thể sửa tay nếu có miễn giảm hoặc tài trợ thêm).</p>
         </div>
-        <span class="state open" id="syncState">Sẵn sàng nhập</span>
+        <span class="state open" id="syncState">400.000 đ / người</span>
       </div>
 
       <form id="participantForm" class="grid grid-3" autocomplete="off">
@@ -73,21 +73,18 @@
         </label>
         <label>
           Người lớn *
-          <input name="adults" id="fAdults" type="number" min="0" max="20" value="2" required>
+          <input name="adults" id="fAdults" type="number" min="0" max="20" value="1" required>
         </label>
         <label>
           Trẻ em
           <input name="children" id="fChildren" type="number" min="0" max="20" value="0">
         </label>
         <label>
-          Trạng thái đóng phí
-          <select name="payment_status" id="fStatus">
-            <option value="paid">Đã đóng phí (400.000đ)</option>
-            <option value="pending">Chờ đối soát</option>
-          </select>
+          Trạng thái
+          <input name="payment_status_label" id="fStatus" value="Đã đóng" readonly style="background:#e2f6e9;color:#167147;font-weight:800;border-color:#b5e4c7">
         </label>
         <label>
-          Số tiền đã đóng / tài trợ (VNĐ)
+          Tổng số tiền (VNĐ) <span class="hint" id="fAutoHint">(tự tính = số người × 400.000đ)</span>
           <input name="amount" id="fAmount" type="number" min="0" step="10000" value="400000">
         </label>
         <label class="wide" style="grid-column:span 2">
@@ -97,21 +94,38 @@
         <div class="actions wide">
           <button class="primary" type="submit" id="saveParticipantBtn">💾 Lưu căn hộ vào danh sách</button>
           <button class="secondary" type="button" id="cancelEditBtn" hidden>Hủy sửa</button>
-          <span class="hint">Mẹo: Nhấn Enter để lưu nhanh căn hộ tiếp theo.</span>
+          <span class="hint">Mẹo: Nhập Người lớn / Trẻ em sẽ tự động nhân 400.000đ/người.</span>
         </div>
       </form>
 
+      <!-- Khung Up danh sách file CSV -->
+      <div class="csv-box" id="csvDropZone">
+        <div>
+          <h3>📂 Cập nhật nhanh bằng file CSV (Excel / Google Sheets)</h3>
+          <p>Chọn hoặc kéo thả file <b>.csv</b> vào đây để nạp hàng loạt danh sách căn hộ tham gia.<br>Cột hỗ trợ: <code>Căn hộ, Họ tên, SĐT, Người lớn, Trẻ em, Số tiền, Trạng thái, Ghi chú</code>.</p>
+        </div>
+        <div class="csv-controls">
+          <select id="csvImportMode" class="csv-mode" title="Chế độ nhập CSV">
+            <option value="merge">Gộp &amp; cập nhật theo mã căn</option>
+            <option value="replace">Thay thế toàn bộ danh sách</option>
+          </select>
+          <button class="primary" type="button" id="uploadCsvBtn">⬆️ Up file CSV</button>
+          <button class="secondary" type="button" id="downloadCsvSampleBtn">📄 Tải CSV mẫu</button>
+          <input type="file" id="importCsvFile" accept=".csv,text/csv" hidden>
+        </div>
+      </div>
+
       <!-- Nhập nhanh nhiều dòng -->
       <details class="bulk-box">
-        <summary>⚡ Nhập nhanh nhiều căn hộ cùng lúc (dán từ Zalo / Excel)</summary>
+        <summary>⚡ Nhập nhanh nhiều dòng (dán trực tiếp từ Zalo)</summary>
         <div class="grid" style="margin-top:12px">
           <label class="wide">
             Mỗi dòng 1 căn hộ theo mẫu: <code>Mã căn | Họ tên | Người lớn | Trẻ em | Số tiền | Ghi chú</code>
-            <textarea id="bulkInput" rows="4" placeholder="B1-0716 | Phạm Văn Còn | 2 | 1 | 400000 | Đã CK&#10;B1-0708 | Vũ Tuấn Anh | 2 | 0 | 400000 |"></textarea>
+            <textarea id="bulkInput" rows="4" placeholder="B1-0716 | Phạm Văn Còn | 2 | 0 | 800000 | Đã CK&#10;B1-0708 | Vũ Tuấn Anh | 1 | 0 | 400000 |"></textarea>
           </label>
           <div class="actions wide">
             <button class="secondary" type="button" id="bulkAddBtn">➕ Thêm hàng loạt vào danh sách</button>
-            <span class="hint">Nếu không ghi số tiền thì mặc định 400.000đ (Đã đóng phí).</span>
+            <span class="hint">Nếu bỏ trống cột Số tiền thì tự tính = (Người lớn + Trẻ em) × 400.000đ.</span>
           </div>
         </div>
       </details>
@@ -122,24 +136,20 @@
       <div class="card-title">
         <div>
           <h2>📋 Danh sách căn hộ tham gia</h2>
-          <p>Quản lý, lọc, đối soát trạng thái đóng phí và xuất dữ liệu đồng bộ ra trang công khai.</p>
+          <p>Quản lý danh sách căn hộ đã đóng và xuất file đồng bộ ra trang công khai.</p>
         </div>
         <div class="actions">
           <button class="primary" type="button" id="exportJsonBtn">⬇️ Xuất participants.json</button>
+          <button class="secondary" type="button" id="exportCsvBtn">📊 Xuất file CSV</button>
           <button class="secondary" type="button" id="importJsonBtn">⬆️ Nạp JSON</button>
           <input type="file" id="importJsonFile" accept=".json,application/json" hidden>
-          <button class="secondary" type="button" id="exportCsvBtn">📊 Xuất Excel (CSV)</button>
           <button class="secondary" type="button" id="copyZaloBtn">💬 Copy báo Zalo</button>
         </div>
       </div>
 
       <div class="filters">
         <input id="filterSearch" type="search" placeholder="Tìm theo mã căn hộ, họ tên, SĐT, ghi chú...">
-        <select id="filterStatus">
-          <option value="all">Tất cả trạng thái</option>
-          <option value="paid">Đã đóng phí</option>
-          <option value="pending">Chờ đối soát</option>
-        </select>
+
         <button class="secondary" type="button" id="syncServerBtn">☁️ Đồng bộ máy chủ</button>
       </div>
 
@@ -158,7 +168,7 @@
             </tr>
           </thead>
           <tbody id="adminTableBody">
-            <tr><td colspan="8" style="text-align:center;color:#887d75;padding:24px">Chưa có căn hộ nào. Hãy nhập ở mục phía trên.</td></tr>
+            <tr><td colspan="8" style="text-align:center;color:#887d75;padding:24px">Chưa có căn hộ nào. Hãy nhập thủ công hoặc bấm Up file CSV ở phía trên.</td></tr>
           </tbody>
         </table>
       </div>
@@ -183,7 +193,7 @@
           <input name="event_place" id="cPlace" value="Nhà sinh hoạt cộng đồng Ecohome Nhơn Bình">
         </label>
         <label>
-          Mức đóng góp mỗi hộ (VNĐ)
+          Mức đóng góp mỗi người (VNĐ / người)
           <input name="fee" id="cFee" type="number" min="0" step="10000" value="400000">
         </label>
         <label>
@@ -208,11 +218,11 @@
         </label>
         <label class="wide">
           Thông báo nổi bật (tùy chọn)
-          <textarea name="notice" id="cNotice" rows="2" placeholder="VD: Hạn chốt danh sách và đóng góp trước ngày 16/01/2027 để BQT đặt bàn tiệc."></textarea>
+          <textarea name="notice" id="cNotice" rows="2" placeholder="VD: Mức đóng góp 400.000đ/người. Hạn chốt danh sách trước ngày 16/01/2027 để BQT đặt bàn tiệc."></textarea>
         </label>
         <div class="actions wide">
           <button class="primary" type="submit">💾 Lưu cấu hình chuyển khoản</button>
-          <span class="hint">Sau khi lưu &amp; nhập xong danh sách, bấm <b>Xuất participants.json</b> và tải lên thư mục gốc website để mọi cư dân đều thấy.</span>
+          <span class="hint">Sau khi nhập xong danh sách, bấm <b>Xuất participants.json</b> (hoặc <b>Xuất file CSV</b> đổi tên thành <code>participants.csv</code>) rồi tải lên thư mục gốc website để công khai.</span>
         </div>
       </form>
     </section>
@@ -221,6 +231,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./tatnien.js?v=3.0.0"></script>
+  <script type="module" src="./tatnien.js?v=3.2.0"></script>
 </body>
 </html>
