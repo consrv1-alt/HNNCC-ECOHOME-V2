@@ -338,8 +338,8 @@ async function fetchAllData(){
         const localTime=Date.parse(saved?.updated_at||'')||0;
         const useLocal=localTime>remoteTime;
         if((useLocal||!cfg)&&saved?.config)cfg=Object.assign({},cfg||{},saved.config);
-        if((useLocal||!list)&&Array.isArray(saved?.participants)&&saved.participants.length)list=saved.participants;
-        if((useLocal||!sponsors)&&Array.isArray(saved?.sponsors)&&saved.sponsors.length)sponsors=saved.sponsors;
+        if(Array.isArray(saved?.participants)&&(useLocal||!list))list=saved.participants;
+        if(Array.isArray(saved?.sponsors)&&(useLocal||!sponsors))sponsors=saved.sponsors;
       }
     }catch(_){}
 
@@ -478,12 +478,17 @@ function saveAndRefreshLive(){
       note:p.note||''
     }))
   });
-  localStorage.setItem(LS_KEY,JSON.stringify(localPayload));
+  try{
+    localStorage.setItem(LS_KEY,JSON.stringify(localPayload));
+  }catch(err){
+    admToast('Cảnh báo: Bộ nhớ trình duyệt đầy (hãy giảm bớt ảnh logo nặng hoặc đồng bộ GitHub ngay)');
+  }
   paintConfig(settings);
   renderParticipants();
   renderSponsors();
   renderAdmTable();
   renderAdmSponsors();
+  scheduleAutoSync();
 }
 
 function admRecalcAmount(){
@@ -567,6 +572,7 @@ function fillAdmConfigForm(){
   $('#admCAccName').value=settings.account_name||'';
   $('#admCNotice').value=settings.notice||'';
   $('#admCNewPass').value='';
+  fillGhConfigForm();
 }
 
 function openAdminPanel(){
@@ -895,8 +901,9 @@ $('#admConfigForm')?.addEventListener('submit',e=>{
     localStorage.setItem(PASS_KEY,newPass);
     $('#admCNewPass').value='';
   }
+  saveGhConfigFromForm();
   saveAndRefreshLive();
-  admToast('Đã lưu cấu hình chuyển khoản ✓');
+  admToast('Đã lưu cấu hình chuyển khoản & đồng bộ ✓');
 });
 
 $('#admExportJsonTop')?.addEventListener('click',()=>{
@@ -926,14 +933,143 @@ $('#admImportJsonFile')?.addEventListener('change',async e=>{
   finally{e.target.value=''}
 });
 
-$('#admSyncApiBtn')?.addEventListener('click',async()=>{
+const GH_KEY='tatnien_2027_gh_cfg';
+let autoSyncTimer=null;
+
+function getGhConfig(){
   try{
-    await api('admin_sync_manual',buildFullPayload());
-    admToast('Đồng bộ máy chủ thành công ✓');
-  }catch(err){
-    admToast(err.message||'Hãy dùng nút Xuất participants.json để tải lên GitHub');
+    const raw=localStorage.getItem(GH_KEY);
+    if(raw)return Object.assign({repo:'consrv1-alt/HNNCC-ECOHOME-V2',branch:'main',path:'tatnien-2027/participants.json',token:'',autoSync:true},JSON.parse(raw));
+  }catch(_){}
+  return {repo:'consrv1-alt/HNNCC-ECOHOME-V2',branch:'main',path:'tatnien-2027/participants.json',token:'',autoSync:true};
+}
+
+function updateGhStatusBadge(customMsg,isWarn=false){
+  const el=$('#admSyncStatus');
+  if(!el)return;
+  if(customMsg){
+    el.textContent=customMsg;
+    el.classList.toggle('warn',isWarn);
+    return;
   }
-});
+  const gh=getGhConfig();
+  if(gh.token){
+    el.textContent='Sẵn sàng đồng bộ 1 chạm ✓';
+    el.classList.remove('warn');
+  }else{
+    el.textContent='Chưa dán GitHub Token';
+    el.classList.add('warn');
+  }
+}
+
+function fillGhConfigForm(){
+  const gh=getGhConfig();
+  if($('#admGhRepo'))$('#admGhRepo').value=gh.repo||'consrv1-alt/HNNCC-ECOHOME-V2';
+  if($('#admGhBranch'))$('#admGhBranch').value=gh.branch||'main';
+  if($('#admGhPath'))$('#admGhPath').value=gh.path||'tatnien-2027/participants.json';
+  if($('#admGhToken'))$('#admGhToken').value=gh.token||'';
+  if($('#admGhAutoSync'))$('#admGhAutoSync').checked=gh.autoSync!==false;
+  updateGhStatusBadge();
+}
+
+function saveGhConfigFromForm(){
+  const gh={
+    repo:($('#admGhRepo')?.value||'consrv1-alt/HNNCC-ECOHOME-V2').trim(),
+    branch:($('#admGhBranch')?.value||'main').trim(),
+    path:($('#admGhPath')?.value||'tatnien-2027/participants.json').trim().replace(/^\//,''),
+    token:($('#admGhToken')?.value||'').trim(),
+    autoSync:Boolean($('#admGhAutoSync')?.checked)
+  };
+  localStorage.setItem(GH_KEY,JSON.stringify(gh));
+  updateGhStatusBadge();
+  return gh;
+}
+
+function toBase64Utf8(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin='';
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+async function syncToGithub(silent=false){
+  const gh=getGhConfig();
+  if(!gh.token){
+    if(!silent){
+      // Mở thẳng Tab Cài đặt để dán Token
+      document.querySelectorAll('.adm-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='config'));
+      document.querySelectorAll('.adm-pane').forEach(x=>x.classList.toggle('active',x.dataset.pane==='config'));
+      $('#admGhToken')?.focus();
+      admToast('Vui lòng dán GitHub Token 1 lần trong tab Cài đặt để bật đồng bộ 1 chạm');
+    }
+    return false;
+  }
+
+  const btns=[$('#admSyncGithubTop'),$('#admSyncGithubBtn')].filter(Boolean);
+  btns.forEach(b=>{b.disabled=true;b.dataset.oldText=b.textContent;b.textContent='⏳ Đang đồng bộ...'});
+  updateGhStatusBadge('Đang đẩy dữ liệu lên GitHub...',true);
+
+  try{
+    const apiUrl=`https://api.github.com/repos/${gh.repo}/contents/${gh.path}`;
+    const headers={
+      'Authorization':`Bearer ${gh.token}`,
+      'Accept':'application/vnd.github+json',
+      'X-GitHub-Api-Version':'2022-11-28'
+    };
+
+    // 1. Lấy SHA hiện tại của file (nếu đã tồn tại)
+    let sha=undefined;
+    const getRes=await fetch(`${apiUrl}?ref=${encodeURIComponent(gh.branch)}&t=${Date.now()}`,{headers,cache:'no-store'});
+    if(getRes.ok){
+      const cur=await getRes.json();
+      sha=cur.sha;
+    }else if(getRes.status!==404){
+      const errJ=await getRes.json().catch(()=>({}));
+      throw new Error(errJ.message||`Lỗi đọc GitHub (${getRes.status})`);
+    }
+
+    // 2. Ghi đè file participants.json
+    const jsonStr=JSON.stringify(buildFullPayload(),null,2);
+    const putBody={
+      message:`Cap nhat du lieu Tat Nien 2027 (${new Date().toLocaleString('vi-VN')})`,
+      content:toBase64Utf8(jsonStr),
+      branch:gh.branch
+    };
+    if(sha)putBody.sha=sha;
+
+    const putRes=await fetch(apiUrl,{
+      method:'PUT',
+      headers:Object.assign({},headers,{'Content-Type':'application/json'}),
+      body:JSON.stringify(putBody)
+    });
+    if(!putRes.ok){
+      const errJ=await putRes.json().catch(()=>({}));
+      throw new Error(errJ.message||`Lỗi ghi GitHub (${putRes.status})`);
+    }
+
+    const timeStr=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    updateGhStatusBadge(`Đã đồng bộ lúc ${timeStr} ✓`,false);
+    admToast('☁️ Đồng bộ 1 chạm lên GitHub thành công ✓ (Web tự cập nhật sau ~30 giây)');
+    return true;
+  }catch(err){
+    updateGhStatusBadge('Lỗi đồng bộ — kiểm tra lại Token',true);
+    if(!silent)alert('Không thể đồng bộ lên GitHub: '+err.message+'\n\nKiểm tra lại GitHub Token (cần quyền Contents: Read & Write) hoặc bấm Tải JSON để tải thủ công.');
+    else admToast('Lỗi tự động đồng bộ: '+err.message);
+    return false;
+  }finally{
+    btns.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||'☁️ Đồng bộ 1 chạm'});
+  }
+}
+
+function scheduleAutoSync(){
+  const gh=getGhConfig();
+  if(!gh.token||!gh.autoSync)return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer=setTimeout(()=>syncToGithub(true),900);
+}
+
+$('#admSyncGithubTop')?.addEventListener('click',()=>syncToGithub(false));
+$('#admSyncGithubBtn')?.addEventListener('click',()=>{saveGhConfigFromForm();syncToGithub(false)});
 
 updateAdminBtnState();
 
