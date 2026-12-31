@@ -2,10 +2,242 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0;url=./tatnien.html">
-  <title>Đang chuyển tới Quản trị Tất niên 2027</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7f1017">
+  <meta name="description" content="Thông tin chuyển khoản và danh sách tham gia Tất niên Ecohome Nhơn Bình 2027">
+  <title>Tất niên Ecohome Nhơn Bình 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=2.4.0">
 </head>
 <body>
-  <p>Đang mở trang quản trị... <a href="./tatnien.html">Bấm vào đây nếu không tự chuyển</a>.</p>
+  <canvas id="tetFx" aria-hidden="true"></canvas>
+  <div class="lantern lantern-a" aria-hidden="true">🏮</div>
+  <div class="lantern lantern-b" aria-hidden="true">🏮</div>
+  <div class="lantern lantern-c" aria-hidden="true">🏮</div>
+  <div id="petals" aria-hidden="true"></div>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Cổng thông tin Ecohome">
+        <span class="brand-mark">🏢</span><span><b>ECOHOME NHƠN BÌNH</b><small>KẾT NỐI CỘNG ĐỒNG</small></span>
+      </a>
+      <span class="season-pill"><i></i> XUÂN 2027</span>
+    </header>
+
+    <section class="hero2">
+      <div class="hero2-art" role="img" aria-label="Gia đình cư dân sum vầy đón Tết"></div>
+      <div class="hero2-copy">
+        <div class="eyebrow">✦ CHÀO XUÂN ĐINH MÙI · GẮN KẾT CỘNG ĐỒNG ✦</div>
+        <h1>TẤT NIÊN <em>2027</em></h1>
+        <p class="hero-sub">Chương trình gặp mặt &amp; tiệc cư dân Ecohome Nhơn Bình</p>
+        <div class="chips">
+          <span>📅 <b id="eventDate">Thứ Bảy, 23/01/2027 (16 tháng Chạp)</b></span>
+          <span>⏰ <b>15:00 – 17:00 Cúng tất niên · Sau 17:00 Giao lưu</b></span>
+          <span>📍 <b id="eventPlace">Nhà sinh hoạt cộng đồng Ecohome Nhơn Bình</b></span>
+        </div>
+        <div class="countdown" id="countdown" data-at="2027-01-23T15:00:00+07:00">
+          <div><b>--</b>ngày</div>
+          <div><b>--</b>giờ</div>
+          <div><b>--</b>phút</div>
+          <div><b>--</b>giây</div>
+        </div>
+        <div class="cta-row">
+          <a class="gold-cta" href="#thamgia">CHUYỂN KHOẢN &amp; DANH SÁCH <span>↗</span></a>
+          <a class="ghost-cta" href="#schedule">Xem lịch trình</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="schedule" id="schedule">
+      <div class="section-kicker">TẾT SUM VẦY · TRAO YÊU THƯƠNG · GẮN KẾT CỘNG ĐỒNG</div>
+      <h2>Lịch trình chương trình</h2>
+      <ol class="timeline">
+        <li class="reveal">
+          <i>🍗</i>
+          <div>
+            <time>15:00 – 17:00</time>
+            <h3>Lễ cúng tất niên</h3>
+            <p>Dâng mâm cỗ, hương hoa, cầu bình an và tài lộc cho toàn thể cư dân.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <i>📋</i>
+          <div>
+            <time>17:00 – 17:30</time>
+            <h3>Gặp mặt &amp; chúc Tết</h3>
+            <p>Đón tiếp cư dân, ổn định bàn tiệc, Ban Quản trị phát biểu chúc Xuân.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <i>🎁</i>
+          <div>
+            <time>17:30 – 18:00</time>
+            <h3>Trao 10 suất quà tri ân người cao tuổi</h3>
+            <p>Trao tặng 10 suất quà tri ân và chúc thọ cư dân từ đủ 75 tuổi trở lên.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <i>🎸</i>
+          <div>
+            <time>18:00 – 20:00</time>
+            <h3>Tiệc tất niên &amp; văn nghệ</h3>
+            <p>Bữa cơm sum vầy, giao lưu ca hát và các tiết mục văn nghệ cư dân.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <i>🎟️</i>
+          <div>
+            <time>20:00 – 20:30</time>
+            <h3>Bốc thăm may mắn</h3>
+            <p>Quay số trúng thưởng, nhận lộc đầu xuân và nhiều phần quà may mắn.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <i>📸</i>
+          <div>
+            <time>20:30 – 21:00</time>
+            <h3>Chụp ảnh lưu niệm &amp; bế mạc</h3>
+            <p>Ghi lại khoảnh khắc sum vầy, kết thúc chương trình và dọn dẹp vệ sinh chung.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="notes">
+        <article class="reveal">
+          <h3>👨‍👩‍👧 Đăng ký tham gia &amp; tri ân</h3>
+          <p>Các hộ gia đình báo số người tham dự, tiết mục văn nghệ và rà soát thông tin các cụ từ đủ 75 tuổi qua Trưởng tầng trước ngày <b>16/01/2027</b>, sau đó chuyển khoản theo thông tin bên dưới.</p>
+        </article>
+        <article class="reveal">
+          <h3>🤝 Kinh phí &amp; tài trợ</h3>
+          <p>Mỗi hộ đóng góp <b>400.000 đồng</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
+        </article>
+      </div>
+      <a class="poster reveal" href="./hero-tet-2027.webp?v=2.4.0" target="_blank" rel="noopener">
+        <img src="./hero-tet-2027.webp?v=2.4.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
+        <span>Chạm để xem poster đầy đủ ↗</span>
+      </a>
+    </section>
+
+    <section class="thamgia-section" id="thamgia">
+      <div class="section-head">
+        <div class="section-kicker">CÔNG KHAI · MINH BẠCH</div>
+        <h2>Thông tin chuyển khoản &amp; Danh sách tham gia</h2>
+        <p>Cư dân chuyển khoản đóng góp kinh phí theo đúng cú pháp để Ban Quản Trị đối soát và cập nhật công khai vào danh sách tham dự.</p>
+      </div>
+
+      <div class="thamgia-grid">
+        <!-- Cột 1: Thông tin chuyển khoản -->
+        <article class="card-light" id="transferCard">
+          <div class="card-head">
+            <div class="card-head-title">
+              <span class="card-icon">💳</span>
+              <div>
+                <h3>Thông tin chuyển khoản</h3>
+                <p>Thu – chi công khai minh bạch</p>
+              </div>
+            </div>
+            <span class="fee-badge" id="feeBadge">400.000 đ / hộ</span>
+          </div>
+
+          <div id="eventNotice" class="notice warning" hidden style="margin-bottom:14px"></div>
+
+          <div class="bank-info-list">
+            <div class="bank-row">
+              <span>Ngân hàng</span>
+              <strong id="bankName">BQT sẽ cập nhật</strong>
+            </div>
+            <div class="bank-row">
+              <span>Số tài khoản</span>
+              <div class="bank-row-acc">
+                <strong id="bankAccount">BQT sẽ cập nhật</strong>
+                <button class="copy-btn-sm" id="copyAccBtn" type="button" hidden>Sao chép STK</button>
+              </div>
+            </div>
+            <div class="bank-row">
+              <span>Chủ tài khoản</span>
+              <strong id="accountName">BQT sẽ cập nhật</strong>
+            </div>
+            <div class="bank-row">
+              <span>Mức đóng góp</span>
+              <strong id="feeValue" style="color:#8b1720">400.000 đ / hộ</strong>
+            </div>
+          </div>
+
+          <div class="memo-helper">
+            <label>
+              Nhập mã căn hộ để tạo nội dung &amp; mã QR chuyển khoản nhanh:
+              <input id="memoApt" type="text" maxlength="20" autocapitalize="characters" placeholder="Ví dụ: B1-0716">
+            </label>
+            <div class="memo-preview">
+              <div>
+                <small>NỘI DUNG CHUYỂN KHOẢN</small>
+                <b id="transferMemoText">TATNIEN [MA CAN HO]</b>
+              </div>
+              <button class="copy-btn-sm" id="copyMemoBtn" type="button">Sao chép nội dung</button>
+            </div>
+          </div>
+
+          <div class="qr-box" id="qrBox">
+            <img id="vietQrImg" alt="Mã QR chuyển khoản VietQR" hidden>
+            <p id="qrHint">Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh và chính xác nội dung.</p>
+          </div>
+        </article>
+
+        <!-- Cột 2: Danh sách người tham gia -->
+        <article class="card-light" id="participantsCard">
+          <div class="card-head">
+            <div class="card-head-title">
+              <span class="card-icon">📋</span>
+              <div>
+                <h3>Danh sách người tham gia</h3>
+                <p>Tổng hợp các hộ gia đình tham dự Tất niên 2027</p>
+              </div>
+            </div>
+            <button class="refresh-btn" id="refreshListBtn" type="button">🔄 Cập nhật</button>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <b id="statApts">0</b>
+              <span>Căn hộ</span>
+              <small>đã ghi nhận</small>
+            </div>
+            <div class="stat-box">
+              <b id="statPeople">0</b>
+              <span>Tổng số người</span>
+              <small id="statBreakdown">0 NL · 0 TE</small>
+            </div>
+            <div class="stat-box">
+              <b id="statPaid">0</b>
+              <span>Đã đóng phí</span>
+              <small id="statTotalFee">0 đ</small>
+            </div>
+          </div>
+
+          <div class="list-toolbar">
+            <input class="search-input" id="searchParticipant" type="search" placeholder="Tìm theo mã căn hộ hoặc họ tên...">
+            <div class="filter-pills" id="filterPills">
+              <button class="filter-pill active" type="button" data-filter="all">Tất cả</button>
+              <button class="filter-pill" type="button" data-filter="paid">Đã đóng phí</button>
+              <button class="filter-pill" type="button" data-filter="pending">Chờ đối soát</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="participantsTableWrap">
+            <div class="empty-state">Đang tải danh sách người tham gia...</div>
+          </div>
+
+          <div class="list-foot">
+            <span id="listUpdatedAt">Chưa cập nhật</span>
+            <span>Dữ liệu được BQT cập nhật liên tục</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer"><b>BAN QUẢN TRỊ NHÀ CHUNG CƯ ECOHOME NHƠN BÌNH</b><span>Không gian sống xanh · Cộng đồng an lành · Kết nối bền vững</span></footer>
+  </main>
+  <script type="module" src="./app.js?v=2.4.0"></script>
+  <a class="float-cta" href="#thamgia">💳 Chuyển khoản &amp; DS</a>
 </body>
 </html>
