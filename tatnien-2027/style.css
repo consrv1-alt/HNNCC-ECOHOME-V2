@@ -205,3 +205,71 @@
 .adm-sync-head small.warn{color:#8a5a14;background:#fff0cc}
 .adm-check-row{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:11.5px!important;font-weight:700!important;color:#4f3538;cursor:pointer}
 .adm-check-row input{width:auto!important;accent-color:#8b1720}
+
+/* v3.2.5 - Hiệu ứng co giãn khung hiển thị mượt mà & tối ưu màn hình điện thoại */
+html,body{max-width:100%;overflow-x:clip}
+.page-shell{width:min(100%,1160px);padding-inline:clamp(10px,3vw,24px);transition:padding .25s ease,max-width .25s ease}
+.hero2,.card-light,.poster,.sponsor-mobile-section,.adm-dialog,.bank-row,.memo-helper,.qr-box,.table-wrap{transition:padding .25s ease,border-radius .25s ease,gap .25s ease,transform .22s ease}
+.hero2{border-radius:clamp(16px,3.2vw,28px)}
+.hero2-copy{padding:clamp(18px,4vw,38px)}
+.hero2-copy h1{font-size:clamp(28px,7.5vw,58px);line-height:1.08}
+.hero-sub{font-size:clamp(13px,3.2vw,16px)}
+.countdown{gap:clamp(6px,2vw,12px)}
+.countdown div{padding:clamp(8px,2.2vw,12px) clamp(6px,1.8vw,10px);border-radius:clamp(10px,2.5vw,14px)}
+.countdown b{font-size:clamp(20px,5.8vw,30px)}
+.card-light{padding:clamp(14px,3.6vw,26px);border-radius:clamp(16px,3vw,22px)}
+.qr-box img{width:min(100%,240px);height:auto;aspect-ratio:1/1;object-fit:contain}
+.table-wrap,.adm-table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+
+@media(max-width:767px){
+  .topbar{flex-wrap:wrap;gap:8px;padding:10px 0}
+  .brand{flex:1 1 auto;min-width:0}
+  .brand b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .brand small{font-size:9.5px}
+  .topbar-actions{flex-wrap:nowrap;gap:6px;margin-left:auto}
+  .season-pill{padding:5px 9px;font-size:10px}
+  .admin-open-btn{padding:6px 10px;font-size:10.5px;white-space:nowrap}
+  .chips{gap:6px}
+  .chips span{width:100%;justify-content:flex-start;font-size:12px;padding:7px 11px}
+  .cta-row{flex-direction:column;width:100%}
+  .cta-row a{width:100%;justify-content:center;text-align:center;min-height:44px}
+  .bank-row{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}
+  .bank-row-acc{width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .memo-preview{flex-direction:column;align-items:stretch;gap:8px}
+  .memo-preview .copy-btn-sm{width:100%;min-height:40px;justify-content:center}
+  .memo-inputs input,.search-input,.adm-dialog input:not([type=checkbox]),.adm-dialog select,.adm-dialog textarea{font-size:16px!important;min-height:42px}
+  .stats-row{gap:6px}
+  .stat-box{padding:10px 6px;border-radius:12px}
+  .stat-box b{font-size:18px}
+  .stat-box span{font-size:10.5px}
+  .stat-box small{font-size:9.5px}
+  .p-table{font-size:12px;min-width:460px}
+  .p-table th,.p-table td{padding:8px 7px}
+  .float-cta{right:12px;bottom:14px;padding:10px 14px;font-size:12px}
+  .adm-backdrop{padding:6px;align-items:flex-end}
+  .adm-panel-box{max-height:94dvh;border-radius:18px 18px 12px 12px;animation:admSlideUp .22s ease-out}
+  .adm-login-box{margin:auto;max-width:100%;border-radius:18px}
+  .adm-dialog-head{padding:13px 14px;gap:8px}
+  .adm-dialog-head h3{font-size:15px}
+  .adm-head-btns{width:100%;justify-content:flex-start}
+  .adm-head-btns .adm-close{margin-left:auto}
+  .adm-tabs{padding:8px 10px;gap:5px}
+  .adm-tab{padding:8px 11px;font-size:11.5px;min-height:38px}
+  .adm-body{padding:12px}
+  .adm-csv-bar{padding:11px;gap:8px}
+  .adm-actions{gap:6px}
+  .adm-btn-primary,.adm-btn-sec{min-height:40px}
+}
+
+@media(max-width:420px){
+  .season-pill{display:none}
+  .hero2-copy h1{font-size:27px}
+  .countdown b{font-size:19px}
+  .stat-box b{font-size:16px}
+  .sponsor-lantern .lantern-orb{width:62px;height:62px}
+}
+
+@keyframes admSlideUp{
+  from{opacity:.4;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
