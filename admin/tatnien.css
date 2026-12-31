@@ -11,3 +11,15 @@ body{background:linear-gradient(180deg,#f8e9cf,#f5f3ef 320px)}
 .state{font-size:12px}.state.open{box-shadow:0 0 0 3px #16714722}
 th{position:sticky;top:0}tbody tr:hover{background:#fff8e8}
 @media(max-width:700px){.grid input:not([type=checkbox]),.grid textarea,.filters input,.filters select{font-size:16px}}
+
+/* v3: bổ sung cho form nhập thủ công & nhập nhanh */
+.grid select{width:100%;border:1px solid #ddd5cc;border-radius:8px;background:#fff;padding:10px 11px;color:#2e1820;font:500 12px inherit;outline:none}
+.grid select:focus{border-color:#bb8737;box-shadow:0 0 0 3px #dfc18433}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.danger{background:#fce2e2;color:#9b2929;border:1px solid #f2bcbc}
+.success{background:#e2f6e9;color:#167147;border:1px solid #b5e4c7}
+.toast{position:fixed;right:16px;bottom:16px;z-index:99;background:#2e1820;color:#fff4db;padding:11px 16px;border-radius:10px;font-size:12px;font-weight:700;box-shadow:0 10px 26px #0004;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateY(0)}
+.bulk-box{margin-top:14px;padding-top:14px;border-top:1px dashed #e4d8c8}
+.bulk-box summary{cursor:pointer;font-size:12px;font-weight:800;color:#7c1b22}
+@media(max-width:700px){.grid-3{grid-template-columns:1fr}.grid select{font-size:16px}}

@@ -1,11 +1,226 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#76141b"><title>Quản trị Tất niên 2027 | Ecohome</title><link rel="stylesheet" href="./tatnien.css?v=1.0.0"></head>
-<body><main class="wrap"><header><a href="/admin/" class="back">← Quản trị Ecohome</a><span class="tag">SUPER ADMIN</span></header><section class="hero"><div><small>BAN QUẢN TRỊ ECOHOME NHƠN BÌNH</small><h1>Quản trị Tất niên <em>2027</em></h1><p>Quản lý đăng ký · đối soát thanh toán · cấp vé QR · check-in</p></div><div class="hero-icon">🧧</div></section>
-<section id="loginCard" class="card login-card"><h2>Đăng nhập quản trị</h2><p>Chỉ tài khoản Google thuộc nhóm Super Admin BQT mới được truy cập.</p><button id="loginBtn" class="primary">Đăng nhập bằng Google</button><p id="loginError" class="error"></p></section>
-<div id="app" hidden>
-<section class="stats"><article><small>Tổng đăng ký</small><b id="total">0</b></article><article><small>Chờ thanh toán</small><b id="pending">0</b></article><article><small>Đã thanh toán</small><b id="paid">0</b></article><article><small>Đã check-in</small><b id="checked">0</b></article></section>
-<section class="card"><div class="card-title"><div><h2>Cấu hình chương trình</h2><p>Thông tin được hiển thị trên trang đăng ký cư dân.</p></div><span id="openState" class="state">Đang đóng</span></div><form id="configForm" class="grid"><label class="toggle"><input type="checkbox" id="registration_open"><span>Mở cổng đăng ký cư dân</span></label><label>Ngày / giờ tổ chức<input id="event_date" placeholder="Ví dụ: 17:30, Thứ Bảy 30/01/2027"></label><label>Địa điểm<input id="event_place" placeholder="Ecohome Nhơn Bình"></label><label>Mức phí (VNĐ)<input id="fee" type="number" min="0" step="1000"></label><label>Mã ngân hàng VietQR<input id="bank_id" placeholder="Ví dụ: PVCOMBANK"></label><label>Tên ngân hàng<input id="bank_name" placeholder="PVcomBank"></label><label>Số tài khoản<input id="bank_account" inputmode="numeric"></label><label>Chủ tài khoản<input id="account_name"></label><label class="wide">Thông báo cho cư dân<textarea id="notice" rows="2" placeholder="Thông tin bổ sung về chương trình"></textarea></label><div class="wide actions"><button class="primary" type="submit">Lưu cấu hình</button><a class="secondary" href="/tatnien-2027/" target="_blank" rel="noopener">Xem trang đăng ký ↗</a><button class="secondary" type="button" id="logoutBtn">Đăng xuất</button></div></form></section>
-<section class="card"><div class="card-title"><div><h2>Mã xác thực căn hộ</h2><p>Tạo mã riêng cho từng căn hộ hoặc nhập mã đã cấp. Mã chỉ dùng một lần khi đăng ký.</p></div></div><div class="grid"><label class="wide">Danh sách căn hộ (mỗi dòng một mã căn) – hệ thống tự tạo mã xác thực an toàn<textarea id="apartmentList" rows="4" placeholder="B1-0716&#10;B2-1208&#10;CT1-0905"></textarea></label><div class="wide actions"><button id="generateCodes" class="primary" type="button">Tạo mã xác thực & tải CSV</button></div><label class="wide">Hoặc nhập thủ công (mỗi dòng: MÃ CĂN | MÃ XÁC THỰC)<textarea id="manualCodes" rows="4" placeholder="B1-0716 | ECO27A8X9&#10;B2-1208 | ECO27B7Y6"></textarea></label><div class="wide actions"><button id="importCodes" class="secondary" type="button">Lưu danh sách mã thủ công</button><span id="codeStatus" class="muted"></span></div></div><p class="hint">CSV chứa mã xác thực cần được gửi riêng cho đúng chủ căn hộ. Không đăng công khai danh sách mã.</p></section>
-<section class="card"><div class="card-title"><div><h2>Quét QR check-in</h2><p>Chỉ chấp nhận vé đã được BQT xác nhận thanh toán.</p></div></div><div class="filters"><input id="checkinCode" placeholder="Mã vé TN27-..."><button id="checkinManual" class="primary" type="button">Xác nhận check-in</button><button id="scanStart" class="secondary" type="button">Mở camera quét QR</button><button id="scanStop" class="secondary" type="button" hidden>Tắt camera</button></div><video id="scanVideo" playsinline muted hidden style="width:min(100%,420px);border-radius:12px;background:#160b0d"></video><p id="scanStatus" class="muted"></p></section>
-<section class="card"><div class="card-title"><div><h2>Danh sách đăng ký</h2><p>Thanh toán chỉ chuyển sang “Đã thanh toán” sau khi BQT đối soát giao dịch thực tế.</p></div><button id="exportCsv" class="secondary">Xuất Excel / CSV</button></div><div class="filters"><input id="search" placeholder="Tìm tên, số điện thoại, mã căn, mã đăng ký"><select id="statusFilter"><option value="all">Tất cả trạng thái</option><option value="pending">Chờ thanh toán</option><option value="paid">Đã thanh toán</option><option value="rejected">Từ chối</option></select><button id="refresh" class="secondary">↻ Cập nhật</button></div><div class="table-wrap"><table><thead><tr><th>Mã đăng ký</th><th>Cư dân</th><th>Căn hộ</th><th>Mã giao dịch</th><th>Thanh toán</th><th>Check-in</th><th>Thao tác</th></tr></thead><tbody id="rows"><tr><td colspan="7">Đang tải...</td></tr></tbody></table></div></section>
-</div><footer>Ecohome Nhơn Bình · Hệ thống quản trị nội bộ</footer></main><script type="module" src="./tatnien.js?v=1.0.0"></script></body></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quản trị Tất niên Ecohome Nhơn Bình 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tatnien.css?v=3.0.0">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="../index.html">← Xem trang Tất niên công khai</a>
+      <span class="tag">ADMIN · NHẬP THỦ CÔNG</span>
+    </header>
+
+    <section class="hero">
+      <div>
+        <small>BAN QUẢN TRỊ CHUNG CƯ ECOHOME NHƠN BÌNH</small>
+        <h1>QUẢN TRỊ <em>TẤT NIÊN 2027</em></h1>
+        <p>Nhập thủ công danh sách căn hộ tham gia, đối soát kinh phí 400.000đ/hộ và đồng bộ thông tin chuyển khoản.</p>
+      </div>
+      <div class="hero-icon" aria-hidden="true">🧧</div>
+    </section>
+
+    <!-- Thống kê nhanh -->
+    <section class="stats">
+      <article>
+        <small>TỔNG CĂN HỘ THAM GIA</small>
+        <b id="stApts">0</b>
+      </article>
+      <article>
+        <small>TỔNG SỐ NGƯỜI</small>
+        <b id="stPeople">0</b>
+        <small id="stSplit">0 người lớn · 0 trẻ em</small>
+      </article>
+      <article>
+        <small>ĐÃ ĐÓNG PHÍ</small>
+        <b id="stPaid">0</b>
+        <small id="stPending">0 chờ đối soát</small>
+      </article>
+      <article>
+        <small>TỔNG KINH PHÍ ĐÃ THU</small>
+        <b id="stMoney">0 đ</b>
+      </article>
+    </section>
+
+    <!-- 1. Form nhập thủ công căn hộ tham gia -->
+    <section class="card" id="manualEntryCard">
+      <div class="card-title">
+        <div>
+          <h2 id="formModeTitle">➕ Nhập thủ công căn hộ tham gia</h2>
+          <p>Dùng cho BQT nhập trực tiếp hộ gia đình đã đăng ký qua Trưởng tầng hoặc đã chuyển khoản.</p>
+        </div>
+        <span class="state open" id="syncState">Sẵn sàng nhập</span>
+      </div>
+
+      <form id="participantForm" class="grid grid-3" autocomplete="off">
+        <input type="hidden" name="id" id="editId">
+        <label>
+          Mã căn hộ *
+          <input name="apartment_code" id="fApt" required maxlength="24" placeholder="VD: B1-0716">
+        </label>
+        <label>
+          Họ và tên đại diện *
+          <input name="full_name" id="fName" required maxlength="100" placeholder="VD: Phạm Văn Còn">
+        </label>
+        <label>
+          Số điện thoại (chỉ lưu nội bộ Admin)
+          <input name="phone" id="fPhone" inputmode="tel" maxlength="20" placeholder="09xx xxx xxx">
+        </label>
+        <label>
+          Người lớn *
+          <input name="adults" id="fAdults" type="number" min="0" max="20" value="2" required>
+        </label>
+        <label>
+          Trẻ em
+          <input name="children" id="fChildren" type="number" min="0" max="20" value="0">
+        </label>
+        <label>
+          Trạng thái đóng phí
+          <select name="payment_status" id="fStatus">
+            <option value="paid">Đã đóng phí (400.000đ)</option>
+            <option value="pending">Chờ đối soát</option>
+          </select>
+        </label>
+        <label>
+          Số tiền đã đóng / tài trợ (VNĐ)
+          <input name="amount" id="fAmount" type="number" min="0" step="10000" value="400000">
+        </label>
+        <label class="wide" style="grid-column:span 2">
+          Ghi chú (hiển thị công khai: tiết mục văn nghệ, cụ ≥75 tuổi, tài trợ thêm...)
+          <input name="note" id="fNote" maxlength="160" placeholder="VD: Đăng ký 1 tiết mục hát / Có cụ 76 tuổi">
+        </label>
+        <div class="actions wide">
+          <button class="primary" type="submit" id="saveParticipantBtn">💾 Lưu căn hộ vào danh sách</button>
+          <button class="secondary" type="button" id="cancelEditBtn" hidden>Hủy sửa</button>
+          <span class="hint">Mẹo: Nhấn Enter để lưu nhanh căn hộ tiếp theo.</span>
+        </div>
+      </form>
+
+      <!-- Nhập nhanh nhiều dòng -->
+      <details class="bulk-box">
+        <summary>⚡ Nhập nhanh nhiều căn hộ cùng lúc (dán từ Zalo / Excel)</summary>
+        <div class="grid" style="margin-top:12px">
+          <label class="wide">
+            Mỗi dòng 1 căn hộ theo mẫu: <code>Mã căn | Họ tên | Người lớn | Trẻ em | Số tiền | Ghi chú</code>
+            <textarea id="bulkInput" rows="4" placeholder="B1-0716 | Phạm Văn Còn | 2 | 1 | 400000 | Đã CK&#10;B1-0708 | Vũ Tuấn Anh | 2 | 0 | 400000 |"></textarea>
+          </label>
+          <div class="actions wide">
+            <button class="secondary" type="button" id="bulkAddBtn">➕ Thêm hàng loạt vào danh sách</button>
+            <span class="hint">Nếu không ghi số tiền thì mặc định 400.000đ (Đã đóng phí).</span>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. Danh sách căn hộ đã nhập -->
+    <section class="card">
+      <div class="card-title">
+        <div>
+          <h2>📋 Danh sách căn hộ tham gia</h2>
+          <p>Quản lý, lọc, đối soát trạng thái đóng phí và xuất dữ liệu đồng bộ ra trang công khai.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" type="button" id="exportJsonBtn">⬇️ Xuất participants.json</button>
+          <button class="secondary" type="button" id="importJsonBtn">⬆️ Nạp JSON</button>
+          <input type="file" id="importJsonFile" accept=".json,application/json" hidden>
+          <button class="secondary" type="button" id="exportCsvBtn">📊 Xuất Excel (CSV)</button>
+          <button class="secondary" type="button" id="copyZaloBtn">💬 Copy báo Zalo</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input id="filterSearch" type="search" placeholder="Tìm theo mã căn hộ, họ tên, SĐT, ghi chú...">
+        <select id="filterStatus">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="paid">Đã đóng phí</option>
+          <option value="pending">Chờ đối soát</option>
+        </select>
+        <button class="secondary" type="button" id="syncServerBtn">☁️ Đồng bộ máy chủ</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Căn hộ</th>
+              <th>Đại diện &amp; SĐT</th>
+              <th>Số người</th>
+              <th>Số tiền</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <tr><td colspan="8" style="text-align:center;color:#887d75;padding:24px">Chưa có căn hộ nào. Hãy nhập ở mục phía trên.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Cấu hình thông tin chuyển khoản & sự kiện -->
+    <section class="card">
+      <div class="card-title">
+        <div>
+          <h2>💳 Cấu hình thông tin chuyển khoản &amp; sự kiện</h2>
+          <p>Thông tin này sẽ hiển thị trực tiếp và tự tạo mã VietQR trên trang Tất niên.</p>
+        </div>
+      </div>
+
+      <form id="configForm" class="grid">
+        <label>
+          Thời gian sự kiện
+          <input name="event_date" id="cDate" value="Thứ Bảy, 23/01/2027 (16 tháng Chạp)">
+        </label>
+        <label>
+          Địa điểm tổ chức
+          <input name="event_place" id="cPlace" value="Nhà sinh hoạt cộng đồng Ecohome Nhơn Bình">
+        </label>
+        <label>
+          Mức đóng góp mỗi hộ (VNĐ)
+          <input name="fee" id="cFee" type="number" min="0" step="10000" value="400000">
+        </label>
+        <label>
+          Mã ngân hàng VietQR (VD: VCB, MBBank, BIDV, TCB, ACB, ICB...)
+          <input name="bank_id" id="cBankId" placeholder="VD: MBBank hoặc VCB">
+        </label>
+        <label>
+          Tên ngân hàng hiển thị
+          <input name="bank_name" id="cBankName" placeholder="VD: Ngân hàng Quân đội (MB Bank)">
+        </label>
+        <label>
+          Số tài khoản nhận đóng góp
+          <input name="bank_account" id="cBankAcc" placeholder="Nhập số tài khoản">
+        </label>
+        <label>
+          Tên chủ tài khoản
+          <input name="account_name" id="cAccName" placeholder="VD: BAN QUAN TRI ECOHOME NHON BINH">
+        </label>
+        <label>
+          Mã bí mật Admin API (nếu đồng bộ qua /api/tatnien)
+          <input name="admin_token" id="cToken" type="password" placeholder="Để trống nếu dùng file participants.json">
+        </label>
+        <label class="wide">
+          Thông báo nổi bật (tùy chọn)
+          <textarea name="notice" id="cNotice" rows="2" placeholder="VD: Hạn chốt danh sách và đóng góp trước ngày 16/01/2027 để BQT đặt bàn tiệc."></textarea>
+        </label>
+        <div class="actions wide">
+          <button class="primary" type="submit">💾 Lưu cấu hình chuyển khoản</button>
+          <span class="hint">Sau khi lưu &amp; nhập xong danh sách, bấm <b>Xuất participants.json</b> và tải lên thư mục gốc website để mọi cư dân đều thấy.</span>
+        </div>
+      </form>
+    </section>
+
+    <footer>BAN QUẢN TRỊ CHUNG CƯ ECOHOME NHƠN BÌNH · QUẢN TRỊ TẤT NIÊN 2027</footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./tatnien.js?v=3.0.0"></script>
+</body>
+</html>
