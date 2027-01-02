@@ -1069,13 +1069,20 @@ setTimeout(checkAdminHash,150);
 
 // ===== LIÊN KẾT XUẤT DANH SÁCH SANG GOOGLE SHEETS =====
 const GS_KEY='tatnien_2027_gs_cfg';
+const DEFAULT_GS_URL='https://script.google.com/macros/s/AKfycbx1woVid4ks0DEidGva-0U3G-hkD6LVgLeDMGpDmXIzOjt--yKm7n_U2fNRURrl00uT/exec';
 
 function getGsConfig(){
   try{
     const raw=localStorage.getItem(GS_KEY);
-    if(raw)return Object.assign({url:'',viewUrl:''},JSON.parse(raw));
+    if(raw){
+      const parsed=JSON.parse(raw);
+      return {
+        url:(parsed.url||'').trim()||DEFAULT_GS_URL,
+        viewUrl:(parsed.viewUrl||'').trim()
+      };
+    }
   }catch(_){}
-  return {url:'',viewUrl:''};
+  return {url:DEFAULT_GS_URL,viewUrl:''};
 }
 
 function updateGsBadge(msg,isWarn=false){
