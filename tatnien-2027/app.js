@@ -95,6 +95,35 @@ const api=async(action,data={})=>{
 const money=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0)+' đ';
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stripVN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+const normPhone=s=>String(s||'').trim().replace(/^\+84/,'0').replace(/^84(?=\d{9}$)/,'0');
+function nowLocalDatetime(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function toDatetimeLocalVal(v){
+  const s=String(v||'').trim();
+  if(!s)return '';
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s))return s.slice(0,16);
+  const t=Date.parse(s);
+  if(!isNaN(t)){
+    const d=new Date(t),pad=n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  return '';
+}
+function formatPaidAt(v){
+  const s=String(v||'').trim();
+  if(!s)return '';
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if(m)return `${m[4]}:${m[5]} ${m[3]}/${m[2]}/${m[1]}`;
+  const t=Date.parse(s);
+  if(!isNaN(t)){
+    const d=new Date(t),pad=n=>String(n).padStart(2,'0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  }
+  return s;
+}
 
 function getPeopleCount(){
   const n=Math.floor(Number($('#memoPeople')?.value)||1);
@@ -191,6 +220,7 @@ function parseCsvText(text){
   const iTotal=idxOf(['tong nguoi','so nguoi','attendee']);
   const iAmt=idxOf(['so tien','tien','amount','dong gop']);
   const iStatus=idxOf(['trang thai','status']);
+  const iPaidAt=idxOf(['ngay gio','thoi gian','chuyen khoan','paid_at','ngay dong']);
   const iNote=idxOf(['ghi chu','note']);
   const out=[];
   for(let r=1;r<rows.length;r++){
@@ -211,6 +241,7 @@ function parseCsvText(text){
       attendees:Math.max(adults+children,total),
       payment_status:'paid',
       amount:amtRaw?Number(amtRaw):undefined,
+      paid_at:iPaidAt>=0?cols[iPaidAt]:'',
       note:iNote>=0?cols[iNote]:''
     });
   }
@@ -226,7 +257,9 @@ function normalizeItem(x){
   const attendees=Math.max(adults+children,Number(x.attendees??x.so_nguoi??0)||0,1);
   const rawAmt=x.amount??x.so_tien;
   const amount=(rawAmt!==undefined&&rawAmt!==null&&rawAmt!=='')?Math.max(0,Number(rawAmt)||0):(attendees*feeUnit);
-  return {apt,name,adults,children,attendees,paid:true,amount,note:String(x.note||x.ghi_chu||'').trim()};
+  const paid_at=String(x.paid_at||x.transfer_at||x.ngay_ck||'').trim();
+  const phone=normPhone(x.phone||x.sdt||'');
+  return {apt,name,phone,adults,children,attendees,paid:true,amount,paid_at,note:String(x.note||x.ghi_chu||'').trim()};
 }
 
 function renderParticipants(){
@@ -267,7 +300,8 @@ function renderParticipants(){
   const rows=filtered.map((p,idx)=>{
     const peopleText=p.adults||p.children?`<b>${p.attendees}</b> <span style="color:#7c635c">(${p.adults} NL${p.children?`, ${p.children} TE`:''})</span>`:`<b>${p.attendees||1}</b>`;
     const amtText=p.amount>0?`<b>${money(p.amount)}</b>`:'<span style="color:#8c746c">—</span>';
-    const badge='<span class="status-pill status-paid">✓ Đã đóng</span>';
+    const paidTime=formatPaidAt(p.paid_at);
+    const badge=`<span class="status-pill status-paid">✓ Đã đóng</span>${paidTime?`<div style="font-size:10px;color:#7c635c;margin-top:3px;white-space:nowrap">${escapeHtml(paidTime)}</div>`:''}`;
     return `<tr>
       <td>${idx+1}</td>
       <td><span class="apt-tag">${escapeHtml(p.apt||'—')}</span></td>
@@ -470,6 +504,7 @@ function buildFullPayload(){
       attendees:p.attendees,
       payment_status:'paid',
       amount:p.amount,
+      paid_at:p.paid_at||'',
       note:p.note||''
     }))
   };
@@ -489,6 +524,7 @@ function saveAndRefreshLive(skipAutoSync=false){
       attendees:p.attendees,
       payment_status:'paid',
       amount:p.amount,
+      paid_at:p.paid_at||'',
       note:p.note||''
     }))
   });
@@ -519,6 +555,7 @@ function resetAdmPartForm(){
   $('#admEditId').value='';
   $('#admAdults').value='1';
   $('#admChildren').value='0';
+  if($('#admPaidAt'))$('#admPaidAt').value=nowLocalDatetime();
   admRecalcAmount();
   $('#admSavePartBtn').textContent='💾 Lưu căn hộ (Đã đóng)';
   $('#admCancelPartBtn').hidden=true;
@@ -528,7 +565,7 @@ function renderAdmTable(){
   const tb=$('#admPartTbody');
   if(!tb)return;
   if(!allParticipants.length){
-    tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#8a7268;padding:18px">Chưa có căn hộ nào. Hãy nhập thủ công hoặc Up file CSV.</td></tr>';
+    tb.innerHTML='<tr><td colspan="8" style="text-align:center;color:#8a7268;padding:18px">Chưa có căn hộ nào. Hãy nhập thủ công hoặc Up file CSV.</td></tr>';
     return;
   }
   tb.innerHTML=allParticipants.map((p,i)=>{
@@ -539,6 +576,7 @@ function renderAdmTable(){
       <td><b>${escapeHtml(p.name)}</b>${p.phone?`<div style="font-size:10px;color:#7a6760">${escapeHtml(p.phone)}</div>`:''}</td>
       <td>${p.attendees} (${p.adults} NL${p.children?`, ${p.children} TE`:''})</td>
       <td><b>${money(p.amount)}</b></td>
+      <td style="white-space:nowrap;font-size:11px;color:#5c4540">${escapeHtml(formatPaidAt(p.paid_at)||'—')}</td>
       <td><span class="status-pill status-paid">✓ Đã đóng</span></td>
       <td>
         <div class="adm-actions">
@@ -656,14 +694,15 @@ $('#admPartForm')?.addEventListener('submit',e=>{
   const id=$('#admEditId').value.trim();
   const apt=$('#admApt').value.trim().toUpperCase();
   const name=$('#admName').value.trim();
-  const phone=$('#admPhone').value.trim();
+  const phone=normPhone($('#admPhone').value);
   const adults=Math.max(0,Number($('#admAdults').value)||0);
   const children=Math.max(0,Number($('#admChildren').value)||0);
   const attendees=Math.max(1,adults+children);
   const amount=Math.max(0,Number($('#admAmount').value)||0);
+  const paid_at=($('#admPaidAt')?.value||'').trim()||nowLocalDatetime();
   const note=$('#admNote').value.trim();
   if(!apt||!name){admToast('Vui lòng nhập Mã căn hộ và Họ tên');return}
-  const item={id:id||uid(),apt,name,phone,adults,children,attendees,paid:true,amount,note};
+  const item={id:id||uid(),apt,name,phone,adults,children,attendees,paid:true,amount,paid_at,note};
   if(id){
     const idx=allParticipants.findIndex(x=>x.id===id);
     if(idx>-1)allParticipants[idx]=item;
@@ -706,6 +745,7 @@ $('#admPartTbody')?.addEventListener('click',e=>{
     $('#admAdults').value=String(p.adults);
     $('#admChildren').value=String(p.children);
     $('#admAmount').value=String(p.amount);
+    if($('#admPaidAt'))$('#admPaidAt').value=toDatetimeLocalVal(p.paid_at)||nowLocalDatetime();
     $('#admNote').value=p.note||'';
     $('#admSavePartBtn').textContent='💾 Cập nhật căn hộ';
     $('#admCancelPartBtn').hidden=false;
@@ -746,9 +786,9 @@ if(admDrop){
 $('#admSampleCsvBtn')?.addEventListener('click',()=>{
   const unit=Number(settings.fee)||400000;
   const csv=[
-    ['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Trang thai','Ghi chu'],
-    [1,'B1-0716','Phạm Văn Còn','0901234567',2,0,2,unit*2,'Đã đóng','Đăng ký 1 tiết mục hát'],
-    [2,'B1-0708','Vũ Tuấn Anh','0907654321',1,0,1,unit,'Đã đóng','']
+    ['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Ngay gio CK','Trang thai','Ghi chu'],
+    [1,'B1-0716','Phạm Văn Còn','0901234567',2,0,2,unit*2,'10:15 02/01/2027','Đã đóng','Đăng ký 1 tiết mục hát'],
+    [2,'B1-0708','Vũ Tuấn Anh','0907654321',1,0,1,unit,'10:30 02/01/2027','Đã đóng','']
   ].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mau-danh-sach-tatnien-2027.csv';a.click();
@@ -756,9 +796,9 @@ $('#admSampleCsvBtn')?.addEventListener('click',()=>{
 });
 
 $('#admExportCsvBtn')?.addEventListener('click',()=>{
-  const lines=[['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Trang thai','Ghi chu'].join(',')];
+  const lines=[['STT','Can ho','Ho ten dai dien','So dien thoai','Nguoi lon','Tre em','Tong nguoi','So tien','Ngay gio CK','Trang thai','Ghi chu'].join(',')];
   allParticipants.forEach((p,i)=>{
-    lines.push([i+1,p.apt,p.name,p.phone||'',p.adults,p.children,p.attendees,p.amount,'Đã đóng',p.note||''].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+    lines.push([i+1,p.apt,p.name,p.phone||'',p.adults,p.children,p.attendees,p.amount,formatPaidAt(p.paid_at)||'','Đã đóng',p.note||''].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
   });
   const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='danh-sach-tatnien-2027.csv';a.click();
@@ -770,7 +810,7 @@ $('#admCopyZaloBtn')?.addEventListener('click',async()=>{
   let totalPeople=0,totalMoney=0;
   const lines=allParticipants.map((p,i)=>{
     totalPeople+=p.attendees;totalMoney+=p.amount;
-    return `${i+1}. ${p.apt} - ${p.name} (${p.attendees} người - ${money(p.amount)}) ✅ Đã đóng${p.note?' - '+p.note:''}`;
+    const pt=formatPaidAt(p.paid_at);return `${i+1}. ${p.apt} - ${p.name} (${p.attendees} người - ${money(p.amount)}) ✅ Đã đóng${pt?' ('+pt+')':''}${p.note?' - '+p.note:''}`;
   });
   const txt=`🧧 DANH SÁCH THAM GIA TẤT NIÊN ECOHOME 2027\n📅 ${settings.event_date}\n📍 ${settings.event_place}\n💰 Mức đóng: ${money(settings.fee)}/người\n-------------------------\n${lines.join('\n')||'Chưa có căn hộ nào.'}\n-------------------------\n📊 Tổng: ${allParticipants.length} căn hộ | ${totalPeople} người | Tổng thu: ${money(totalMoney)}`;
   await navigator.clipboard.writeText(txt);
@@ -956,11 +996,13 @@ function updateSbStatusBadge(msg,isWarn=false){
 
 function fillGhConfigForm(){
   if($('#admSbAutoSync'))$('#admSbAutoSync').checked=isSbAutoSync();
+  if(typeof fillGsConfigForm==='function')fillGsConfigForm();
 }
 
 function saveGhConfigFromForm(){
   const on=Boolean($('#admSbAutoSync')?.checked);
   localStorage.setItem(SB_AUTO_KEY,on?'1':'0');
+  if(typeof saveGsConfigFromForm==='function')saveGsConfigFromForm();
 }
 
 async function syncToSupabase(silent=false){
@@ -1024,3 +1066,104 @@ function checkAdminHash(){
 addEventListener('hashchange',checkAdminHash);
 setTimeout(checkAdminHash,150);
 
+
+// ===== LIÊN KẾT XUẤT DANH SÁCH SANG GOOGLE SHEETS =====
+const GS_KEY='tatnien_2027_gs_cfg';
+
+function getGsConfig(){
+  try{
+    const raw=localStorage.getItem(GS_KEY);
+    if(raw)return Object.assign({url:'',viewUrl:''},JSON.parse(raw));
+  }catch(_){}
+  return {url:'',viewUrl:''};
+}
+
+function updateGsBadge(msg,isWarn=false){
+  const el=$('#admGsStatus');
+  if(!el)return;
+  el.textContent=msg;
+  el.classList.toggle('warn',isWarn);
+}
+
+function fillGsConfigForm(){
+  const gs=getGsConfig();
+  if($('#admGsUrl'))$('#admGsUrl').value=gs.url||'';
+  if($('#admGsViewUrl'))$('#admGsViewUrl').value=gs.viewUrl||'';
+  if(gs.url)updateGsBadge('Đã liên kết Google Sheets ✓',false);
+  else updateGsBadge('Chưa dán link Apps Script',true);
+}
+
+function saveGsConfigFromForm(){
+  const gs={
+    url:($('#admGsUrl')?.value||'').trim(),
+    viewUrl:($('#admGsViewUrl')?.value||'').trim()
+  };
+  localStorage.setItem(GS_KEY,JSON.stringify(gs));
+  if(gs.url)updateGsBadge('Đã liên kết Google Sheets ✓',false);
+  else updateGsBadge('Chưa dán link Apps Script',true);
+  return gs;
+}
+
+$('#admCopyTsvBtn')?.addEventListener('click',async()=>{
+  const rows=[['STT','Mã căn hộ','Họ tên đại diện','SĐT','Người lớn','Trẻ em','Tổng người','Số tiền (VNĐ)','Ngày giờ chuyển khoản','Trạng thái','Ghi chú']];
+  allParticipants.forEach((p,i)=>{
+    rows.push([i+1,p.apt,p.name,p.phone||'',p.adults,p.children,p.attendees,p.amount,formatPaidAt(p.paid_at)||'','Đã đóng',p.note||'']);
+  });
+  const tsv=rows.map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+  await navigator.clipboard.writeText(tsv);
+  admToast('Đã copy bảng — mở Google Sheets chọn ô A1 rồi bấm Ctrl+V ✓');
+});
+
+$('#admExportGsheetBtn')?.addEventListener('click',async()=>{
+  const gs=getGsConfig();
+  if(!gs.url){
+    document.querySelectorAll('.adm-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='config'));
+    document.querySelectorAll('.adm-pane').forEach(x=>x.classList.toggle('active',x.dataset.pane==='config'));
+    $('#admGsUrl')?.focus();
+    admToast('Vui lòng dán URL Google Apps Script Web App trong tab Cài đặt trước khi xuất');
+    return;
+  }
+  const btn=$('#admExportGsheetBtn');
+  const oldTxt=btn.textContent;
+  btn.disabled=true;
+  btn.textContent='⏳ Đang xuất...';
+  try{
+    const payload={
+      action:'export_tatnien_2027',
+      exported_at:new Date().toLocaleString('vi-VN'),
+      event_date:settings.event_date||'',
+      event_place:settings.event_place||'',
+      fee:Number(settings.fee)||400000,
+      participants:allParticipants.map((p,i)=>({
+        stt:i+1,
+        apartment_code:p.apt,
+        full_name:p.name,
+        phone:p.phone||'',
+        adults:p.adults,
+        children:p.children,
+        attendees:p.attendees,
+        amount:p.amount,
+        paid_at:formatPaidAt(p.paid_at)||'',
+        status:'Đã đóng',
+        note:p.note||''
+      }))
+    };
+    await fetch(gs.url,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(payload)
+    });
+    const t=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    updateGsBadge(`Đã xuất sang Sheet lúc ${t} ✓`,false);
+    admToast(`📊 Đã gửi ${allParticipants.length} căn hộ sang Google Sheets ✓`);
+    if(gs.viewUrl&&confirm('Đã gửi dữ liệu sang Google Sheets! Anh có muốn mở file Google Sheet ngay không?')){
+      window.open(gs.viewUrl,'_blank','noopener');
+    }
+  }catch(err){
+    alert('Không thể gửi sang Google Sheets: '+err.message);
+  }finally{
+    btn.disabled=false;
+    btn.textContent=oldTxt;
+  }
+});

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=3.2.6">
+  <link rel="stylesheet" href="./style.css?v=3.3.0">
 </head>
 <body>
   <canvas id="tetFx" aria-hidden="true"></canvas>
@@ -121,8 +121,8 @@
           <p>Mức đóng góp <b>400.000 đồng / người</b>, cộng với tài trợ và đóng góp tự nguyện (thu – chi công khai minh bạch, không sử dụng Quỹ bảo trì 2%). Đỗ xe đúng nơi quy định, đảm bảo an toàn PCCC.</p>
         </article>
       </div>
-      <a class="poster reveal" href="./hero-tet-2027.webp?v=3.2.6" target="_blank" rel="noopener">
-        <img src="./hero-tet-2027.webp?v=3.2.6" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
+      <a class="poster reveal" href="./hero-tet-2027.webp?v=3.3.0" target="_blank" rel="noopener">
+        <img src="./hero-tet-2027.webp?v=3.3.0" alt="Thông báo và kế hoạch Tất niên 2027" loading="lazy">
         <span>Chạm để xem poster đầy đủ ↗</span>
       </a>
     </section>
@@ -310,12 +310,15 @@
             <label>Người lớn *<input id="admAdults" type="number" min="0" max="20" value="1" required></label>
             <label>Trẻ em<input id="admChildren" type="number" min="0" max="20" value="0"></label>
             <label>Tổng tiền (VNĐ) <small id="admAutoHint">(1 × 400.000đ)</small><input id="admAmount" type="number" min="0" step="10000" value="400000"></label>
-            <label class="adm-wide">Ghi chú (công khai)<input id="admNote" maxlength="160" placeholder="VD: Đã đóng · Đăng ký 1 tiết mục văn nghệ"></label>
+            <label>Ngày giờ chuyển khoản<input id="admPaidAt" type="datetime-local"></label>
+            <label style="grid-column:span 2">Ghi chú (công khai)<input id="admNote" maxlength="160" placeholder="VD: Đã đóng · Đăng ký 1 tiết mục văn nghệ"></label>
             <div class="adm-actions adm-wide">
               <button class="adm-btn-primary" type="submit" id="admSavePartBtn">💾 Lưu căn hộ (Đã đóng)</button>
               <button class="adm-btn-sec" type="button" id="admCancelPartBtn" hidden>Hủy sửa</button>
+              <button class="adm-btn-primary" type="button" id="admExportGsheetBtn" style="background:linear-gradient(120deg,#14704e,#0e563b)">📊 Xuất sang Google Sheet</button>
+              <button class="adm-btn-sec" type="button" id="admCopyTsvBtn">📋 Copy dán Sheet</button>
               <button class="adm-btn-sec" type="button" id="admCopyZaloBtn">💬 Copy báo Zalo</button>
-              <button class="adm-btn-sec" type="button" id="admExportCsvBtn">📊 Xuất CSV</button>
+              <button class="adm-btn-sec" type="button" id="admExportCsvBtn">⬇️ Xuất CSV</button>
             </div>
           </form>
 
@@ -338,7 +341,7 @@
           <div class="adm-table-wrap">
             <table class="adm-table">
               <thead>
-                <tr><th>#</th><th>Căn hộ</th><th>Đại diện</th><th>Số người</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                <tr><th>#</th><th>Căn hộ</th><th>Đại diện</th><th>Số người</th><th>Số tiền</th><th>Ngày giờ CK</th><th>Trạng thái</th><th>Thao tác</th></tr>
               </thead>
               <tbody id="admPartTbody"></tbody>
             </table>
@@ -398,6 +401,18 @@
                 <span>Tự động đồng bộ lên Supabase ngay mỗi khi bấm Lưu danh sách / Logo / Cấu hình</span>
               </label>
             </div>
+            <div class="adm-sync-box adm-wide" style="background:#f1faf5;border-color:#9dd6b8">
+              <div class="adm-sync-head">
+                <strong style="color:#116b4a">📊 Liên kết xuất danh sách sang Google Sheets</strong>
+                <small id="admGsStatus" class="warn">Chưa dán link Apps Script</small>
+              </div>
+              <label>URL Google Apps Script Web App (doPost — lưu riêng trên máy này)
+                <input id="admGsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+              </label>
+              <label>Link mở nhanh file Google Sheet (tùy chọn)
+                <input id="admGsViewUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+              </label>
+            </div>
 
             <div class="adm-actions adm-wide">
               <button class="adm-btn-primary" type="submit">💾 Lưu cấu hình</button>
@@ -412,7 +427,7 @@
   </div>
 
   <div class="adm-toast" id="admToast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=3.2.6"></script>
+  <script type="module" src="./app.js?v=3.3.0"></script>
   <a class="float-cta" href="#thamgia">💳 Chuyển khoản &amp; DS</a>
 </body>
 </html>
